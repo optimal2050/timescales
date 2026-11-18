@@ -31,9 +31,17 @@ Calendar(leaftable, timeframes, members, meta = list())
   Named list of model-level attributes (`name`, `desc`, `year_start`,
   `utc_offset_minutes`, `year_fraction`).
 
+## Value
+
+A `Calendar` object: an S7 object with properties `leaftable`,
+`timeframes`, `members` and `meta`.
+
 ## Details
 
 Construct with
+[`calendar()`](https://optimal2050.github.io/timescales/r/reference/calendar_build.md)
+from the catalog,
+[`calendar_build()`](https://optimal2050.github.io/timescales/r/reference/calendar_build.md)
+from tokens, or
 [`calendar_from_leaftable()`](https://optimal2050.github.io/timescales/r/reference/calendar_from_leaftable.md)
-(the general escape hatch). Higher-level constructors built on tokens
-and a catalog will arrive in a later phase.
+from a leaftable.

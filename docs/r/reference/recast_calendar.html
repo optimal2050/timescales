@@ -6,7 +6,7 @@ A -&amp;gt; base -&amp;gt; B through the shared datetime grid: source values are
 projected down to grid points, then aggregated up to target timeslices,
 so aggregation and disaggregation are one operation. The route is
 evaluated as one dplyr pipeline against the calendar_map_between()
-crosswalk, so x may live in any supported backend (see below). A
+crosswalk, so data may live in any supported backend (see below). A
 pairwise override registered with register_calendar_conversion() (or a
 crosswalk registered with register_calendar_map_between()) short-circuits
 the grid route."><meta property="og:description" content="The central conversion verb. Takes a table keyed by timeslice in
@@ -16,7 +16,7 @@ A -&amp;gt; base -&amp;gt; B through the shared datetime grid: source values are
 projected down to grid points, then aggregated up to target timeslices,
 so aggregation and disaggregation are one operation. The route is
 evaluated as one dplyr pipeline against the calendar_map_between()
-crosswalk, so x may live in any supported backend (see below). A
+crosswalk, so data may live in any supported backend (see below). A
 pairwise override registered with register_calendar_conversion() (or a
 crosswalk registered with register_calendar_map_between()) short-circuits
 the grid route."><meta property="og:image" content="https://optimal2050.github.io/timescales/r/logo.png"></head><body>
@@ -27,7 +27,7 @@ the grid route."><meta property="og:image" content="https://optimal2050.github.i
 
     <a class="navbar-brand me-2" href="../index.html">timescales</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.7.2</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.7.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -76,7 +76,7 @@ same table keyed by timeslice in calendar <code>target</code>. Every conversion 
 projected down to grid points, then aggregated up to target timeslices,
 so aggregation and disaggregation are one operation. The route is
 evaluated as one dplyr pipeline against the <code><a href="calendar_map_between.html">calendar_map_between()</a></code>
-crosswalk, so <code>x</code> may live in any supported backend (see below). A
+crosswalk, so <code>data</code> may live in any supported backend (see below). A
 pairwise override registered with <code><a href="register_calendar_conversion.html">register_calendar_conversion()</a></code> (or a
 crosswalk registered with <code><a href="register_calendar_map.html">register_calendar_map_between()</a></code>) short-circuits
 the grid route.</p>
@@ -85,7 +85,7 @@ the grid route.</p>
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">recast_calendar</span><span class="op">(</span></span>
-<span>  <span class="va">x</span>,</span>
+<span>  <span class="va">data</span>,</span>
 <span>  <span class="va">source</span>,</span>
 <span>  <span class="va">target</span>,</span>
 <span>  <span class="va">year</span>,</span>
@@ -106,7 +106,7 @@ the grid route.</p>
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
-<dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
+<dl><dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>The data to recast, in any supported backend, with a column
 named by <code>key</code> plus one or more numeric value columns; other columns
 are preserved as identifiers.</p></dd>
@@ -128,7 +128,7 @@ on the shared grid.</p></dd>
 
 
 <dt id="arg-key">key<a class="anchor" aria-label="anchor" href="#arg-key"></a></dt>
-<dd><p>Name of the timeslice key column in <code>x</code>. <code>NULL</code> (default)
+<dd><p>Name of the timeslice key column in <code>data</code>. <code>NULL</code> (default)
 resolves to <code>"timeslice"</code>.</p></dd>
 
 
@@ -191,7 +191,7 @@ combinations only), plus an <code>NA</code> timeslice row under
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Columns of <code>x</code> that are neither the key nor a value column are treated
+    <p>Columns of <code>data</code> that are neither the key nor a value column are treated
 as identifiers (panel columns – a <code>city</code>, a scenario) and preserved as
 grouping columns, so panel data recasts correctly in one call; this is
 what makes mixed pipelines like
@@ -222,7 +222,7 @@ one call.</p>
     <h2 id="backends">Backends<a class="anchor" aria-label="anchor" href="#backends"></a></h2>
 
 
-<p><code>x</code> may be a <code>data.frame</code>, tibble, <code>data.table</code>, <code>dtplyr</code> lazy table,
+<p><code>data</code> may be a <code>data.frame</code>, tibble, <code>data.table</code>, <code>dtplyr</code> lazy table,
 or an arrow Dataset/Table/query. The result comes back in the input's
 class; lazy inputs (arrow, dtplyr) return the uncollected query unless
 <code>collect = TRUE</code>. Lazy results contain the observed target timeslices

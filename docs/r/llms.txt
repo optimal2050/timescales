@@ -280,6 +280,10 @@ Move data between datetimes and calendars, and between calendars.
   : Clear the crosswalk cache (and optionally the registered maps)
 - [`join_calendar()`](https://optimal2050.github.io/timescales/r/reference/join_calendar.md)
   : Attach a calendar to a dataset
+- [`bind_calendar()`](https://optimal2050.github.io/timescales/r/reference/bind_calendar.md)
+  [`calendar_link()`](https://optimal2050.github.io/timescales/r/reference/bind_calendar.md)
+  [`calendar_id()`](https://optimal2050.github.io/timescales/r/reference/bind_calendar.md)
+  : Bind a table to a Calendar
 - [`base_calendar()`](https://optimal2050.github.io/timescales/r/reference/base_calendar.md)
   : Enumerate the base instant grid for one or more years
 

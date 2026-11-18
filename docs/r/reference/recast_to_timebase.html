@@ -17,7 +17,7 @@ recast_from_timebase(recast_to_timebase(x, from), to)."><meta property="og:image
 
     <a class="navbar-brand me-2" href="../index.html">timescales</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.7.2</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.7.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -70,7 +70,7 @@ composition is <code><a href="recast_calendar.html">recast_calendar()</a></code>
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">recast_to_timebase</span><span class="op">(</span></span>
-<span>  <span class="va">x</span>,</span>
+<span>  <span class="va">data</span>,</span>
 <span>  <span class="va">calendar</span>,</span>
 <span>  year <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  key <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -83,7 +83,7 @@ composition is <code><a href="recast_calendar.html">recast_calendar()</a></code>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">recast_from_timebase</span><span class="op">(</span></span>
-<span>  <span class="va">x</span>,</span>
+<span>  <span class="va">data</span>,</span>
 <span>  <span class="va">calendar</span>,</span>
 <span>  year <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  key <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -100,7 +100,7 @@ composition is <code><a href="recast_calendar.html">recast_calendar()</a></code>
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
-<dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
+<dl><dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>The data: for <code>recast_to_timebase()</code> keyed by timeslice (<code>key</code>
 column, plus an optional <code>year</code> column for multi-year data); for
 <code>recast_from_timebase()</code> keyed by a POSIXct <code>datetime</code> column.</p></dd>
@@ -113,9 +113,9 @@ aggregated into (<code>from_base</code>).</p></dd>
 
 <dt id="arg-year">year<a class="anchor" aria-label="anchor" href="#arg-year"></a></dt>
 <dd><p>Model year(s) for the grid. <code>recast_to_timebase()</code>: defaults to
-the distinct values of <code>x$year</code> when present (required otherwise).
+the distinct values of <code>data$year</code> when present (required otherwise).
 <code>recast_from_timebase()</code>: defaults to the span of years observed in
-<code>x$datetime</code> (padded one year each side for year_start offsets).</p></dd>
+<code>data$datetime</code> (padded one year each side for year_start offsets).</p></dd>
 
 
 <dt id="arg-key">key<a class="anchor" aria-label="anchor" href="#arg-key"></a></dt>

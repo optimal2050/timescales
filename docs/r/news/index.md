@@ -1,5 +1,36 @@
 # Changelog
 
+## timescales (development version)
+
+### Breaking changes
+
+- The first argument of
+  [`recast_calendar()`](https://optimal2050.github.io/timescales/r/reference/recast_calendar.md),
+  [`recast_to_timebase()`](https://optimal2050.github.io/timescales/r/reference/recast_to_timebase.md),
+  [`recast_from_timebase()`](https://optimal2050.github.io/timescales/r/reference/recast_to_timebase.md)
+  and
+  [`join_calendar()`](https://optimal2050.github.io/timescales/r/reference/join_calendar.md)
+  is `data` (was `x`).
+
+### New features
+
+- The data link.
+  [`bind_calendar()`](https://optimal2050.github.io/timescales/r/reference/bind_calendar.md)
+  records on a table’s timeslice column which calendar the labels belong
+  to;
+  [`calendar_link()`](https://optimal2050.github.io/timescales/r/reference/bind_calendar.md)
+  reports it and
+  [`calendar_id()`](https://optimal2050.github.io/timescales/r/reference/bind_calendar.md)
+  gives the identity it stores.
+  [`recast_calendar()`](https://optimal2050.github.io/timescales/r/reference/recast_calendar.md),
+  [`recast_to_timebase()`](https://optimal2050.github.io/timescales/r/reference/recast_to_timebase.md),
+  [`join_calendar()`](https://optimal2050.github.io/timescales/r/reference/join_calendar.md)
+  and the `tsl2*()` conversions stop when the data is bound to a
+  different calendar than the one they are given, and
+  [`recast_calendar()`](https://optimal2050.github.io/timescales/r/reference/recast_calendar.md)
+  binds its result to the target calendar. Needs nestedscales 0.3.0 or
+  later; with an earlier version the verbs behave as before.
+
 ## timescales 0.7.2
 
 ### Breaking changes

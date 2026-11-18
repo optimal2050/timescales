@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">timescales</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.7.2</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.7.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -89,8 +89,13 @@
 <div class="section level2">
 <h2 id="the-calendar-class">The <code>Calendar</code> class<a class="anchor" aria-label="anchor" href="#the-calendar-class"></a>
 </h2>
-<p><code>Calendar</code> is an <a href="https://rconsortium.github.io/S7/" class="external-link">S7</a> class with four
-properties:</p>
+<p><code>Calendar</code> is an <a href="https://rconsortium.github.io/S7/" class="external-link">S7</a> class, a subclass of
+<code>nestedscales</code>’ <code>NestedScale</code>.
+<code>S7::prop_names(cal)</code> lists its properties,
+<code>cal@timeframes</code> or <code>S7::prop(cal, "timeframes")</code>
+reads one, and <code>str(cal)</code> prints them with their size and
+purpose (with <code>nestedscales</code> 0.3.0 or later). Four of them
+carry the calendar:</p>
 <table class="table">
 <colgroup>
 <col width="18%">
@@ -111,7 +116,8 @@ properties:</p>
 <tr class="even">
 <td><code>@timeframes</code></td>
 <td><code>character</code></td>
-<td>Ordered timeframe names, coarsest first.</td>
+<td>Ordered timeframe names, coarsest first (the same value as
+<code>@frames</code>).</td>
 </tr>
 <tr class="odd">
 <td><code>@members</code></td>
@@ -127,6 +133,16 @@ properties:</p>
 </tr>
 </tbody>
 </table>
+<p>The rest are inherited: <code>@key</code> (always
+<code>"timeslice"</code>) and the optional member tables
+<code>@attributes</code>, <code>@aliases</code> and
+<code>@labels</code>.</p>
+<p>A calendar is a <strong>definition</strong>: the timeslices, the
+timeframes that group them, and the <code>share</code> and
+<code>weight</code> of each timeslice. It holds no data. Data stays in
+ordinary tables with a <code>timeslice</code> column, and
+<code><a href="../reference/bind_calendar.html">bind_calendar()</a></code> records on that column which calendar the
+labels belong to.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cal</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calendar_build.html">calendar</a></span><span class="op">(</span><span class="st">"q4_h24"</span>, desc <span class="op">=</span> <span class="st">"Quarter × hour-of-day"</span><span class="op">)</span></span>
 <span><span class="fu">S7</span><span class="fu">::</span><span class="fu"><a href="https://rconsortium.github.io/S7/reference/S7_class.html" class="external-link">S7_class</a></span><span class="op">(</span><span class="va">cal</span><span class="op">)</span></span>
@@ -142,6 +158,7 @@ properties:</p>
 <span><span class="co">#&gt;  $ meta      : &lt;list&gt;        </span></span>
 <span><span class="co">#&gt;  $ attributes: &lt;ANY&gt;         </span></span>
 <span><span class="co">#&gt;  $ aliases   : &lt;ANY&gt;         </span></span>
+<span><span class="co">#&gt;  $ labels    : &lt;ANY&gt;         </span></span>
 <span><span class="co">#&gt;  $ timeframes: &lt;ANY&gt;</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="leaftable">

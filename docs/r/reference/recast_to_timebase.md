@@ -12,7 +12,7 @@ composition is
 
 ``` r
 recast_to_timebase(
-  x,
+  data,
   calendar,
   year = NULL,
   key = NULL,
@@ -25,7 +25,7 @@ recast_to_timebase(
 )
 
 recast_from_timebase(
-  x,
+  data,
   calendar,
   year = NULL,
   key = NULL,
@@ -40,7 +40,7 @@ recast_from_timebase(
 
 ## Arguments
 
-- x:
+- data:
 
   The data: for `recast_to_timebase()` keyed by timeslice (`key` column,
   plus an optional `year` column for multi-year data); for
@@ -55,9 +55,9 @@ recast_from_timebase(
 - year:
 
   Model year(s) for the grid. `recast_to_timebase()`: defaults to the
-  distinct values of `x$year` when present (required otherwise).
+  distinct values of `data$year` when present (required otherwise).
   `recast_from_timebase()`: defaults to the span of years observed in
-  `x$datetime` (padded one year each side for year_start offsets).
+  `data$datetime` (padded one year each side for year_start offsets).
 
 - key:
 

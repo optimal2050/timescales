@@ -2,15 +2,27 @@
 
 ## The `Calendar` class
 
-`Calendar` is an [S7](https://rconsortium.github.io/S7/) class with four
-properties:
+`Calendar` is an [S7](https://rconsortium.github.io/S7/) class, a
+subclass of `nestedscales`’ `NestedScale`. `S7::prop_names(cal)` lists
+its properties, `cal@timeframes` or `S7::prop(cal, "timeframes")` reads
+one, and `str(cal)` prints them with their size and purpose (with
+`nestedscales` 0.3.0 or later). Four of them carry the calendar:
 
 | Property | Type | Purpose |
 |----|----|----|
 | `@leaftable` | `data.frame` | One row per timeslice (the terminal cells). |
-| `@timeframes` | `character` | Ordered timeframe names, coarsest first. |
+| `@timeframes` | `character` | Ordered timeframe names, coarsest first (the same value as `@frames`). |
 | `@members` | `list` of `character` | Ordered label vocabulary per timeframe. |
 | `@meta` | `list` | Free-form metadata (`name`, `desc`, …). |
+
+The rest are inherited: `@key` (always `"timeslice"`) and the optional
+member tables `@attributes`, `@aliases` and `@labels`.
+
+A calendar is a **definition**: the timeslices, the timeframes that
+group them, and the `share` and `weight` of each timeslice. It holds no
+data. Data stays in ordinary tables with a `timeslice` column, and
+[`bind_calendar()`](https://optimal2050.github.io/timescales/r/reference/bind_calendar.md)
+records on that column which calendar the labels belong to.
 
 ``` r
 
@@ -28,6 +40,7 @@ S7::S7_class(cal)
 #>  $ meta      : <list>        
 #>  $ attributes: <ANY>         
 #>  $ aliases   : <ANY>         
+#>  $ labels    : <ANY>         
 #>  $ timeframes: <ANY>
 ```
 

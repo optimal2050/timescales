@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">timescales</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.7.2</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.7.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -47,6 +47,17 @@
       <small>Source: <a href="https://github.com/optimal2050/timescales/blob/HEAD/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="development version" id="timescales-development-version">timescales (development version)<a class="anchor" aria-label="anchor" href="#timescales-development-version"></a></h2>
+<div class="section level3">
+<h3 id="breaking-changes-development-version">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-development-version"></a></h3>
+<ul><li>The first argument of <code><a href="../reference/recast_calendar.html">recast_calendar()</a></code>, <code><a href="../reference/recast_to_timebase.html">recast_to_timebase()</a></code>, <code><a href="../reference/recast_to_timebase.html">recast_from_timebase()</a></code> and <code><a href="../reference/join_calendar.html">join_calendar()</a></code> is <code>data</code> (was <code>x</code>).</li>
+</ul></div>
+<div class="section level3">
+<h3 id="new-features-development-version">New features<a class="anchor" aria-label="anchor" href="#new-features-development-version"></a></h3>
+<ul><li>The data link. <code><a href="../reference/bind_calendar.html">bind_calendar()</a></code> records on a table’s timeslice column which calendar the labels belong to; <code><a href="../reference/bind_calendar.html">calendar_link()</a></code> reports it and <code><a href="../reference/bind_calendar.html">calendar_id()</a></code> gives the identity it stores. <code><a href="../reference/recast_calendar.html">recast_calendar()</a></code>, <code><a href="../reference/recast_to_timebase.html">recast_to_timebase()</a></code>, <code><a href="../reference/join_calendar.html">join_calendar()</a></code> and the <code>tsl2*()</code> conversions stop when the data is bound to a different calendar than the one they are given, and <code><a href="../reference/recast_calendar.html">recast_calendar()</a></code> binds its result to the target calendar. Needs nestedscales 0.3.0 or later; with an earlier version the verbs behave as before.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.7.2" id="timescales-072">timescales 0.7.2<a class="anchor" aria-label="anchor" href="#timescales-072"></a></h2>
 <div class="section level3">

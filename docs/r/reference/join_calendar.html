@@ -17,7 +17,7 @@ between those calendars."><meta property="og:image" content="https://optimal2050
 
     <a class="navbar-brand me-2" href="../index.html">timescales</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.7.2</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.7.2.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -70,7 +70,7 @@ between those calendars.</p>
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">join_calendar</span><span class="op">(</span></span>
-<span>  <span class="va">x</span>,</span>
+<span>  <span class="va">data</span>,</span>
 <span>  <span class="va">calendar</span>,</span>
 <span>  key <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  timeframes <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -87,7 +87,7 @@ between those calendars.</p>
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
 
 
-<dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
+<dl><dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
 <dd><p>The dataset, in any supported backend (see
 <code><a href="recast_calendar.html">recast_calendar()</a></code>'s Backends section).</p></dd>
 
@@ -97,7 +97,7 @@ between those calendars.</p>
 
 
 <dt id="arg-key">key<a class="anchor" aria-label="anchor" href="#arg-key"></a></dt>
-<dd><p>Key column of <code>x</code>: a timeslice-label column, or a POSIXct
+<dd><p>Key column of <code>data</code>: a timeslice-label column, or a POSIXct
 datetime column. <code>NULL</code> (default) auto-detects as described above.</p></dd>
 
 
@@ -136,7 +136,7 @@ query (default).</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p><code>x</code> with the new column(s) appended, in the input's class
+    <p><code>data</code> with the new column(s) appended, in the input's class
 (lazy in, lazy out).</p>
     </div>
     <div class="section level2">

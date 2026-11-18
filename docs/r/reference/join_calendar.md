@@ -11,7 +11,7 @@ those calendars.
 
 ``` r
 join_calendar(
-  x,
+  data,
   calendar,
   key = NULL,
   timeframes = NULL,
@@ -26,7 +26,7 @@ join_calendar(
 
 ## Arguments
 
-- x:
+- data:
 
   The dataset, in any supported backend (see
   [`recast_calendar()`](https://optimal2050.github.io/timescales/r/reference/recast_calendar.md)'s
@@ -39,7 +39,7 @@ join_calendar(
 
 - key:
 
-  Key column of `x`: a timeslice-label column, or a POSIXct datetime
+  Key column of `data`: a timeslice-label column, or a POSIXct datetime
   column. `NULL` (default) auto-detects as described above.
 
 - timeframes:
@@ -75,8 +75,8 @@ join_calendar(
 
 ## Value
 
-`x` with the new column(s) appended, in the input's class (lazy in, lazy
-out).
+`data` with the new column(s) appended, in the input's class (lazy in,
+lazy out).
 
 ## Details
 
