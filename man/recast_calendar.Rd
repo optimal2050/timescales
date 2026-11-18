@@ -5,7 +5,7 @@
 \title{Recast values from one calendar to another}
 \usage{
 recast_calendar(
-  x,
+  data,
   source,
   target,
   year,
@@ -22,7 +22,7 @@ recast_calendar(
 )
 }
 \arguments{
-\item{x}{The data to recast, in any supported backend, with a column
+\item{data}{The data to recast, in any supported backend, with a column
 named by \code{key} plus one or more numeric value columns; other columns
 are preserved as identifiers.}
 
@@ -35,7 +35,7 @@ are preserved as identifiers.}
 \item{year}{Integer scalar model year used to materialise both calendars
 on the shared grid.}
 
-\item{key}{Name of the timeslice key column in \code{x}. \code{NULL} (default)
+\item{key}{Name of the timeslice key column in \code{data}. \code{NULL} (default)
 resolves to \code{"timeslice"}.}
 
 \item{values}{Character vector of value columns to transform. Default:
@@ -86,13 +86,13 @@ same table keyed by timeslice in calendar \code{target}. Every conversion routes
 projected down to grid points, then aggregated up to target timeslices,
 so aggregation and disaggregation are one operation. The route is
 evaluated as one dplyr pipeline against the \code{\link[=calendar_map_between]{calendar_map_between()}}
-crosswalk, so \code{x} may live in any supported backend (see below). A
+crosswalk, so \code{data} may live in any supported backend (see below). A
 pairwise override registered with \code{\link[=register_calendar_conversion]{register_calendar_conversion()}} (or a
 crosswalk registered with \code{\link[=register_calendar_map_between]{register_calendar_map_between()}}) short-circuits
 the grid route.
 }
 \details{
-Columns of \code{x} that are neither the key nor a value column are treated
+Columns of \code{data} that are neither the key nor a value column are treated
 as identifiers (panel columns -- a \code{city}, a scenario) and preserved as
 grouping columns, so panel data recasts correctly in one call; this is
 what makes mixed pipelines like
@@ -124,7 +124,7 @@ one call.
 }
 \section{Backends}{
 
-\code{x} may be a \code{data.frame}, tibble, \code{data.table}, \code{dtplyr} lazy table,
+\code{data} may be a \code{data.frame}, tibble, \code{data.table}, \code{dtplyr} lazy table,
 or an arrow Dataset/Table/query. The result comes back in the input's
 class; lazy inputs (arrow, dtplyr) return the uncollected query unless
 \code{collect = TRUE}. Lazy results contain the observed target timeslices

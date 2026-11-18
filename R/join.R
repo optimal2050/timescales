@@ -31,10 +31,10 @@
 #' this is how a calendar is attached to raw datetime observations).
 #' Existing columns are never overwritten; the join errors instead.
 #'
-#' @param x The dataset, in any supported backend (see
+#' @param data The dataset, in any supported backend (see
 #'   [`recast_calendar()`]'s Backends section).
 #' @param calendar A named [`Calendar`].
-#' @param key Key column of `x`: a timeslice-label column, or a POSIXct
+#' @param key Key column of `data`: a timeslice-label column, or a POSIXct
 #'   datetime column. `NULL` (default) auto-detects as described above.
 #' @param timeframes Character vector of the calendar's timeframes to
 #'   attach as `"<name>.<TIMEFRAME>"` columns (default: none). `TRUE`
@@ -52,7 +52,7 @@
 #' @param collect For lazy inputs: materialise (`TRUE`) or return the
 #'   query (default).
 #'
-#' @return `x` with the new column(s) appended, in the input's class
+#' @return `data` with the new column(s) appended, in the input's class
 #'   (lazy in, lazy out).
 #'
 #' @examples
@@ -68,18 +68,22 @@
 #' xt <- join_calendar(xt, calendar("q4_h24"))
 #' head(xt)
 #' @export
-join_calendar <- function(x, calendar, key = NULL, timeframes = NULL,
+join_calendar <- function(data, calendar, key = NULL, timeframes = NULL,
                           meta = FALSE, as_factor = TRUE,
                           year = NULL, by = NULL, tz = "UTC",
                           collect = NULL) {
-  backend <- .ts_backend(x)
+  .check_calendar(calendar)
+  bound <- data
+  link <- .ts_link_enter(data, calendar, key = key)
+  data <- link$data
+  key <- link$key
+  backend <- .ts_backend(data)
   if (is.na(backend)) {
-    .stop(paste0("`x` must be a data.frame, tibble, data.table, or an ",
+    .stop(paste0("`data` must be a data.frame, tibble, data.table, or an ",
                  "arrow table/dataset/query"))
   }
-  .check_calendar(calendar)
   cal_nm <- .calendar_name(calendar)
-  schema <- .ts_schema(x)
+  schema <- .ts_schema(data)
 
   leaves <- S7::prop(calendar, "leaftable")
   tfs    <- S7::prop(calendar, "timeframes")
@@ -90,11 +94,11 @@ join_calendar <- function(x, calendar, key = NULL, timeframes = NULL,
     key <- if (cal_nm %in% names(schema)) cal_nm
            else if ("timeslice" %in% names(schema)) "timeslice"
            else if ("datetime" %in% names(schema)) "datetime"
-           else .stop(paste0("`x` has no `%s`, `timeslice`, or `datetime` ",
+           else .stop(paste0("`data` has no `%s`, `timeslice`, or `datetime` ",
                              "column; pass `key=`"), cal_nm)
   }
   if (!key %in% names(schema)) {
-    .stop("`x` has no column named `%s`; pass `key=`", key)
+    .stop("`data` has no column named `%s`; pass `key=`", key)
   }
   dtm_route <- inherits(schema[[key]], c("POSIXct", "POSIXt", "Date"))
 
@@ -117,7 +121,7 @@ join_calendar <- function(x, calendar, key = NULL, timeframes = NULL,
                  "column(s): %s"), cal_nm, .preview(clash))
   }
   if (length(new_cols) == 0L) {
-    return(x)   # label column already there, nothing else requested
+    return(bound)   # label column already there, nothing else requested
   }
 
   # -- the in-memory attach frame ---------------------------------------------
@@ -133,7 +137,7 @@ join_calendar <- function(x, calendar, key = NULL, timeframes = NULL,
     attach_df[[paste0(cal_nm, ".weight")]] <- leaves$weight
   }
 
-  xq <- .ts_lazy(x, backend)
+  xq <- .ts_lazy(data, backend)
 
   if (dtm_route) {
     # datetime -> label via the base grid
@@ -154,7 +158,7 @@ join_calendar <- function(x, calendar, key = NULL, timeframes = NULL,
       dplyr::distinct(dplyr::select(xq, dplyr::all_of(key))))[[key]]
     keys <- unique(stats::na.omit(as.character(keys)))
     if (!any(keys %in% leaves$timeslice)) {
-      .stop("no rows of `x` matched the calendar's timeslices; check `key=`")
+      .stop("no rows of `data` matched the calendar's timeslices; check `key=`")
     }
     unknown <- setdiff(keys, leaves$timeslice)
     if (length(unknown) > 0L) {
@@ -177,5 +181,6 @@ join_calendar <- function(x, calendar, key = NULL, timeframes = NULL,
   } else {
     out <- dplyr::select(out, -dplyr::all_of(".ts_label"))
   }
-  .ts_restore(out, backend, collect = collect)
+  .ts_link_exit(.ts_restore(out, backend, collect = collect), link,
+                calendar, cal_nm)
 }

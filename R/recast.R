@@ -457,12 +457,12 @@ expand_calendar <- function(x, year, by = NULL, tz = "UTC",
 #' projected down to grid points, then aggregated up to target timeslices,
 #' so aggregation and disaggregation are one operation. The route is
 #' evaluated as one dplyr pipeline against the [`calendar_map_between()`]
-#' crosswalk, so `x` may live in any supported backend (see below). A
+#' crosswalk, so `data` may live in any supported backend (see below). A
 #' pairwise override registered with [`register_calendar_conversion()`] (or a
 #' crosswalk registered with [`register_calendar_map_between()`]) short-circuits
 #' the grid route.
 #'
-#' Columns of `x` that are neither the key nor a value column are treated
+#' Columns of `data` that are neither the key nor a value column are treated
 #' as identifiers (panel columns -- a `city`, a scenario) and preserved as
 #' grouping columns, so panel data recasts correctly in one call; this is
 #' what makes mixed pipelines like
@@ -474,14 +474,14 @@ expand_calendar <- function(x, year, by = NULL, tz = "UTC",
 #' `recast_from_timebase(recast_to_timebase(x, from), to)`.
 #'
 #' @section Backends:
-#' `x` may be a `data.frame`, tibble, `data.table`, `dtplyr` lazy table,
+#' `data` may be a `data.frame`, tibble, `data.table`, `dtplyr` lazy table,
 #' or an arrow Dataset/Table/query. The result comes back in the input's
 #' class; lazy inputs (arrow, dtplyr) return the uncollected query unless
 #' `collect = TRUE`. Lazy results contain the observed target timeslices
 #' only -- the full-vocabulary completion (and its `NA` rows) applies when
 #' the result is materialised.
 #'
-#' @param x The data to recast, in any supported backend, with a column
+#' @param data The data to recast, in any supported backend, with a column
 #'   named by `key` plus one or more numeric value columns; other columns
 #'   are preserved as identifiers.
 #' @param from,to Deprecated names of `source` and `target`.
@@ -491,7 +491,7 @@ expand_calendar <- function(x, year, by = NULL, tz = "UTC",
 #'   [`prune_calendar()`].
 #' @param year Integer scalar model year used to materialise both calendars
 #'   on the shared grid.
-#' @param key Name of the timeslice key column in `x`. `NULL` (default)
+#' @param key Name of the timeslice key column in `data`. `NULL` (default)
 #'   resolves to `"timeslice"`.
 #' @param values Character vector of value columns to transform. Default:
 #'   all numeric columns other than `key` and `source`'s timeframe columns.
@@ -564,7 +564,7 @@ expand_calendar <- function(x, year, by = NULL, tz = "UTC",
 #' xh <- data.frame(timeslice = calendar_leaftable(cal)$timeslice, energy = 1)
 #' recast_calendar(xh, cal, target = "ANNUAL", year = 2021, rule = "sum")  # 96
 #' @export
-recast_calendar <- function(x, source, target, year,
+recast_calendar <- function(data, source, target, year,
                             key = NULL,
                             values = NULL,
                             rule = NULL,
@@ -587,15 +587,20 @@ recast_calendar <- function(x, source, target, year,
   to <- target
   na_action <- match.arg(na_action)
 
-  backend <- .ts_backend(x)
+  .check_calendar(from, "source")
+  link <- .ts_link_enter(data, from, key = key)
+  data <- link$data
+  key <- link$key
+
+  backend <- .ts_backend(data)
   if (is.na(backend)) {
-    .stop(paste0("`x` must be a data.frame, tibble, data.table, or an ",
+    .stop(paste0("`data` must be a data.frame, tibble, data.table, or an ",
                  "arrow table/dataset/query"))
   }
   if (is.null(key)) key <- "timeslice"
-  schema <- .ts_schema(x)
+  schema <- .ts_schema(data)
   if (!key %in% names(schema)) {
-    .stop("`x` has no column named `%s`; pass `key=`", key)
+    .stop("`data` has no column named `%s`; pass `key=`", key)
   }
   .check_ts_cols(schema)
   .check_calendar(from, "source")
@@ -619,8 +624,10 @@ recast_calendar <- function(x, source, target, year,
       nzchar(from_meta$name) && nzchar(to_meta$name)) {
     fn <- get_calendar_conversion(from_meta$name, to_meta$name)
     if (!is.null(fn)) {
-      return(fn(x, from, to, year = year, key = key, values = values,
-                rule = rule, by = by, tz = tz, na_action = na_action))
+      return(.ts_link_exit(
+        fn(data, from, to, year = year, key = key, values = values,
+           rule = rule, by = by, tz = tz, na_action = na_action),
+        link, to_orig, key))
     }
   }
 
@@ -646,7 +653,7 @@ recast_calendar <- function(x, source, target, year,
   # Warn about source keys the calendar does not know (eager, small)
   from_leaves <- S7::prop(from, "leaftable")
   src_keys <- .ts_pull(
-    dplyr::distinct(dplyr::select(x, dplyr::all_of(key))))[[key]]
+    dplyr::distinct(dplyr::select(data, dplyr::all_of(key))))[[key]]
   src_keys <- unique(stats::na.omit(as.character(src_keys)))
   unknown <- setdiff(src_keys, from_leaves$timeslice)
   if (length(unknown) > 0L) {
@@ -663,9 +670,10 @@ recast_calendar <- function(x, source, target, year,
                    "cannot be mixed with other rules in one call; recast ",
                    "the columns separately"))
     }
-    return(.ts_recast_share(x, backend, from_orig, to_orig, parent, year,
-                            key, values, id_cols, by, tz, na_action,
-                            collect))
+    return(.ts_link_exit(
+      .ts_recast_share(data, backend, from_orig, to_orig, parent, year,
+                       key, values, id_cols, by, tz, na_action, collect),
+      link, from_orig, key))
   }
   if (!is.null(parent)) {
     .stop("`parent` applies to rule \"share\" only")
@@ -700,7 +708,7 @@ recast_calendar <- function(x, source, target, year,
   grid_from <- unique(map[[from_nm]])
   if (length(id_cols) > 0L) {
     keysets <- .ts_pull(dplyr::distinct(
-      dplyr::select(x, dplyr::all_of(c(id_cols, key)))))
+      dplyr::select(data, dplyr::all_of(c(id_cols, key)))))
     gk <- do.call(paste, c(lapply(keysets[id_cols], as.character), sep = "\r"))
     all_missing <- unique(unlist(lapply(
       split(keysets[[key]], gk),
@@ -710,7 +718,7 @@ recast_calendar <- function(x, source, target, year,
   }
   if (length(all_missing) > 0L) {
     .warn(paste0("%d source timeslice(s) present on the grid but missing from ",
-                 "`x` (e.g. %s); produced NAs"),
+                 "`data` (e.g. %s); produced NAs"),
           length(all_missing), .preview(all_missing))
   }
 
@@ -721,12 +729,13 @@ recast_calendar <- function(x, source, target, year,
   map$year <- NULL
   keep_na_row <- na_action == "keep" && any(uncovered)
   res <- nestedscales::recast_crosswalk(
-    x, map, source = from_nm, target = to_nm, key = key, values = values,
+    data, map, source = from_nm, target = to_nm, key = key, values = values,
     rule = rules, ids = id_cols,
     targets = c(S7::prop(to, "leaftable")$timeslice,
                 if (keep_na_row) NA_character_),
     unit = "timeslice", collect = collect)
-  dplyr::rename(res, !!rlang::sym(key) := !!rlang::sym(to_nm))
+  res <- dplyr::rename(res, !!rlang::sym(key) := !!rlang::sym(to_nm))
+  .ts_link_exit(res, link, to_orig, key)
 }
 
 #' Resolve the parent calendar for rule "share": explicit `parent=` wins
@@ -885,15 +894,15 @@ recast_calendar <- function(x, source, target, year,
 #' [`recast_calendar()`]'s Backends section); the calendar side of every
 #' join is a small in-memory grid.
 #'
-#' @param x The data: for `recast_to_timebase()` keyed by timeslice (`key`
+#' @param data The data: for `recast_to_timebase()` keyed by timeslice (`key`
 #'   column, plus an optional `year` column for multi-year data); for
 #'   `recast_from_timebase()` keyed by a POSIXct `datetime` column.
 #' @param calendar The [`Calendar`] the data is keyed in (`to_base`) or
 #'   aggregated into (`from_base`).
 #' @param year Model year(s) for the grid. `recast_to_timebase()`: defaults to
-#'   the distinct values of `x$year` when present (required otherwise).
+#'   the distinct values of `data$year` when present (required otherwise).
 #'   `recast_from_timebase()`: defaults to the span of years observed in
-#'   `x$datetime` (padded one year each side for year_start offsets).
+#'   `data$datetime` (padded one year each side for year_start offsets).
 #' @param key `to_base`: the timeslice key column, default `"timeslice"`
 #'   (falling back to a column named like the calendar). `from_base`: the
 #'   datetime column, default `"datetime"`.
@@ -922,17 +931,20 @@ recast_calendar <- function(x, source, target, year,
 #' q4 <- calendar_build("q4")
 #' recast_from_timebase(g, q4, rule = "sum", by = "day")
 #' @export
-recast_to_timebase <- function(x, calendar, year = NULL,
+recast_to_timebase <- function(data, calendar, year = NULL,
                            key = NULL, values = NULL, rule = NULL,
                            by = NULL, tz = "UTC", attach_weight = TRUE,
                            collect = NULL) {
-  backend <- .ts_backend(x)
+  .check_calendar(calendar)
+  link <- .ts_link_enter(data, calendar, key = key)
+  data <- link$data
+  key <- link$key
+  backend <- .ts_backend(data)
   if (is.na(backend)) {
-    .stop(paste0("`x` must be a data.frame, tibble, data.table, or an ",
+    .stop(paste0("`data` must be a data.frame, tibble, data.table, or an ",
                  "arrow table/dataset/query"))
   }
-  .check_calendar(calendar)
-  schema <- .ts_schema(x)
+  schema <- .ts_schema(data)
   .check_ts_cols(schema)
   cal_nm <- .calendar_name(calendar, require = FALSE)
   if (is.null(key)) {
@@ -941,21 +953,21 @@ recast_to_timebase <- function(x, calendar, year = NULL,
            else "timeslice"
   }
   if (!key %in% names(schema)) {
-    .stop("`x` has no column named `%s`; pass `key=`", key)
+    .stop("`data` has no column named `%s`; pass `key=`", key)
   }
   for (cc in c("datetime", if (isTRUE(attach_weight)) "weight")) {
     if (cc %in% names(schema)) {
-      .stop("`x` already has a `%s` column; rename it first", cc)
+      .stop("`data` already has a `%s` column; rename it first", cc)
     }
   }
 
   has_year <- "year" %in% names(schema)
   if (is.null(year)) {
     if (!has_year) {
-      .stop("`x` has no `year` column; pass `year=`")
+      .stop("`data` has no `year` column; pass `year=`")
     }
     year <- sort(.ts_pull(
-      dplyr::distinct(dplyr::select(x, dplyr::all_of("year"))))$year)
+      dplyr::distinct(dplyr::select(data, dplyr::all_of("year"))))$year)
   }
   year <- as.integer(year)
 
@@ -967,7 +979,7 @@ recast_to_timebase <- function(x, calendar, year = NULL,
   # Unknown-key warning (eager, small)
   leaves <- S7::prop(calendar, "leaftable")
   src_keys <- .ts_pull(
-    dplyr::distinct(dplyr::select(x, dplyr::all_of(key))))[[key]]
+    dplyr::distinct(dplyr::select(data, dplyr::all_of(key))))[[key]]
   unknown <- setdiff(unique(stats::na.omit(as.character(src_keys))),
                      leaves$timeslice)
   if (length(unknown) > 0L) {
@@ -990,7 +1002,7 @@ recast_to_timebase <- function(x, calendar, year = NULL,
   names(grid)[names(grid) == "timeslice"] <- key
   join_by <- c(key, if (has_year) "year")   # grid supplies `year` otherwise
 
-  xq <- .ts_lazy(x, backend)
+  xq <- .ts_lazy(data, backend)
   out <- dplyr::inner_join(
     xq, grid,
     by = join_by,
@@ -1009,38 +1021,38 @@ recast_to_timebase <- function(x, calendar, year = NULL,
   keep <- c("datetime", "year", id_cols, values,
             if (isTRUE(attach_weight)) "weight")
   out <- dplyr::select(out, dplyr::all_of(keep))
-  .ts_restore(out, backend, collect = collect)
+  .ts_link_exit(.ts_restore(out, backend, collect = collect), link)
 }
 
 #' @rdname recast_to_timebase
 #' @export
-recast_from_timebase <- function(x, calendar, year = NULL,
+recast_from_timebase <- function(data, calendar, year = NULL,
                              key = NULL, values = NULL, rule = NULL,
                              by = NULL, tz = "UTC",
                              na_action = c("drop", "error", "keep"),
                              collect = NULL) {
   na_action <- match.arg(na_action)
-  backend <- .ts_backend(x)
+  backend <- .ts_backend(data)
   if (is.na(backend)) {
-    .stop(paste0("`x` must be a data.frame, tibble, data.table, or an ",
+    .stop(paste0("`data` must be a data.frame, tibble, data.table, or an ",
                  "arrow table/dataset/query"))
   }
   .check_calendar(calendar)
-  schema <- .ts_schema(x)
+  schema <- .ts_schema(data)
   .check_ts_cols(schema)
   if (is.null(key)) key <- "datetime"
   if (!key %in% names(schema)) {
-    .stop("`x` has no column named `%s`; pass `key=`", key)
+    .stop("`data` has no column named `%s`; pass `key=`", key)
   }
   if ("timeslice" %in% names(schema)) {
-    .stop("`x` already has a `timeslice` column; rename it first")
+    .stop("`data` already has a `timeslice` column; rename it first")
   }
 
   # Grid years: observed span padded one year each side (year_start /
   # utc-offset windows can reach into the neighbouring Gregorian year)
   if (is.null(year)) {
     yy <- .ts_pull(
-      .ts_lazy(x, backend) |>
+      .ts_lazy(data, backend) |>
         dplyr::mutate(.ts_y = lubridate::year(!!rlang::sym(key))) |>
         dplyr::summarise(mn = min(.ts_y), mx = max(.ts_y)))
     year <- (as.integer(yy$mn[1]) - 1L):(as.integer(yy$mx[1]) + 1L)
@@ -1058,7 +1070,7 @@ recast_from_timebase <- function(x, calendar, year = NULL,
   names(grid)[names(grid) == "year"] <- ".ts_year"
   names(grid)[names(grid) == "timeslice"] <- ".ts_to"
 
-  xq <- .ts_lazy(x, backend)
+  xq <- .ts_lazy(data, backend)
   joined <- dplyr::left_join(xq, grid, by = key, na_matches = "na")
 
   # Coverage accounting (eager, aggregate only)
@@ -1068,12 +1080,12 @@ recast_from_timebase <- function(x, calendar, year = NULL,
                        n_na = sum(as.integer(is.na(.ts_to)))))
   if (cover$n_na[1] > 0L) {
     if (na_action == "error") {
-      .stop(paste0("%d row(s) of `x` fall on datetimes the calendar does ",
+      .stop(paste0("%d row(s) of `data` fall on datetimes the calendar does ",
                    "not cover; use na_action = \"drop\" or \"keep\""),
             cover$n_na[1])
     }
     if (na_action == "drop") {
-      .warn(paste0("%d row(s) of `x` fall on datetimes the calendar does ",
+      .warn(paste0("%d row(s) of `data` fall on datetimes the calendar does ",
                    "not cover and were dropped; use na_action = \"keep\" ",
                    "to conserve totals"), cover$n_na[1])
       joined <- dplyr::filter(joined, !is.na(.ts_to))

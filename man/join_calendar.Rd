@@ -5,7 +5,7 @@
 \title{Attach a calendar to a dataset}
 \usage{
 join_calendar(
-  x,
+  data,
   calendar,
   key = NULL,
   timeframes = NULL,
@@ -18,12 +18,12 @@ join_calendar(
 )
 }
 \arguments{
-\item{x}{The dataset, in any supported backend (see
+\item{data}{The dataset, in any supported backend (see
 \code{\link[=recast_calendar]{recast_calendar()}}'s Backends section).}
 
 \item{calendar}{A named \code{\link{Calendar}}.}
 
-\item{key}{Key column of \code{x}: a timeslice-label column, or a POSIXct
+\item{key}{Key column of \code{data}: a timeslice-label column, or a POSIXct
 datetime column. \code{NULL} (default) auto-detects as described above.}
 
 \item{timeframes}{Character vector of the calendar's timeframes to
@@ -48,7 +48,7 @@ as in \code{\link[=expand_calendar]{expand_calendar()}}.}
 query (default).}
 }
 \value{
-\code{x} with the new column(s) appended, in the input's class
+\code{data} with the new column(s) appended, in the input's class
 (lazy in, lazy out).
 }
 \description{

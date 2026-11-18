@@ -353,7 +353,7 @@ test_that("recast warns when source timeslices are missing from x", {
   expect_warning(
     recast_calendar(x, source = cal_m, target = cal_q, year = 2021, by = "day",
            rule = "weighted_mean"),
-    "missing from `x`"
+    "missing from `data`"
   )
 })
 

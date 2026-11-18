@@ -100,6 +100,7 @@ reference:
       - list_calendar_maps
       - clear_calendar_maps
       - join_calendar
+      - bind_calendar
       - base_calendar
   - title: "Visualization"
     desc: "Draw calendar structures and data on calendars."

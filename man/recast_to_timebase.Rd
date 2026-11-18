@@ -6,7 +6,7 @@
 \title{Recast timeslice data down to the base grid, and back}
 \usage{
 recast_to_timebase(
-  x,
+  data,
   calendar,
   year = NULL,
   key = NULL,
@@ -19,7 +19,7 @@ recast_to_timebase(
 )
 
 recast_from_timebase(
-  x,
+  data,
   calendar,
   year = NULL,
   key = NULL,
@@ -32,7 +32,7 @@ recast_from_timebase(
 )
 }
 \arguments{
-\item{x}{The data: for \code{recast_to_timebase()} keyed by timeslice (\code{key}
+\item{data}{The data: for \code{recast_to_timebase()} keyed by timeslice (\code{key}
 column, plus an optional \code{year} column for multi-year data); for
 \code{recast_from_timebase()} keyed by a POSIXct \code{datetime} column.}
 
@@ -40,9 +40,9 @@ column, plus an optional \code{year} column for multi-year data); for
 aggregated into (\code{from_base}).}
 
 \item{year}{Model year(s) for the grid. \code{recast_to_timebase()}: defaults to
-the distinct values of \code{x$year} when present (required otherwise).
+the distinct values of \code{data$year} when present (required otherwise).
 \code{recast_from_timebase()}: defaults to the span of years observed in
-\code{x$datetime} (padded one year each side for year_start offsets).}
+\code{data$datetime} (padded one year each side for year_start offsets).}
 
 \item{key}{\code{to_base}: the timeslice key column, default \code{"timeslice"}
 (falling back to a column named like the calendar). \code{from_base}: the
