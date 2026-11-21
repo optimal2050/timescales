@@ -28,7 +28,7 @@
 #' @param x A [Calendar].
 #' @param timeframe A timeframe name (see `calendar_timeframes()`).
 #' @param finest `calendar_timeframes()` only: return just the finest
-#'   timeframe (the atom layer) instead of the full ordered vector — the
+#'   timeframe (the leaf layer) instead of the full ordered vector — the
 #'   twin of `geoscales::geoscale_geoframes(x, finest = TRUE)`.
 #' @param qualified `calendar_timeslices()` only: return the qualified
 #'   node IDs at `timeframe` -- the leaf IDs of

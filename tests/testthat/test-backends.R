@@ -27,40 +27,40 @@ test_that("recast_calendar honours the backend contract", {
 })
 
 # nolint next: line_length_linter.
-# @covers recast_to_timebase depth=B backends=data.frame,tibble,data.table,dtplyr
-test_that("recast_to_timebase honours the backend contract", {
+# @covers recast_to_datetime depth=B backends=data.frame,tibble,data.table,dtplyr
+test_that("recast_to_datetime honours the backend contract", {
   m12 <- .month_cal()
   x <- fx_tbl(m12)
   expect_backend_contract(
     x,
     function(d, collect = NULL) {
-      recast_to_timebase(d, m12, year = 2021, by = "day",
+      recast_to_datetime(d, m12, year = 2021, by = "day",
                          rule = "weighted_mean", collect = collect)
     },
     key_cols = c("datetime", "timeslice"), value_cols = "energy",
     skip = c(arrow = "arrow 25.0.0 corrupts POSIXct at ingestion"))
   expect_backend_rejects(function(d, collect = NULL) {
-    recast_to_timebase(d, m12, year = 2021, by = "day", rule = "sum")
+    recast_to_datetime(d, m12, year = 2021, by = "day", rule = "sum")
   })
 })
 
 # nolint next: line_length_linter.
-# @covers recast_from_timebase depth=B backends=data.frame,tibble,data.table,dtplyr
-test_that("recast_from_timebase honours the backend contract", {
+# @covers recast_from_datetime depth=B backends=data.frame,tibble,data.table,dtplyr
+test_that("recast_from_datetime honours the backend contract", {
   m12 <- .month_cal()
   q4 <- .quarter_cal()
-  base <- recast_to_timebase(fx_tbl(m12), m12, year = 2021, by = "day",
+  base <- recast_to_datetime(fx_tbl(m12), m12, year = 2021, by = "day",
                              rule = "sum")
   expect_backend_contract(
     base,
     function(d, collect = NULL) {
-      recast_from_timebase(d, q4, rule = "sum", by = "day",
+      recast_from_datetime(d, q4, rule = "sum", by = "day",
                            collect = collect)
     },
     key_cols = "timeslice", value_cols = "energy",
     skip = c(arrow = "arrow 25.0.0 corrupts POSIXct at ingestion"))
   expect_backend_rejects(function(d, collect = NULL) {
-    recast_from_timebase(d, q4, rule = "sum", by = "day")
+    recast_from_datetime(d, q4, rule = "sum", by = "day")
   })
 })
 

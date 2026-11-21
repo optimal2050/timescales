@@ -71,7 +71,7 @@ Calendar <- S7::new_class(
         leaftable = leaftable,
         frames    = timeframes,
         members   = members,
-        key       = "timeslice",
+        leaf      = "timeslice",
         meta      = meta
       )
     )
@@ -250,13 +250,14 @@ Calendar <- S7::new_class(
 
 # The words this dimension uses, interpolated into the shared engine's error
 # messages so a Calendar flowing through nestedscales still says "timeframe"
-# and "timeslice" rather than "frame" and "unit". Registered against the
+# and "timeslice" rather than "frame" and "member". Registered against the
 # external generic (activated by S7::methods_register() in .onLoad).
 .scale_vocab_generic <- S7::new_external_generic("nestedscales",
                                                  "scale_vocab", "x")
 S7::method(.scale_vocab_generic, Calendar) <- function(x, ...) {
   list(object = "Calendar", frame = "timeframe", frames = "timeframes",
-       unit = "timeslice", units = "timeslices", atoms = "timebase",
+       member = "timeslice", members = "timeslices",
+       leaves = "leaf timeslices",
        register_rule = "register_calendar_rule()",
        register_map = "register_calendar_map_between()")
 }

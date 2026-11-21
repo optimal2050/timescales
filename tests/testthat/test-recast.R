@@ -536,7 +536,7 @@ test_that("rule share errors are specific", {
                     parent = "QUARTER", values = "load"),
     "applies to rule")
   expect_error(
-    recast_to_timebase(x, cal, year = 2021, rule = "share",
+    recast_to_datetime(x, cal, year = 2021, rule = "share",
                        values = "load"),
     "not supported")
 })

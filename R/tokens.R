@@ -97,10 +97,10 @@
 
   # Typological frames name a KIND of period, not a stretch of the calendar,
   # so their members do not have a length the frame name implies. `cycle`
-  # declares the unit they tile: the seven weekdays make up a WEEK, the three
+  # declares the period they tile: the seven weekdays make up a WEEK, the three
   # hour types make up a YDAY. A consumer that needs the length of ONE member
   # -- anything carrying state from one timeslice to the next -- divides the
-  # parent's span by that unit to get how many times the pattern recurs.
+  # parent's span by that period to get how many times the pattern recurs.
   # Without it a 12-hour DAY block in a 90-day season is indistinguishable
   # from one contiguous 1080-hour block.
 

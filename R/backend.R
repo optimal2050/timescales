@@ -32,6 +32,21 @@ utils::globalVariables(c(".ts_to", ".ts_y", ".ts_f", ".ts_n_from",
 .ts_pull    <- nestedscales::backend_pull
 .ts_restore <- nestedscales::backend_restore
 
+# Columns of class `scale_member` (nestedscales) become plain character, so
+# timeslices are matched by label alone. Lazy inputs pass through.
+#' @noRd
+.ts_plain <- function(x) {
+  if (!is.data.frame(x)) return(x)
+  hit <- names(x)[vapply(x, inherits, logical(1), what = "scale_member")]
+  if (length(hit) == 0L) return(x)
+  if (inherits(x, "data.table")) x <- data.table::copy(x)
+  for (col in hit) x[[col]] <- .ts_labels(x[[col]])
+  x
+}
+
+#' @noRd
+.ts_labels <- function(x) as.vector(unclass(x), "character")
+
 # No nestedscales counterpart: trivial over the schema.
 #' @noRd
 .ts_names <- function(x) names(.ts_schema(x))

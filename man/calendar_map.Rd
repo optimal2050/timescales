@@ -33,9 +33,10 @@ uncovered by \code{target}), \code{n_from}, \code{n_overlap}, \code{w}, \code{w_
 }
 \description{
 Materialises the \code{from -> timeslices -> to} route within one calendar as
-a table: one row per pair of overlapping units with \code{n_from} (timeslices
-in the \code{source} unit), \code{n_overlap} (timeslices the pair shares), \code{w} (the
-weight of the overlap) and \code{w_from} (the full weight of the \code{source} unit).
+a table: one row per pair of overlapping members with \code{n_from} (leaf
+timeslices in the \code{source} member), \code{n_overlap} (leaf timeslices the pair
+shares), \code{w} (the weight of the overlap) and \code{w_from} (the full weight of
+the \code{source} member).
 The two label columns are named by the timeframes. A crosswalk registered
 with \code{\link[=register_calendar_map]{register_calendar_map()}} is returned as-is instead of being
 derived.

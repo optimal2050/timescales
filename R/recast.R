@@ -6,14 +6,14 @@
 #   datetime_to_timeslice(dtm, cal)   datetime vector -> timeslice IDs
 #   expand_calendar(cal, years, by)   enumerate the base grid of model year(s)
 #                                     -> data.frame(datetime, year, timeslice)
-#   recast_to_timebase(x, cal)        timeslice data -> base-grid rows
-#   recast_from_timebase(x, cal)      base-grid rows -> timeslice data
+#   recast_to_datetime(x, cal)        timeslice data -> base-grid rows
+#   recast_from_datetime(x, cal)      base-grid rows -> timeslice data
 #   recast(x, from, to, ...)          value-on-timeslice-in-A -> in-B
 #
 # Every conversion routes `A -> base -> B` through the shared datetime grid
 # (see R/base-calendar.R): source values are projected DOWN to grid points,
 # then aggregated UP to target timeslices -- recast_calendar() is the fused
-# one-call route, recast_to_timebase()/recast_from_timebase() are its two public
+# one-call route, recast_to_datetime()/recast_from_datetime() are its two public
 # halves. The route itself is collapsed into a small crosswalk table by
 # calendar_map_between() (R/map.R), so the converters are single dplyr pipelines
 # that run unchanged over data.frame / tibble / data.table / arrow inputs
@@ -469,9 +469,9 @@ expand_calendar <- function(x, year, by = NULL, tz = "UTC",
 #' `x |> recast_calendar(...) |> recast_geoscale(...)` work. Columns named like
 #' `source`'s timeframes are treated as timeslice attributes and dropped.
 #'
-#' The public halves of the route are [`recast_to_timebase()`] and
-#' [`recast_from_timebase()`]; `recast_calendar(x, from, to)` is equivalent to
-#' `recast_from_timebase(recast_to_timebase(x, from), to)`.
+#' The public halves of the route are [`recast_to_datetime()`] and
+#' [`recast_from_datetime()`]; `recast_calendar(x, from, to)` is equivalent to
+#' `recast_from_datetime(recast_to_datetime(x, from), to)`.
 #'
 #' @section Backends:
 #' `data` may be a `data.frame`, tibble, `data.table`, `dtplyr` lazy table,
@@ -587,11 +587,7 @@ recast_calendar <- function(data, source, target, year,
   to <- target
   na_action <- match.arg(na_action)
 
-  .check_calendar(from, "source")
-  link <- .ts_link_enter(data, from, key = key)
-  data <- link$data
-  key <- link$key
-
+  data <- .ts_plain(data)
   backend <- .ts_backend(data)
   if (is.na(backend)) {
     .stop(paste0("`data` must be a data.frame, tibble, data.table, or an ",
@@ -624,10 +620,8 @@ recast_calendar <- function(data, source, target, year,
       nzchar(from_meta$name) && nzchar(to_meta$name)) {
     fn <- get_calendar_conversion(from_meta$name, to_meta$name)
     if (!is.null(fn)) {
-      return(.ts_link_exit(
-        fn(data, from, to, year = year, key = key, values = values,
-           rule = rule, by = by, tz = tz, na_action = na_action),
-        link, to_orig, key))
+      return(fn(data, from, to, year = year, key = key, values = values,
+                rule = rule, by = by, tz = tz, na_action = na_action))
     }
   }
 
@@ -670,10 +664,9 @@ recast_calendar <- function(data, source, target, year,
                    "cannot be mixed with other rules in one call; recast ",
                    "the columns separately"))
     }
-    return(.ts_link_exit(
-      .ts_recast_share(data, backend, from_orig, to_orig, parent, year,
-                       key, values, id_cols, by, tz, na_action, collect),
-      link, from_orig, key))
+    return(.ts_recast_share(data, backend, from_orig, to_orig, parent, year,
+                            key, values, id_cols, by, tz, na_action,
+                            collect))
   }
   if (!is.null(parent)) {
     .stop("`parent` applies to rule \"share\" only")
@@ -733,9 +726,8 @@ recast_calendar <- function(data, source, target, year,
     rule = rules, ids = id_cols,
     targets = c(S7::prop(to, "leaftable")$timeslice,
                 if (keep_na_row) NA_character_),
-    unit = "timeslice", collect = collect)
-  res <- dplyr::rename(res, !!rlang::sym(key) := !!rlang::sym(to_nm))
-  .ts_link_exit(res, link, to_orig, key)
+    member = "timeslice", collect = collect)
+  dplyr::rename(res, !!rlang::sym(key) := !!rlang::sym(to_nm))
 }
 
 #' Resolve the parent calendar for rule "share": explicit `parent=` wins
@@ -866,17 +858,17 @@ recast_calendar <- function(data, source, target, year,
 }
 
 # -----------------------------------------------------------------------------
-# recast_to_timebase() / recast_from_timebase()
+# recast_to_datetime() / recast_from_datetime()
 # -----------------------------------------------------------------------------
 
 #' Recast timeslice data down to the base grid, and back
 #'
 #' The two public halves of the `A -> base -> B` route:
-#' `recast_to_timebase()` projects timeslice-keyed data DOWN to the base
-#' datetime grid (one row per grid point), and `recast_from_timebase()`
+#' `recast_to_datetime()` projects timeslice-keyed data DOWN to the base
+#' datetime grid (one row per grid point), and `recast_from_datetime()`
 #' aggregates datetime-keyed data UP into a calendar's timeslices. Their
 #' composition is [`recast_calendar()`]:
-#' `recast_from_timebase(recast_to_timebase(x, from), to)`.
+#' `recast_from_datetime(recast_to_datetime(x, from), to)`.
 #'
 #' Going down, extensive columns (rule `"sum"`) are split equally across a
 #' timeslice's grid points so totals conserve; intensive columns are
@@ -894,56 +886,54 @@ recast_calendar <- function(data, source, target, year,
 #' [`recast_calendar()`]'s Backends section); the calendar side of every
 #' join is a small in-memory grid.
 #'
-#' @param data The data: for `recast_to_timebase()` keyed by timeslice (`key`
+#' @param data The data: for `recast_to_datetime()` keyed by timeslice (`key`
 #'   column, plus an optional `year` column for multi-year data); for
-#'   `recast_from_timebase()` keyed by a POSIXct `datetime` column.
-#' @param calendar The [`Calendar`] the data is keyed in (`to_base`) or
-#'   aggregated into (`from_base`).
-#' @param year Model year(s) for the grid. `recast_to_timebase()`: defaults to
+#'   `recast_from_datetime()` keyed by a POSIXct `datetime` column.
+#' @param calendar The [`Calendar`] the data is keyed in (`to_datetime`)
+#'   or aggregated into (`from_datetime`).
+#' @param year Model year(s) for the grid. `recast_to_datetime()`: defaults to
 #'   the distinct values of `data$year` when present (required otherwise).
-#'   `recast_from_timebase()`: defaults to the span of years observed in
+#'   `recast_from_datetime()`: defaults to the span of years observed in
 #'   `data$datetime` (padded one year each side for year_start offsets).
-#' @param key `to_base`: the timeslice key column, default `"timeslice"`
-#'   (falling back to a column named like the calendar). `from_base`: the
+#' @param key `to_datetime`: the timeslice key column, default `"timeslice"`
+#'   (falling back to a column named like the calendar). `from_datetime`: the
 #'   datetime column, default `"datetime"`.
 #' @param values,rule,by,tz As in [`recast_calendar()`].
-#' @param attach_weight `to_base` only: attach the `weight` column (default
-#'   `TRUE`).
-#' @param na_action `from_base` only: what to do with rows whose datetime
-#'   the calendar does not cover -- `"drop"` (default, warning), `"error"`,
-#'   or `"keep"` (an `NA` timeslice row).
+#' @param attach_weight `to_datetime` only: attach the `weight` column
+#'   (default `TRUE`).
+#' @param na_action `from_datetime` only: what to do with rows whose
+#'   datetime the calendar does not cover -- `"drop"` (default, warning),
+#'   `"error"`, or `"keep"` (an `NA` timeslice row).
 #' @param collect For lazy inputs: materialise (`TRUE`) or return the
 #'   query (default).
 #'
-#' @return `recast_to_timebase()`: one row per (grid point x identifier
+#' @return `recast_to_datetime()`: one row per (grid point x identifier
 #'   combination) with columns `datetime`, `year`, identifiers, values
-#'   (and `weight`). `recast_from_timebase()`: one row per (year x timeslice x
+#'   (and `weight`). `recast_from_datetime()`: one row per (year x timeslice x
 #'   identifier combination) with columns `key`-named timeslice, `year`,
 #'   identifiers, values. Both in the input's class; lazy in, lazy out.
 #'
 #' @examples
 #' m12 <- calendar_build("m12")
 #' x <- data.frame(timeslice = sprintf("m%02d", 1:12), energy = 1:12)
-#' g <- recast_to_timebase(x, m12, year = 2021, rule = "sum", by = "day")
+#' g <- recast_to_datetime(x, m12, year = 2021, rule = "sum", by = "day")
 #' head(g)
 #' sum(g$energy)  # 78 -- totals conserve
 #'
 #' q4 <- calendar_build("q4")
-#' recast_from_timebase(g, q4, rule = "sum", by = "day")
+#' recast_from_datetime(g, q4, rule = "sum", by = "day")
 #' @export
-recast_to_timebase <- function(data, calendar, year = NULL,
+recast_to_datetime <- function(data, calendar, year = NULL,
                            key = NULL, values = NULL, rule = NULL,
                            by = NULL, tz = "UTC", attach_weight = TRUE,
                            collect = NULL) {
-  .check_calendar(calendar)
-  link <- .ts_link_enter(data, calendar, key = key)
-  data <- link$data
-  key <- link$key
+  data <- .ts_plain(data)
   backend <- .ts_backend(data)
   if (is.na(backend)) {
     .stop(paste0("`data` must be a data.frame, tibble, data.table, or an ",
                  "arrow table/dataset/query"))
   }
+  .check_calendar(calendar)
   schema <- .ts_schema(data)
   .check_ts_cols(schema)
   cal_nm <- .calendar_name(calendar, require = FALSE)
@@ -974,7 +964,7 @@ recast_to_timebase <- function(data, calendar, year = NULL,
   tfs <- S7::prop(calendar, "timeframes")
   values <- .values_for(schema, key, c(tfs, "year"), values)
   rules <- .rules_for(values, rule)
-  .ts_no_share(rules, "recast_to_timebase")
+  .ts_no_share(rules, "recast_to_datetime")
 
   # Unknown-key warning (eager, small)
   leaves <- S7::prop(calendar, "leaftable")
@@ -1021,12 +1011,12 @@ recast_to_timebase <- function(data, calendar, year = NULL,
   keep <- c("datetime", "year", id_cols, values,
             if (isTRUE(attach_weight)) "weight")
   out <- dplyr::select(out, dplyr::all_of(keep))
-  .ts_link_exit(.ts_restore(out, backend, collect = collect), link)
+  .ts_restore(out, backend, collect = collect)
 }
 
-#' @rdname recast_to_timebase
+#' @rdname recast_to_datetime
 #' @export
-recast_from_timebase <- function(data, calendar, year = NULL,
+recast_from_datetime <- function(data, calendar, year = NULL,
                              key = NULL, values = NULL, rule = NULL,
                              by = NULL, tz = "UTC",
                              na_action = c("drop", "error", "keep"),
@@ -1062,7 +1052,7 @@ recast_from_timebase <- function(data, calendar, year = NULL,
   tfs <- S7::prop(calendar, "timeframes")
   values <- .values_for(schema, key, c(tfs, "year", "weight"), values)
   rules <- .rules_for(values, rule)
-  .ts_no_share(rules, "recast_from_timebase")
+  .ts_no_share(rules, "recast_from_datetime")
   has_weight <- "weight" %in% names(schema)
 
   grid <- expand_calendar(calendar, year, by = by, tz = tz)

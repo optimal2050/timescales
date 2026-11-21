@@ -120,23 +120,23 @@ test_that("na_action grid behaves identically for every aggregating rule", {
 
 # ---- routes: composition identity ----------------------------------------- #
 
-# @covers recast_to_timebase recast_from_timebase depth=P
-test_that("timebase composition equals the fused recast, per rule, with ids", {
+# @covers recast_to_datetime recast_from_datetime depth=P
+test_that("datetime composition equals the fused recast, per rule, with ids", {
   m12 <- .month_cal()
   q4 <- .quarter_cal()
   x <- fx_tbl(m12, values = list(energy = NULL, level = 5), ids = c("A", "B"))
   for (r in c("sum", "mean", "weighted_mean")) {
-    base <- recast_to_timebase(x, m12, year = 2021, by = "day", rule = r)
-    via <- recast_from_timebase(base, q4, rule = r, by = "day")
+    base <- recast_to_datetime(x, m12, year = 2021, by = "day", rule = r)
+    via <- recast_from_datetime(base, q4, rule = r, by = "day")
     fused <- recast_calendar(x, m12, q4, year = 2021, rule = r, by = "day")
     expect_composition_identity(via, fused, c("energy", "level"),
                                 key = c("id", "timeslice"))
   }
   # attach_weight = FALSE still composes for the unweighted rules
-  base0 <- recast_to_timebase(x, m12, year = 2021, by = "day",
+  base0 <- recast_to_datetime(x, m12, year = 2021, by = "day",
                               rule = "sum", attach_weight = FALSE)
   expect_false("weight" %in% names(base0))
-  via0 <- recast_from_timebase(base0, q4, rule = "sum", by = "day")
+  via0 <- recast_from_datetime(base0, q4, rule = "sum", by = "day")
   fused0 <- recast_calendar(x, m12, q4, year = 2021, rule = "sum",
                             by = "day")
   expect_composition_identity(via0, fused0, c("energy", "level"),
@@ -216,14 +216,14 @@ test_that("explicit key=, tz=, and a vector year work on recast_calendar", {
                sum(as.data.frame(o1)$energy), tolerance = 1e-9)
 
   # a vector year is refused by design -- multi-year goes through the
-  # timebase route, where the year column of `x` drives the grid
+  # datetime route, where the year column of `x` drives the grid
   expect_error(recast_calendar(fx_tbl(m12), m12, q4, year = 2021:2022,
                                rule = "sum", by = "day"),
                "single integer")
   x2y <- rbind(cbind(fx_tbl(m12), year = 2021L),
                cbind(fx_tbl(m12, values = list(energy = 2)), year = 2022L))
-  base <- recast_to_timebase(x2y, m12, by = "day", rule = "sum")
-  out2 <- recast_from_timebase(base, q4, rule = "sum", by = "day")
+  base <- recast_to_datetime(x2y, m12, by = "day", rule = "sum")
+  out2 <- recast_from_datetime(base, q4, rule = "sum", by = "day")
   expect_conserves(x2y, out2, "energy", by = "year")
   expect_setequal(unique(as.data.frame(out2)$year), c(2021L, 2022L))
 })

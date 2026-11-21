@@ -47,8 +47,8 @@ BACKENDS <- c("data.frame", "tibble", "data.table", "dtplyr", "arrow")
 # The backend-plumbed core family (per package): must carry depth=B tags
 core_family <- function() {
   if (PKG == "timescales") {
-    c("join_calendar", "recast_calendar", "recast_to_timebase",
-      "recast_from_timebase")
+    c("join_calendar", "recast_calendar", "recast_to_datetime",
+      "recast_from_datetime")
   } else {
     c("join_geoscale", "recast_geoscale", "recast_to_geoatoms",
       "recast_from_geoatoms")

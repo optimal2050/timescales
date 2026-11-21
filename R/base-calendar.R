@@ -1,7 +1,7 @@
 # =============================================================================
-# Base calendar — the atom layer
+# Base calendar — the datetime grid under every calendar
 # =============================================================================
-# The analogue of geoscales' atom rows in `@leaftable`: real POSIXct instants,
+# The analogue of geoscales' leaf rows in `@leaftable`: real POSIXct instants,
 # multi-year (so leap years are representable), generated on demand and
 # cached rather than stored on any object. Every `recast_calendar()` routes
 # through this grid; `base_calendar()` exposes it directly for converting

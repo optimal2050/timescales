@@ -18,7 +18,7 @@ library(timescales)
 `timescales` is built around three concentric ideas. Working out from
 the centre:
 
-1. **Timeframes** — the atomic vocabulary (`YEAR`, `MONTH`, `HOUR`, ...).
+1. **Timeframes** — the basic vocabulary (`YEAR`, `MONTH`, `HOUR`, ...).
 2. **Tokens** — named recipes for the labels at one timeframe
    (e.g. `m12` = `m01..m12`, `m12a` = `JAN..DEC`).
 3. **Calendars** — the actual partition of a year into labelled
@@ -28,7 +28,7 @@ Most users only ever touch layer 3.
 
 ## 1. Timeframes
 
-A *timeframe* is a unit of time at which a calendar can carry labels.
+A *timeframe* is a layer of time resolution at which a calendar can carry labels.
 The package ships with a fixed core set:
 
 ```{r}
@@ -150,13 +150,13 @@ join-and-aggregate pipeline over it, which is what lets the converters
 run unchanged on a `data.frame`, tibble, `data.table`, or an arrow
 dataset (lazy inputs return uncollected queries).
 
-The two halves of the route are public: `recast_to_timebase(x, cal)` takes
-timeslice-keyed data down to datetime rows, `recast_from_timebase(x, cal)`
+The two halves of the route are public: `recast_to_datetime(x, cal)` takes
+timeslice-keyed data down to datetime rows, `recast_from_datetime(x, cal)`
 brings datetime rows up into any calendar, and
 
 ```r
 recast_calendar(x, from, to, year) ==
-  recast_from_timebase(recast_to_timebase(x, from, year), to)
+  recast_from_datetime(recast_to_datetime(x, from, year), to)
 ```
 
 Direct routes between two named calendars can bypass the grid: register
@@ -218,7 +218,7 @@ vocabulary; no word changes meaning between the packages.
 | term | definition | timescales | geoscales | energyRt |
 |---|---|---|---|---|
 | frame | a named axis of resolution; the ordered frames form the hierarchy, coarsest first, with an implicit root | `@timeframes` | `@geoframes` | `commodity@timeframe` / `@geoframe` |
-| members | the per-frame units — bare ordered labels, unique within their frame (`"h00"`; region codes); the components node IDs are made from | `@members[[tf]]` | `@members[[gf]]` | derived |
+| members | the items of a frame — bare ordered labels, unique within their frame (`"h00"`; region codes); the components node IDs are made from | `@members[[tf]]` | `@members[[gf]]` | derived |
 | node ID | identity of a cell at any frame. The ID rule: time COMPOSES (members `_`-joined, coarsest to finest: `"d015_h00"`); space AUTHORS (the member is the ID, in its geoframe) | `leaftable$timeslice` | `leaftable$region` | `@timeframes[[f]]` entries |
 | leaftable | the leaf enumeration: one row per finest node — bare members per frame, plus the leaf ID and weights | `@leaftable` | `@leaftable` | `calendar@timetable` (legacy name; the bridge maps 1:1) |
 | nodes at frame f | the leaf IDs of the object pruned at f (`prune_calendar()` / `prune_geoscale()`) | derived | derived | stored (cached view) |
@@ -226,9 +226,9 @@ vocabulary; no word changes meaning between the packages.
 | tokens / providers | domain-specific generators (grammar rules / data sources); deliberately separate concepts | token registry | provider registry | — |
 | year-qualified calendar | YEAR as an explicit timeframe (`y2020_m01_h00`). Deferred: year stays an external dimension — the pair `(year, timeslice)` — matching what the solver consumes; `meta$year_qualified` reserves the flag | flag only | — | year = model dimension |
 
-The route halves are named per domain: `recast_to_timebase()` /
-`recast_from_timebase()` route through the base datetime grid;
-`recast_to_geoatoms()` / `recast_from_geoatoms()` route through the atom
+The route halves are named per domain: `recast_to_datetime()` /
+`recast_from_datetime()` route through the base datetime grid;
+`recast_to_geoatoms()` / `recast_from_geoatoms()` route through the leaf
 layer. Both compose into their package's fused `recast_*()` verb, and both
 packages resolve aggregation rules the same way: explicit `rule=`, then the
 registry, then an error — never a silent fallback.

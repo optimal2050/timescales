@@ -24,8 +24,8 @@ Key: <kind>
                <char>     <lgcl> <lgcl>     <lgcl> <lgcl> <lgcl>
         join_calendar       TRUE   TRUE       TRUE   TRUE   TRUE
       recast_calendar       TRUE   TRUE       TRUE   TRUE   TRUE
- recast_from_timebase       TRUE   TRUE       TRUE   TRUE  FALSE
-   recast_to_timebase       TRUE   TRUE       TRUE   TRUE  FALSE
+ recast_from_datetime       TRUE   TRUE       TRUE   TRUE  FALSE
+   recast_to_datetime       TRUE   TRUE       TRUE   TRUE  FALSE
 ```
 
 ## Zero-coverage rows (0)

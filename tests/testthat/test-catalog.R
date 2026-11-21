@@ -132,3 +132,48 @@ test_that("the calendars dataset matches the catalog", {
   expect_equal(S7::prop(calendars$m12_md365, "leaftable"),
                S7::prop(calendar("m12_md365"), "leaftable"))
 })
+
+# Objects saved under the earlier class definition ----------------------------
+
+# A Calendar whose leaf column is stored as the attribute `key`
+.old_form_calendar <- function(id) {
+  x <- calendar(id)
+  attr(x, "key") <- attr(x, "leaf", exact = TRUE)
+  attr(x, "leaf") <- NULL
+  x
+}
+
+test_that("a Calendar storing its leaf column as `key` is still read", {
+  new <- calendar("m12_h24")
+  old <- .old_form_calendar("m12_h24")
+  expect_null(attr(old, "leaf", exact = TRUE))
+  expect_identical(nestedscales::scale_leaf_column(old), "timeslice")
+  expect_identical(calendar_timeslices(old), calendar_timeslices(new))
+  expect_identical(calendar_leaftable(old), calendar_leaftable(new))
+  expect_identical(calendar_id(old), calendar_id(new))
+  x <- data.frame(timeslice = calendar_timeslices(new), v = 1)
+  expect_equal(
+    recast_calendar(x, old, calendar("q4"), year = 2021, rule = "sum"),
+    recast_calendar(x, new, calendar("q4"), year = 2021, rule = "sum")
+  )
+  expect_equal(join_calendar(x, old), join_calendar(x, new))
+})
+
+test_that("the shipped calendars read and rebuild whatever their class", {
+  old <- calendars$m12_h24
+  new <- calendar("m12_h24")
+  expect_identical(nestedscales::scale_leaf_column(old), "timeslice")
+  expect_identical(calendar_id(old), calendar_id(new))
+  expect_no_error(S7::validate(old))
+  x <- data.frame(timeslice = calendar_timeslices(old), v = 1)
+  expect_equal(
+    recast_calendar(x, old, calendar("q4"), year = 2021, rule = "sum"),
+    recast_calendar(x, new, calendar("q4"), year = 2021, rule = "sum")
+  )
+  # a write path swaps in the current class
+  f <- filter_calendar(old, "MONTH", "m01")
+  expect_identical(S7::prop(f, "leaf"), "timeslice")
+  expect_equal(calendar_leaftable(f),
+               calendar_leaftable(filter_calendar(new, "MONTH", "m01")))
+  expect_identical(calendar_tree(old)$part, calendar_tree(new)$part)
+})

@@ -73,10 +73,7 @@ join_calendar <- function(data, calendar, key = NULL, timeframes = NULL,
                           year = NULL, by = NULL, tz = "UTC",
                           collect = NULL) {
   .check_calendar(calendar)
-  bound <- data
-  link <- .ts_link_enter(data, calendar, key = key)
-  data <- link$data
-  key <- link$key
+  data <- .ts_plain(data)
   backend <- .ts_backend(data)
   if (is.na(backend)) {
     .stop(paste0("`data` must be a data.frame, tibble, data.table, or an ",
@@ -121,7 +118,7 @@ join_calendar <- function(data, calendar, key = NULL, timeframes = NULL,
                  "column(s): %s"), cal_nm, .preview(clash))
   }
   if (length(new_cols) == 0L) {
-    return(bound)   # label column already there, nothing else requested
+    return(data)   # label column already there, nothing else requested
   }
 
   # -- the in-memory attach frame ---------------------------------------------
@@ -181,6 +178,5 @@ join_calendar <- function(data, calendar, key = NULL, timeframes = NULL,
   } else {
     out <- dplyr::select(out, -dplyr::all_of(".ts_label"))
   }
-  .ts_link_exit(.ts_restore(out, backend, collect = collect), link,
-                calendar, cal_nm)
+  .ts_restore(out, backend, collect = collect)
 }

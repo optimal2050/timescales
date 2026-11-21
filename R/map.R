@@ -3,7 +3,7 @@
 # =============================================================================
 # Two functions, one per shape:
 #   * calendar_map(x, from, to) -- between two timeframes of ONE calendar,
-#     derived by the shared core from the calendar's own atom layer;
+#     derived by the shared core from the calendar's own leaf layer;
 #   * calendar_map_between(from, to, year) -- between TWO calendars, the
 #     A -> base grid -> B route collapsed once into a small in-memory table:
 #     one row per (year, from-timeslice, to-timeslice) overlap, carrying the
@@ -28,9 +28,10 @@
 #' Crosswalk between two timeframes of a calendar
 #'
 #' Materialises the `from -> timeslices -> to` route within one calendar as
-#' a table: one row per pair of overlapping units with `n_from` (timeslices
-#' in the `source` unit), `n_overlap` (timeslices the pair shares), `w` (the
-#' weight of the overlap) and `w_from` (the full weight of the `source` unit).
+#' a table: one row per pair of overlapping members with `n_from` (leaf
+#' timeslices in the `source` member), `n_overlap` (leaf timeslices the pair
+#' shares), `w` (the weight of the overlap) and `w_from` (the full weight of
+#' the `source` member).
 #' The two label columns are named by the timeframes. A crosswalk registered
 #' with [`register_calendar_map()`] is returned as-is instead of being
 #' derived.

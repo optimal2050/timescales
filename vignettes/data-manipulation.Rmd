@@ -24,7 +24,7 @@ has_dt <- requireNamespace("data.table", quietly = TRUE) &&
 | `expand_calendar()` | calendar → grid | enumerate the base datetime grid of a model year |
 | `join_calendar()` | calendar → columns | *attach* labels, timeframe columns, share/weight to a table (no aggregation) |
 | `recast_calendar()` | calendar A → calendar B | *convert* values between two resolutions, one rule per column |
-| `recast_to_timebase()` / `recast_from_timebase()` | the route halves | project down to the base grid / aggregate up from it |
+| `recast_to_datetime()` / `recast_from_datetime()` | the route halves | project down to the base grid / aggregate up from it |
 | `calendar_map_between()` | A → B crosswalk | the conversion, materialised as a small table |
 | `register_calendar_rule()` / `register_calendar_map_between()` / `register_calendar_conversion()` | registries | per-column rules, exact crosswalks, functional overrides |
 
@@ -147,9 +147,9 @@ clear_calendar_rules()
 ## The route halves
 
 `recast_calendar()` is the fused route; its halves are public.
-`recast_to_timebase()` projects timeslice data DOWN to the base grid
+`recast_to_datetime()` projects timeslice data DOWN to the base grid
 (extensive columns split so totals conserve; a `weight` column carries
-the source shares), and `recast_from_timebase()` aggregates
+the source shares), and `recast_from_datetime()` aggregates
 datetime-keyed rows UP into any calendar — their composition is exactly
 `recast_calendar()`:
 
@@ -157,12 +157,12 @@ datetime-keyed rows UP into any calendar — their composition is exactly
 m <- data.frame(timeslice = sprintf("m%02d", 1:12), energy = 1:12)
 
 g <- m |>
-  recast_to_timebase(calendars$m12, year = 2019, rule = "sum", by = "day")
+  recast_to_datetime(calendars$m12, year = 2019, rule = "sum", by = "day")
 head(g, 2)
 sum(g$energy)                      # 78 -- conserved on the grid
 
 g |>
-  recast_from_timebase(calendars$q4, rule = "sum", by = "day")
+  recast_from_datetime(calendars$q4, rule = "sum", by = "day")
 ```
 
 The halves serve operations *on the grid* between the two ends —

@@ -142,7 +142,7 @@ calendar_build <- function(...,
   alignment <- lapply(defs, `[[`, "alignment")
   names(alignment) <- tfs
   alignment <- alignment[!vapply(alignment, is.null, logical(1))]
-  # the unit a typological frame's members tile (see `cycle` in .TOKENS)
+  # the period a typological frame's members tile (see `cycle` in .TOKENS)
   cycle <- lapply(defs, `[[`, "cycle")
   names(cycle) <- tfs
   cycle <- cycle[!vapply(cycle, is.null, logical(1))]

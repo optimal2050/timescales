@@ -107,7 +107,7 @@ test_that("calendar_ancestry enumerates every ordered timeframe pair", {
   expect_equal(nrow(calendar_ancestry(calendar("m12"))), 0L)
 })
 
-test_that("calendar_timeframes(finest = TRUE) returns the atom layer", {
+test_that("calendar_timeframes(finest = TRUE) returns the leaf layer", {
   expect_equal(calendar_timeframes(calendar("q4_h24"), finest = TRUE),
                "HOUR")
 })

@@ -24,8 +24,7 @@ timeslice column, the timeframe names and the timeframe codes:
 \details{
 \itemize{
 \item \code{fixed}: the part enters the identity. Changing it gives another
-calendar, which data bound to the first one no longer matches; the route
-is to build a new one.
+calendar; the route is to build a new one.
 \item \code{derived}: the part is computed from another one and is never set.
 \item \code{mutable}: the part can change and the calendar stays the same one. The
 function that changes it is named where there is one.

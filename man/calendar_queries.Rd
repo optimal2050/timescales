@@ -20,7 +20,7 @@ calendar_timeslices(x, timeframe = NULL, qualified = FALSE)
 \item{x}{A \link{Calendar}.}
 
 \item{finest}{\code{calendar_timeframes()} only: return just the finest
-timeframe (the atom layer) instead of the full ordered vector — the
+timeframe (the leaf layer) instead of the full ordered vector — the
 twin of \code{geoscales::geoscale_geoframes(x, finest = TRUE)}.}
 
 \item{timeframe}{A timeframe name (see \code{calendar_timeframes()}).}

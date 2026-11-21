@@ -60,6 +60,7 @@ reference:
     contents:
       - calendar_queries
       - calendar_leaftable
+      - calendar_id
       - calendar_tree
       - calendar_family
       - calendar_ancestry
@@ -80,7 +81,7 @@ reference:
     contents:
       - register_calendar_token
   - title: "Timeframes"
-    desc: "The atomic units underneath every calendar."
+    desc: "The layers of time resolution a calendar is built from."
     contents:
       - CORE_TIMEFRAMES
       - as_timeframe
@@ -93,7 +94,7 @@ reference:
       - expand_calendar
       - recast_calendar
       - recast
-      - recast_to_timebase
+      - recast_to_datetime
       - calendar_map
       - calendar_map_between
       - register_calendar_map
@@ -101,7 +102,6 @@ reference:
       - list_calendar_maps
       - clear_calendar_maps
       - join_calendar
-      - bind_calendar
       - base_calendar
   - title: "Visualization"
     desc: "Draw calendar structures and data on calendars."

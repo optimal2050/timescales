@@ -28,14 +28,13 @@ later). Four of them carry the calendar:
 | `@members`     | `list` of `character` | Ordered label vocabulary per timeframe.    |
 | `@meta`       | `list`              | Free-form metadata (`name`, `desc`, ...).    |
 
-The rest are inherited: `@key` (always `"timeslice"`) and the optional
+The rest are inherited: `@leaf` (always `"timeslice"`) and the optional
 member tables `@attributes`, `@aliases` and `@labels`.
 
 A calendar is a **definition**: the timeslices, the timeframes that group
 them, and the `share` and `weight` of each timeslice. It holds no data.
-Data stays in ordinary tables with a `timeslice` column, and
-`bind_calendar()` records on that column which calendar the labels belong
-to.
+Data stays in ordinary tables with a `timeslice` column and is matched
+to a calendar by the timeslice labels.
 
 ```{r}
 cal <- calendar("q4_h24", desc = "Quarter × hour-of-day")

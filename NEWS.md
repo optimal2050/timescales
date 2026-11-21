@@ -2,12 +2,15 @@
 
 ## Breaking changes
 
-* The first argument of `recast_calendar()`, `recast_to_timebase()`, `recast_from_timebase()` and `join_calendar()` is `data` (was `x`).
+* `recast_to_datetime()` and `recast_from_datetime()` replace `recast_to_timebase()` and `recast_from_timebase()`; arguments and results are unchanged. The old names are gone.
+* Vocabulary, following nestedscales 0.3.0, which is now required: a *timeslice* is a member of any timeframe, a *leaf* (leaf timeslice) is a timeslice of the finest layer and one row of the leaftable. "Atom", "timebase" and "unit" (as an item of a timeframe) are no longer used; "unit" means a unit of measure only, and `key=` the column of a data table that holds the timeslices or datetimes.
+* The inherited property `Calendar@key` is `@leaf` (still `"timeslice"`), and `calendar_tree()` lists that part as `leaf` with the kind `leaf column`. The `nestedscales` functions that take a `Calendar` follow their new names (`scale_members()`, `scale_leaf_column()`, `scale_leaf_frame()`, `recast_to_leaves()`, the `member=` argument).
+* The first argument of `recast_calendar()`, `recast_to_datetime()`, `recast_from_datetime()` and `join_calendar()` is `data` (was `x`).
 
 ## New features
 
-* The data link. `bind_calendar()` records on a table's timeslice column which calendar the labels belong to; `calendar_link()` reports it and `calendar_id()` gives the identity it stores. `recast_calendar()`, `recast_to_timebase()`, `join_calendar()` and the `tsl2*()` conversions stop when the data is bound to a different calendar than the one they are given, and `recast_calendar()` binds its result to the target calendar. Needs nestedscales 0.3.0 or later; with an earlier version the verbs behave as before.
-* `calendar_tree()` lists the parts of a calendar as a tree and marks each one `fixed` (it enters the identity), `derived` or `mutable`; `str()` prints the same tree. Needs nestedscales 0.3.0 or later.
+* `calendar_id()` gives the identity of a calendar: its name and a hash of its structure.
+* `calendar_tree()` lists the parts of a calendar as a tree and marks each one `fixed` (it enters the identity), `derived` or `mutable`; `str()` prints the same tree.
 
 # timescales 0.7.2
 

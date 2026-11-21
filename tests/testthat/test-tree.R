@@ -12,7 +12,7 @@ test_that("the tree names the parts of a Calendar in its own words", {
   tr <- calendar_tree(cal)
   expect_s3_class(tr, "scale_tree")
   top <- tr$part[tr$parent == ""]
-  expect_true(all(c("leaftable", "timeframes", "members", "key", "meta") %in%
+  expect_true(all(c("leaftable", "timeframes", "members", "leaf", "meta") %in%
                     top))
   expect_false("frames" %in% top)
   expect_identical(tr$mark[tr$part == "timeframes"], "fixed")

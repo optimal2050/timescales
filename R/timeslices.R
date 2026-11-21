@@ -187,22 +187,19 @@ NULL
 #' @rdname timeslice_conversions
 #' @export
 tsl2hour <- function(tsl, calendar) {
-  .ts_check_unit(tsl, calendar)
-  as_timeframe(as.character(tsl), "HOUR", calendar = calendar)
+  as_timeframe(.ts_labels(tsl), "HOUR", calendar = calendar)
 }
 
 #' @rdname timeslice_conversions
 #' @export
 tsl2yday <- function(tsl, calendar) {
-  .ts_check_unit(tsl, calendar)
-  as_timeframe(as.character(tsl), "YDAY", calendar = calendar)
+  as_timeframe(.ts_labels(tsl), "YDAY", calendar = calendar)
 }
 
 #' @rdname timeslice_conversions
 #' @export
 tsl2month <- function(tsl, calendar, year = NULL) {
-  .ts_check_unit(tsl, calendar)
-  as_timeframe(as.character(tsl), "MONTH", calendar = calendar, year = year)
+  as_timeframe(.ts_labels(tsl), "MONTH", calendar = calendar, year = year)
 }
 
 #' @rdname timeslice_conversions
@@ -252,8 +249,7 @@ NULL
 #' @export
 tsl2dtm <- function(tsl, calendar, year, tz = "UTC", alignment = NULL) {
   cal <- .as_calendar(calendar)
-  .ts_check_unit(tsl, cal)
-  tsl <- as.character(tsl)
+  tsl <- .ts_labels(tsl)
   year <- as.integer(year)
   if (length(year) == 0L || anyNA(year)) {
     .stop("`year` must be one or more integers")

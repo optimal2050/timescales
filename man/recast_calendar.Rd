@@ -99,9 +99,9 @@ what makes mixed pipelines like
 \code{x |> recast_calendar(...) |> recast_geoscale(...)} work. Columns named like
 \code{source}'s timeframes are treated as timeslice attributes and dropped.
 
-The public halves of the route are \code{\link[=recast_to_timebase]{recast_to_timebase()}} and
-\code{\link[=recast_from_timebase]{recast_from_timebase()}}; \code{recast_calendar(x, from, to)} is equivalent to
-\code{recast_from_timebase(recast_to_timebase(x, from), to)}.
+The public halves of the route are \code{\link[=recast_to_datetime]{recast_to_datetime()}} and
+\code{\link[=recast_from_datetime]{recast_from_datetime()}}; \code{recast_calendar(x, from, to)} is equivalent to
+\code{recast_from_datetime(recast_to_datetime(x, from), to)}.
 
 Rules (see \code{\link{CALENDAR_RULES}}): \code{"sum"} splits each source value equally
 across its timeslice's grid points before summing up, so totals are

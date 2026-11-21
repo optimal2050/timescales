@@ -1,6 +1,37 @@
 # =============================================================================
-# calendar_tree() -- the parts of a Calendar, and which of them may change
+# calendar_id(), calendar_tree() -- the identity of a Calendar and its parts
 # =============================================================================
+
+#' A function of `nestedscales`, or NULL when the installed version lacks it
+#' @noRd
+.ns_fun <- function(name) {
+  get0(name, envir = asNamespace("nestedscales"), inherits = FALSE)
+}
+
+#' The identity of a Calendar
+#'
+#' Gives the identity of a [`Calendar`]: its name and a hash of its
+#' structure, as `"<name>@<hash>"`. The hash is computed from the timeframes
+#' and the timeslices, not from shares or weights, so two calendars with the
+#' same structure and different weights have the same hash, and a sampled
+#' calendar differs from the full one it was taken from.
+#'
+#' @param calendar A [`Calendar`].
+#'
+#' @return A single string.
+#'
+#' @seealso [`calendar_tree()`]
+#' @examplesIf !is.null(get0("scale_id", asNamespace("nestedscales")))
+#' cal <- calendar("m12_h24")
+#' calendar_id(cal)
+#' calendar_id(filter_calendar(cal, "MONTH", "m01"))
+#' @export
+calendar_id <- function(calendar) {
+  .check_calendar(calendar)
+  f <- .ns_fun("scale_id")
+  if (is.null(f)) .stop("calendar_id() needs nestedscales >= 0.3.0")
+  f(calendar)
+}
 
 #' What the weight columns of a calendar hold
 #' @noRd
@@ -32,8 +63,7 @@
 #' timeslice column, the timeframe names and the timeframe codes:
 #'
 #' * `fixed`: the part enters the identity. Changing it gives another
-#'   calendar, which data bound to the first one no longer matches; the route
-#'   is to build a new one.
+#'   calendar; the route is to build a new one.
 #' * `derived`: the part is computed from another one and is never set.
 #' * `mutable`: the part can change and the calendar stays the same one. The
 #'   function that changes it is named where there is one.
