@@ -12,6 +12,8 @@
   registerS3method("print", "summary_Calendar", print.summary_Calendar,
                    envir = baseenv())
 
+  .register_calendar_parts()
+
   # Register autoplot on ggplot2's generic without importing ggplot2
   # (Suggests-only). Both class strings are needed: an S7 object's class()
   # carries the package-qualified name first. try() so a ggplot2 API change

@@ -7,6 +7,7 @@
 ## New features
 
 * The data link. `bind_calendar()` records on a table's timeslice column which calendar the labels belong to; `calendar_link()` reports it and `calendar_id()` gives the identity it stores. `recast_calendar()`, `recast_to_timebase()`, `join_calendar()` and the `tsl2*()` conversions stop when the data is bound to a different calendar than the one they are given, and `recast_calendar()` binds its result to the target calendar. Needs nestedscales 0.3.0 or later; with an earlier version the verbs behave as before.
+* `calendar_tree()` lists the parts of a calendar as a tree and marks each one `fixed` (it enters the identity), `derived` or `mutable`; `str()` prints the same tree. Needs nestedscales 0.3.0 or later.
 
 # timescales 0.7.2
 

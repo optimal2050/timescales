@@ -60,6 +60,7 @@ reference:
     contents:
       - calendar_queries
       - calendar_leaftable
+      - calendar_tree
       - calendar_family
       - calendar_ancestry
       - calendar_navigate
