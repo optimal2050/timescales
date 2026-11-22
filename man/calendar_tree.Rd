@@ -19,7 +19,7 @@ draws the tree.
 Lists the parts of a \code{\link{Calendar}} as a tree: its properties and the
 columns of the leaftable. Each part carries one of three marks, defined by
 the identity of the object (\code{\link[=calendar_id]{calendar_id()}}), which is computed from the
-timeslice column, the timeframe names and the timeframe codes:
+timeframe names and the members in the timeframe columns:
 }
 \details{
 \itemize{

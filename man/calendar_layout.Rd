@@ -12,8 +12,9 @@ calendar_layout(x, annual = TRUE)
 \item{annual}{Include the \code{ANNUAL} root band on top? Default \code{TRUE}.}
 }
 \value{
-A \code{data.frame} with columns \code{timeframe}, \code{label} (the member value
-of the segment), \code{timeslice} (the full prefix path id), \code{rank} (0 for
+A \code{data.frame} with columns \code{timeframe}, \code{label} (the token label
+of the segment, e.g. \code{h00}), \code{timeslice} (the member of the timeframe
+the segment shows, e.g. \code{Q1_h00}), \code{rank} (0 for
 \code{ANNUAL}, then 1 = coarsest), \code{xmin}/\code{xmax} (in \verb{[0, 1]}),
 \code{ymin}/\code{ymax} (bands, top row highest), \code{share} (segment share of the
 year), \code{weight} (segment weight sum), \code{order} (index of the segment's

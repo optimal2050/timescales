@@ -19,7 +19,9 @@ test_that("the tree names the parts of a Calendar in its own words", {
   expect_identical(tr$mark[tr$part == "members"], "derived")
   cols <- tr[tr$parent == "leaftable", ]
   expect_setequal(cols$part, names(calendar_leaftable(cal)))
-  expect_identical(cols$mark[cols$part == "timeslice"], "fixed")
+  # the finest timeframe is the leaf column; there is no `timeslice` column
+  expect_false("timeslice" %in% cols$part)
+  expect_identical(tr$note[tr$part == "leaf"], "HOUR")
   expect_true(all(cols$mark[cols$part %in% calendar_timeframes(cal)] ==
                     "fixed"))
   expect_identical(cols$mark[cols$part == "share"], "mutable")

@@ -34,13 +34,39 @@ GOLDEN_DIR <- file.path("specs", "golden")
 
 # ---- structures ----------------------------------------------------------- #
 
+# The spec files describe a calendar by one bare token label per timeframe
+# and row plus the `timeslice` id, whatever layout the R object stores.
+spec_leaftable <- function(cal) {
+  token_labels <- get(".token_labels", envir = asNamespace("timescales"))
+  out <- timescales::calendar_leaftable(cal)
+  for (tf in timescales::calendar_timeframes(cal)) {
+    out[[tf]] <- token_labels(cal, tf)
+  }
+  out$timeslice <- timescales::calendar_timeslices(cal)
+  out
+}
+
 spec_structures <- function() {
   list(
-    m12     = timescales::calendar_leaftable(timescales::calendar("m12")),
-    q4      = timescales::calendar_leaftable(timescales::calendar("q4")),
-    m12_h24 = timescales::calendar_leaftable(timescales::calendar("m12_h24")),
-    d360    = timescales::calendar_leaftable(timescales::calendar("d360"))
+    m12     = spec_leaftable(timescales::calendar("m12")),
+    q4      = spec_leaftable(timescales::calendar("q4")),
+    m12_h24 = spec_leaftable(timescales::calendar("m12_h24")),
+    d360    = spec_leaftable(timescales::calendar("d360"))
   )
+}
+
+# The timeframe columns a join attaches, as bare labels: the token column
+# takes the place of the member column.
+spec_join <- function(x, from, timeframes, meta) {
+  out <- as.data.frame(timescales::join_calendar(
+    x, from, timeframes = timeframes, meta = meta, as_factor = FALSE,
+    tokens = length(timeframes) > 0L))
+  tok <- grep(".token.", names(out), fixed = TRUE, value = TRUE)
+  for (cc in tok) {
+    out[[sub(".token.", ".", cc, fixed = TRUE)]] <- out[[cc]]
+    out[[cc]] <- NULL
+  }
+  out
 }
 
 struct_timeframes <- function(lt) {
@@ -74,12 +100,11 @@ run_spec_op <- function(spec, structures_dir = STRUCT_DIR) {
     recast_to_frame = timescales::recast_calendar(
       x, from, p$to_timeframe, year = p$year, rule = p$rule,
       by = p$by),
-    join = timescales::join_calendar(
-      x, from, timeframes = p$timeframes %||% NULL,
-      meta = isTRUE(p$meta), as_factor = FALSE),
-    filter = timescales::calendar_leaftable(
-      timescales::filter_calendar(from, p$timeframe, unlist(p$labels))),
-    prune = timescales::calendar_leaftable(
+    join = spec_join(x, from, unlist(p$timeframes), isTRUE(p$meta)),
+    filter = spec_leaftable(
+      timescales::filter_calendar(from, p$timeframe,
+                                  token = unlist(p$labels))),
+    prune = spec_leaftable(
       timescales::prune_calendar(from, p$timeframe)),
     stop("unknown op: ", spec$op))
   out <- as.data.frame(out)

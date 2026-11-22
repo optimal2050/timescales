@@ -147,7 +147,7 @@ test_that("a Calendar storing its leaf column as `key` is still read", {
   new <- calendar("m12_h24")
   old <- .old_form_calendar("m12_h24")
   expect_null(attr(old, "leaf", exact = TRUE))
-  expect_identical(nestedscales::scale_leaf_column(old), "timeslice")
+  expect_identical(nestedscales::scale_leaf_column(old), "HOUR")
   expect_identical(calendar_timeslices(old), calendar_timeslices(new))
   expect_identical(calendar_leaftable(old), calendar_leaftable(new))
   expect_identical(calendar_id(old), calendar_id(new))
@@ -159,12 +159,23 @@ test_that("a Calendar storing its leaf column as `key` is still read", {
   expect_equal(join_calendar(x, old), join_calendar(x, new))
 })
 
-test_that("the shipped calendars read and rebuild whatever their class", {
-  old <- calendars$m12_h24
+test_that("the shipped calendars are in the current layout", {
+  for (id in names(calendars)) {
+    expect_false(.is_old_layout(calendars[[id]]), label = id)
+    expect_identical(calendar_leaftable(calendars[[id]]),
+                     calendar_leaftable(calendar(id)), label = id)
+    expect_identical(calendar_id(calendars[[id]]), calendar_id(calendar(id)),
+                     label = id)
+  }
+})
+
+test_that("a calendar saved under an earlier class reads and rebuilds", {
+  # bare labels, a `timeslice` column and the leaf column stored as `key`
+  old <- fx_old_form("m12_h24")
   new <- calendar("m12_h24")
   expect_identical(nestedscales::scale_leaf_column(old), "timeslice")
   expect_identical(calendar_id(old), calendar_id(new))
-  expect_no_error(S7::validate(old))
+  expect_no_error(S7::validate(upgrade_calendar(old)))
   x <- data.frame(timeslice = calendar_timeslices(old), v = 1)
   expect_equal(
     recast_calendar(x, old, calendar("q4"), year = 2021, rule = "sum"),
@@ -172,7 +183,7 @@ test_that("the shipped calendars read and rebuild whatever their class", {
   )
   # a write path swaps in the current class
   f <- filter_calendar(old, "MONTH", "m01")
-  expect_identical(S7::prop(f, "leaf"), "timeslice")
+  expect_identical(S7::prop(f, "leaf"), "HOUR")
   expect_equal(calendar_leaftable(f),
                calendar_leaftable(filter_calendar(new, "MONTH", "m01")))
   expect_identical(calendar_tree(old)$part, calendar_tree(new)$part)

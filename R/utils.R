@@ -28,13 +28,18 @@
           length(x))
 }
 
+#' Check a calendar argument and return it in the current layout
+#'
+#' The entry check of every function that takes a calendar. A calendar
+#' stored in the earlier layout is converted (see `upgrade_calendar()`), so
+#' callers assign the result: `x <- .check_calendar(x)`.
 #' @noRd
 .check_calendar <- function(x, arg = "calendar") {
   if (!S7::S7_inherits(x, Calendar) &&
       !inherits(x, "timescales::Calendar")) {
     .stop("`%s` must be a Calendar object", arg)
   }
-  invisible(x)
+  .upgrade_calendar(x)
 }
 
 #' The calendar's name, required by conversion routes and attachment

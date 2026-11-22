@@ -28,7 +28,8 @@
 #' Crosswalk between two timeframes of a calendar
 #'
 #' Materialises the `from -> timeslices -> to` route within one calendar as
-#' a table: one row per pair of overlapping members with `n_from` (leaf
+#' a table: one row per pair of overlapping members (the nodes of the
+#' hierarchy at each timeframe, `m01` and `m01_h00`) with `n_from` (leaf
 #' timeslices in the `source` member), `n_overlap` (leaf timeslices the pair
 #' shares), `w` (the weight of the overlap) and `w_from` (the full weight of
 #' the `source` member).
@@ -69,7 +70,7 @@ calendar_map <- function(x, source, target, weight = NULL, ...,
     .stop(paste0("`source` and `target` are timeframe names of `x`; for the ",
                  "map between two calendars use `calendar_map_between()`"))
   }
-  .check_calendar(x, "x")
+  x <- .check_calendar(x, "x")
   .check_timeframe(x, from, "source")
   .check_timeframe(x, to, "target")
   nestedscales::scale_map(x, from, to, weight = weight, ...)
@@ -124,8 +125,8 @@ calendar_map_between <- function(source, target, year, by = NULL, tz = "UTC",
   }
   from <- source
   to <- target
-  .check_calendar(from, "source")
-  .check_calendar(to, "target")
+  from <- .check_calendar(from, "source")
+  to <- .check_calendar(to, "target")
   from_nm <- .calendar_name(from, arg = "source")
   to_nm   <- .calendar_name(to, arg = "target")
   if (identical(from_nm, to_nm)) {
@@ -156,7 +157,7 @@ calendar_map_between <- function(source, target, year, by = NULL, tz = "UTC",
   }
 
   from_leaves <- S7::prop(from, "leaftable")
-  share_map <- stats::setNames(from_leaves$share, from_leaves$timeslice)
+  share_map <- stats::setNames(from_leaves$share, .leaf_ids(from))
 
   chunks <- lapply(year, function(y) {
     dtm <- .model_year_datetimes(from, y, by, tz)
@@ -251,7 +252,7 @@ register_calendar_map <- function(x, source, target, map,
   }
   from <- source
   to <- target
-  if (!is.character(x)) .check_calendar(x, "x")
+  if (!is.character(x)) x <- .check_calendar(x, "x")
   nestedscales::register_scale_map(x, from, to, map)
 }
 
@@ -297,7 +298,7 @@ register_calendar_map_between <- function(source, target, map,
 #' @noRd
 .map_name_of <- function(z, arg) {
   if (is.character(z) && length(z) == 1L && nzchar(z)) return(z)
-  .check_calendar(z, arg)
+  z <- .check_calendar(z, arg)
   .calendar_name(z, arg = arg)
 }
 
@@ -325,7 +326,7 @@ get_calendar_map <- function(x, source, target,
   }
   from <- source
   to <- target
-  if (!is.character(x)) .check_calendar(x, "x")
+  if (!is.character(x)) x <- .check_calendar(x, "x")
   nestedscales::get_scale_map(x, from, to)
 }
 

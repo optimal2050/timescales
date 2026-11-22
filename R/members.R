@@ -1,0 +1,355 @@
+# =============================================================================
+# Members of a timeframe, their token labels, and the earlier layout
+# =============================================================================
+# A member of a timeframe is a NODE of the hierarchy: `m01` at MONTH,
+# `m01_h00` at HOUR. Each timeframe column of the leaftable holds the node of
+# its row, so the finest column identifies the rows and is the leaf column.
+#
+# A token label (`h00`, `d015`, `m01`) is the name a token gives a member
+# inside its parent. It is not stored: `.token_labels()` reads it off the
+# member names, and everything that works with bare labels -- datetime
+# matching, the numeric conversions, plot axes -- goes through it.
+# =============================================================================
+
+#' The leaf ids of a calendar, one per leaftable row
+#' @noRd
+.leaf_ids <- function(calendar) {
+  tfs <- S7::prop(calendar, "timeframes")
+  S7::prop(calendar, "leaftable")[[tfs[length(tfs)]]]
+}
+
+#' The token a timeframe was built from, or NULL
+#' @noRd
+.meta_token <- function(calendar, timeframe) {
+  tk <- S7::prop(calendar, "meta")[["tokens"]]
+  if (is.null(tk) || !timeframe %in% names(tk)) return(NULL)
+  tk[[timeframe]]
+}
+
+#' The timeframe whose member names prefix those of `timeframe`
+#'
+#' The nearest coarser timeframe `f` such that every member of `timeframe`
+#' is named `<member of f>_<label>`. `NA` for the first timeframe of a chain
+#' and for a timeframe whose codes cross-cut the chain.
+#' @noRd
+.token_parent <- function(calendar, timeframe) {
+  tfs <- S7::prop(calendar, "timeframes")
+  i <- match(timeframe, tfs)
+  if (is.na(i) || i == 1L) return(NA_character_)
+  lt <- S7::prop(calendar, "leaftable")
+  col <- as.character(lt[[timeframe]])
+  for (f in rev(tfs[seq_len(i - 1L)])) {
+    if (isTRUE(all(startsWith(col, paste0(as.character(lt[[f]]), "_"))))) {
+      return(f)
+    }
+  }
+  NA_character_
+}
+
+#' Token labels of a timeframe
+#'
+#' The label of every leaftable row at `timeframe`, or of the given
+#' `members` of it. A member of the first timeframe is its own label; a
+#' later one is named `<parent member>_<label>`, and the label is what is
+#' left after the parent's name and the separator. A timeframe with no such
+#' parent has its members as labels. Labels recorded in
+#' `meta$member_labels` (members whose names do not follow the pattern) win
+#' over the derived ones.
+#' @noRd
+.token_labels <- function(calendar, timeframe, members = NULL) {
+  lt <- S7::prop(calendar, "leaftable")
+  col <- as.character(lt[[timeframe]])
+  parent <- .token_parent(calendar, timeframe)
+  lab <- if (is.na(parent)) {
+    col
+  } else {
+    substring(col, nchar(as.character(lt[[parent]])) + 2L)
+  }
+  stored <- S7::prop(calendar, "meta")[["member_labels"]][[timeframe]]
+  if (!is.null(stored)) {
+    hit <- match(col, names(stored))
+    lab[!is.na(hit)] <- unname(stored)[hit[!is.na(hit)]]
+  }
+  if (is.null(members)) return(lab)
+  lab[match(as.character(members), col)]
+}
+
+#' Whether a timeframe is part of the nested chain
+#'
+#' `FALSE` for a timeframe whose codes cross-cut a coarser one (a grouping
+#' added on top of the chain): its members have no parent to be labelled
+#' inside, so it has no token labels and takes no part in datetime matching.
+#' @noRd
+.has_token <- function(calendar, timeframe) {
+  tfs <- S7::prop(calendar, "timeframes")
+  i <- match(timeframe, tfs)
+  if (i == 1L || !is.na(.token_parent(calendar, timeframe)) ||
+      !is.null(S7::prop(calendar, "meta")[["member_labels"]][[timeframe]]) ||
+      !is.null(.meta_token(calendar, timeframe))) {
+    return(TRUE)
+  }
+  lt <- S7::prop(calendar, "leaftable")
+  col <- as.character(lt[[timeframe]])
+  all(vapply(tfs[seq_len(i - 1L)], function(f) {
+    pair <- paste(col, as.character(lt[[f]]), sep = "\r")
+    !anyDuplicated(col[!duplicated(pair)])
+  }, logical(1)))
+}
+
+#' The token labels a timeframe uses, in vocabulary order
+#'
+#' The distinct labels of `timeframe`. They follow the order of the
+#' registered token's vocabulary (rotated to the fiscal anchor, as
+#' `calendar_build()` rotates it) when one covers them, and the order of
+#' first appearance otherwise.
+#' @noRd
+.token_vocab <- function(calendar, timeframe) {
+  members <- S7::prop(calendar, "members")[[timeframe]]
+  labs <- unique(.token_labels(calendar, timeframe, members))
+  labs <- labs[!is.na(labs)]
+  tok <- .meta_token(calendar, timeframe)
+  if (is.null(tok) || !tok %in% list_calendar_tokens()) {
+    tok <- .infer_token(labs, timeframe)
+  }
+  if (is.na(tok)) return(labs)
+  full <- get_calendar_token(tok)$expand()
+  ys <- S7::prop(calendar, "meta")$year_start
+  if (.nontrivial_year_start(ys)) full <- .rotate_fiscal(full, timeframe, ys)
+  if (!all(labs %in% full$label)) return(labs)
+  full$label[full$label %in% labs]
+}
+
+#' Members of a timeframe selected by name or by token label
+#'
+#' The shared resolver of the `timeslice =` / `token =` argument pair.
+#' Returns the selected members of `timeframe`, in member order.
+#' @noRd
+.select_members <- function(calendar, timeframe, timeslice = NULL,
+                            token = NULL) {
+  if (!is.null(timeslice) && !is.null(token)) {
+    .stop("pass `timeslice` or `token`, not both")
+  }
+  if (is.null(timeslice) && is.null(token)) {
+    .stop("one of `timeslice` or `token` is required")
+  }
+  members <- S7::prop(calendar, "members")[[timeframe]]
+  if (!is.null(token)) {
+    if (!.has_token(calendar, timeframe)) {
+      .stop(paste0("timeframe '%s' has no token, so its members cannot be ",
+                   "selected with `token`; pass `timeslice`"), timeframe)
+    }
+    labs <- .token_labels(calendar, timeframe, members)
+    unknown <- setdiff(as.character(token), labs)
+    if (length(unknown) > 0L) {
+      .stop("unknown token label(s) at timeframe '%s': %s", timeframe,
+            .preview(unknown))
+    }
+    return(members[labs %in% as.character(token)])
+  }
+  timeslice <- as.character(timeslice)
+  unknown <- setdiff(timeslice, members)
+  if (length(unknown) > 0L) {
+    hint <- ""
+    labs <- .token_labels(calendar, timeframe, members)
+    if (all(unknown %in% labs) && !all(unknown %in% members)) {
+      hint <- "; these are token labels, pass them as `token`"
+    }
+    .stop("unknown timeslice(s) at timeframe '%s': %s%s", timeframe,
+          .preview(unknown), hint)
+  }
+  members[members %in% timeslice]
+}
+
+# -----------------------------------------------------------------------------
+# From bare labels to nested members
+# -----------------------------------------------------------------------------
+
+#' Compose nested members from a table of bare labels
+#'
+#' `leaftable` holds one bare label per timeframe and row. The member of a
+#' row at a timeframe is the `_`-joined path of its labels down to that
+#' timeframe. `leaf_ids`, when given, are the names of the finest members;
+#' where they differ from the composed path the bare labels of the finest
+#' timeframe are returned in `member_labels`, since they can no longer be
+#' read off the names. `members` gives the order of the bare labels per
+#' timeframe (first appearance when absent), which fixes the member order.
+#' @noRd
+.nested_from_bare <- function(leaftable, timeframes, members = NULL,
+                              leaf_ids = NULL) {
+  n <- length(timeframes)
+  bare <- lapply(stats::setNames(timeframes, timeframes), function(tf) {
+    as.character(leaftable[[tf]])
+  })
+  ids <- bare
+  for (i in seq_len(n)[-1L]) {
+    ids[[i]] <- paste(ids[[i - 1L]], bare[[i]], sep = "_")
+  }
+  member_labels <- NULL
+  if (!is.null(leaf_ids)) {
+    leaf_ids <- as.character(leaf_ids)
+    if (!identical(leaf_ids, ids[[n]])) {
+      ids[[n]] <- leaf_ids
+      member_labels <- stats::setNames(
+        list(stats::setNames(bare[[n]], leaf_ids)), timeframes[n])
+    }
+  }
+  order_of <- lapply(stats::setNames(timeframes, timeframes), function(tf) {
+    members[[tf]] %||% unique(bare[[tf]])
+  })
+  ord <- .nested_row_order(leaftable, timeframes, order_of)
+  out <- leaftable
+  for (tf in timeframes) out[[tf]] <- ids[[tf]]
+  out$timeslice <- NULL
+  list(
+    leaftable = out,
+    members = lapply(ids, function(v) unique(v[ord])),
+    member_labels = member_labels
+  )
+}
+
+# -----------------------------------------------------------------------------
+# The earlier layout
+# -----------------------------------------------------------------------------
+
+#' Whether a calendar is stored in the earlier layout
+#'
+#' There the timeframe columns held bare labels and a separate `timeslice`
+#' column identified the rows. Read with `attr()`: the object may carry an
+#' earlier class definition, where the leaf column is the property `key`.
+#' @noRd
+.is_old_layout <- function(x) {
+  leaf <- attr(x, "leaf", exact = TRUE) %||% attr(x, "key", exact = TRUE)
+  identical(leaf, "timeslice")
+}
+
+#' Re-key a member table of the earlier layout to nested members
+#'
+#' A row at `(frame, bare label)` becomes one row per member of `frame`
+#' carrying that label.
+#' @noRd
+.rekey_member_table <- function(tab, bare, nested) {
+  if (is.null(tab) || nrow(tab) == 0L) return(NULL)
+  col <- if ("member" %in% names(tab)) "member" else "unit"
+  if (!all(c("frame", col) %in% names(tab))) return(NULL)
+  parts <- lapply(seq_len(nrow(tab)), function(i) {
+    f <- as.character(tab$frame[[i]])
+    if (!f %in% names(bare)) return(NULL)
+    hit <- unique(nested[[f]][bare[[f]] == as.character(tab[[col]][[i]])])
+    if (length(hit) == 0L) return(NULL)
+    row <- tab[rep(i, length(hit)), , drop = FALSE]
+    row[[col]] <- hit
+    row
+  })
+  out <- do.call(rbind, parts)
+  if (is.null(out)) return(NULL)
+  names(out)[names(out) == "unit"] <- "member"
+  rownames(out) <- NULL
+  out
+}
+
+#' Bring a calendar to the current layout (identity for a current one)
+#' @noRd
+.upgrade_calendar <- function(x) {
+  if (!.is_old_layout(x)) return(x)
+  lt <- as.data.frame(attr(x, "leaftable", exact = TRUE))
+  tfs <- attr(x, "frames", exact = TRUE)
+  meta <- attr(x, "meta", exact = TRUE)
+  bare <- lapply(stats::setNames(tfs, tfs),
+                 function(tf) as.character(lt[[tf]]))
+  res <- .nested_from_bare(lt, tfs, attr(x, "members", exact = TRUE),
+                           leaf_ids = lt$timeslice)
+  if (!is.null(res$member_labels)) meta$member_labels <- res$member_labels
+  out <- Calendar(leaftable = res$leaftable, timeframes = tfs,
+                  members = res$members, meta = meta)
+  nested <- lapply(stats::setNames(tfs, tfs),
+                   function(tf) res$leaftable[[tf]])
+  tabs <- list()
+  for (nm in c("attributes", "aliases", "labels")) {
+    tab <- .rekey_member_table(attr(x, nm, exact = TRUE), bare, nested)
+    if (!is.null(tab)) tabs[[nm]] <- tab
+  }
+  if (length(tabs) > 0L) out <- do.call(S7::set_props, c(list(out), tabs))
+  out
+}
+
+#' Bring a Calendar to the current layout
+#'
+#' A calendar saved by an earlier version of the package stores bare labels
+#' in its timeframe columns (`HOUR` = `h00`) and identifies its rows by a
+#' separate `timeslice` column. `upgrade_calendar()` returns the same
+#' calendar in the current layout, where each timeframe column holds the
+#' members of that timeframe (`HOUR` = `m01_h00`) and the finest timeframe
+#' is the leaf column. The leaf ids are the former `timeslice` values, row
+#' for row; shares, weights and metadata are unchanged. A calendar already
+#' in the current layout is returned as is.
+#'
+#' The functions of the package apply the same conversion to their calendar
+#' argument, so an old object keeps working without an explicit call;
+#' `upgrade_calendar()` is for converting a stored object once and saving
+#' it again.
+#'
+#' Where the old `timeslice` values are not the `_`-joined labels of the
+#' row, the labels of the finest timeframe cannot be read off the new
+#' member names; they are kept in `meta$member_labels`.
+#'
+#' @param calendar A [`Calendar`], in either layout.
+#' @return A [`Calendar`] in the current layout.
+#' @seealso [`calendar_from_leaftable()`], which accepts a table of bare
+#'   labels.
+#' @examples
+#' cal <- calendar("m12_h24")
+#' identical(upgrade_calendar(cal), cal)
+#' @export
+upgrade_calendar <- function(calendar) {
+  .check_calendar(calendar)
+}
+
+# -----------------------------------------------------------------------------
+# The shared engine's subset and collapse
+# -----------------------------------------------------------------------------
+
+#' Keep `year_fraction` on the surviving share after a row subset
+#'
+#' `nestedscales::filter_scale()` keeps a subset of the leaves; a calendar's
+#' `meta$year_fraction` is the sum of the shares it holds.
+#' @noRd
+.calendar_slice <- function(x, i, ...) {
+  meta <- S7::prop(x, "meta")
+  meta$year_fraction <- sum(S7::prop(x, "leaftable")$share)
+  S7::set_props(x, meta = meta, .check = FALSE)
+}
+
+#' Keep the leaf column on the finest timeframe after a collapse
+#'
+#' `nestedscales::prune_scale()` makes a coarser frame the leaf layer and
+#' fills the former leaf column with its codes. For a calendar the leaf
+#' column IS the finest timeframe, so the leaf moves to the new finest
+#' timeframe, the former column goes, and the per-timeframe metadata is cut
+#' to the timeframes that remain.
+#' @noRd
+.calendar_collapse <- function(x, map, ...) {
+  frames <- S7::prop(x, "frames")
+  finest <- frames[length(frames)]
+  leaf <- S7::prop(x, "leaf")
+  if (identical(leaf, finest)) return(x)
+  lt <- S7::prop(x, "leaftable")
+  lt[[leaf]] <- NULL
+  meta <- S7::prop(x, "meta")
+  for (nm in c("tokens", "alignment", "cycle", "member_labels")) {
+    if (is.null(meta[[nm]])) next
+    kept <- meta[[nm]][intersect(names(meta[[nm]]), frames)]
+    meta[[nm]] <- if (length(kept) > 0L) kept else NULL
+  }
+  S7::set_props(x, leaftable = lt, leaf = finest, meta = meta,
+                .check = FALSE)
+}
+
+#' Register the subset and the collapse where `nestedscales` has the hooks
+#' @noRd
+.register_calendar_collapse <- function() {
+  gen <- .ns_fun("scale_payload_collapse")
+  if (!is.null(gen)) S7::method(gen, Calendar) <- .calendar_collapse
+  gen <- .ns_fun("scale_payload_slice")
+  if (!is.null(gen)) S7::method(gen, Calendar) <- .calendar_slice
+  invisible(TRUE)
+}

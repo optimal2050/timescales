@@ -218,7 +218,7 @@ test_that("stack frames, connectors and border styling render", {
 test_that("stack value fill recasts data onto every plane", {
   skip_if_not_installed("ggplot2")
   cal <- calendar("s4_hp3")
-  ts <- calendar_timeslices(cal, "HOURTYPE", qualified = TRUE)
+  ts <- calendar_timeslices(cal, "HOURTYPE")
   x <- data.frame(timeslice = ts, v = 1)    # one unit per leaf timeslice
   p <- gg_calendar(cal, type = "stack", data = x, z = "v",
                          rule = "sum", year = 2019)
@@ -266,7 +266,7 @@ test_that("stack palette = NA leaves the fill scale to the caller", {
 test_that("icicle data fill recasts values onto every band", {
   skip_if_not_installed("ggplot2")
   cal <- calendar("s4_hp3")
-  ts <- calendar_timeslices(cal, "HOURTYPE", qualified = TRUE)
+  ts <- calendar_timeslices(cal, "HOURTYPE")
   x <- data.frame(timeslice = ts, v = 1)
   p <- gg_calendar(cal, data = x, z = "v", rule = "sum", year = 2019)
   expect_s3_class(p, "ggplot")
@@ -276,4 +276,26 @@ test_that("icicle data fill recasts values onto every band", {
   expect_equal(sum(d$.fill[d$timeframe == "SEASON"]), 12)
   expect_error(gg_calendar(cal, data = x, z = "v", rule = "sum"),
                "needs `year =`")
+})
+
+test_that("the heatmap axes are token labels: months by hours of the day", {
+  skip_if_not_installed("ggplot2")
+  cal <- calendar("m12_h24")
+  x <- data.frame(timeslice = calendar_timeslices(cal), v = 1:288)
+  p <- gg_calendar(cal, data = x, z = "v", type = "heatmap")
+  expect_identical(nrow(p$data), 288L)
+  expect_identical(levels(p$data$.x), sprintf("m%02d", 1:12))
+  expect_identical(levels(p$data$.y), sprintf("h%02d", 0:23))
+  expect_false(anyNA(p$data$.fill))
+  b <- ggplot2::ggplot_build(
+    ggplot2::ggplot(x) + geom_calendar_tile(calendar = cal, z = "v"))$data[[1]]
+  expect_identical(nrow(b), 288L)
+  expect_identical(length(unique(b$x)), 12L)
+  expect_identical(length(unique(b$y)), 24L)
+  # the layout labels are token labels, the timeslices members
+  lay <- calendar_layout(cal)
+  hr <- lay[lay$timeframe == "HOUR", ]
+  expect_identical(hr$timeslice, calendar_timeslices(cal, "HOUR"))
+  expect_identical(hr$label, rep(sprintf("h%02d", 0:23), 12))
+  expect_identical(max(hr$within), 24L)
 })

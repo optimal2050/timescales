@@ -40,8 +40,9 @@
 #' @param x A [`Calendar`].
 #' @param annual Include the `ANNUAL` root band on top? Default `TRUE`.
 #'
-#' @return A `data.frame` with columns `timeframe`, `label` (the member value
-#'   of the segment), `timeslice` (the full prefix path id), `rank` (0 for
+#' @return A `data.frame` with columns `timeframe`, `label` (the token label
+#'   of the segment, e.g. `h00`), `timeslice` (the member of the timeframe
+#'   the segment shows, e.g. `Q1_h00`), `rank` (0 for
 #'   `ANNUAL`, then 1 = coarsest), `xmin`/`xmax` (in `[0, 1]`),
 #'   `ymin`/`ymax` (bands, top row highest), `share` (segment share of the
 #'   year), `weight` (segment weight sum), `order` (index of the segment's
@@ -52,9 +53,7 @@
 #' head(calendar_layout(calendar("q4_h24")))
 #' @export
 calendar_layout <- function(x, annual = TRUE) {
-  if (!S7::S7_inherits(x, Calendar)) {
-    stop("`x` must be a Calendar object", call. = FALSE)
-  }
+  x <- .check_calendar(x, "x")
   leaves <- S7::prop(x, "leaftable")
   tfs    <- S7::prop(x, "timeframes")
   levels <- S7::prop(x, "members")
@@ -66,7 +65,11 @@ calendar_layout <- function(x, annual = TRUE) {
   keys <- lapply(tfs, function(tf) {
     match(as.character(leaves[[tf]]), levels[[tf]])
   })
-  leaves <- leaves[do.call(order, keys), , drop = FALSE]
+  ord <- do.call(order, keys)
+  leaves <- leaves[ord, , drop = FALSE]
+  labs <- lapply(stats::setNames(tfs, tfs), function(tf) {
+    .token_labels(x, tf)[ord]
+  })
 
   n_leaf <- nrow(leaves)
   w  <- leaves$share / yf
@@ -93,14 +96,11 @@ calendar_layout <- function(x, annual = TRUE) {
     starts <- which(!duplicated(gid))
     ends   <- c(starts[-1] - 1L, n_leaf)
 
-    prefix <- lapply(tfs[seq_len(i)], function(tf) {
-      as.character(leaves[[tf]])[starts]
-    })
     b <- band(i + as.integer(annual))
     rows[[length(rows) + 1L]] <- data.frame(
       timeframe = tfs[i],
-      label     = as.character(leaves[[tfs[i]]])[starts],
-      timeslice     = do.call(paste, c(prefix, sep = "_")),
+      label     = labs[[tfs[i]]][starts],
+      timeslice = as.character(leaves[[tfs[i]]])[starts],
       rank      = i,
       xmin      = x0[starts],
       xmax      = x1[ends],
@@ -236,8 +236,8 @@ calendar_layout <- function(x, annual = TRUE) {
 #'   `"plasma"`, `"turbo"`, ...) opts into that palette on any type. `NA`
 #'   adds no fill scale at all, so a custom one can be supplied.
 #' @param labels What is labelled. `NULL` (default) is the type's own.
-#'   Icicle: `"name"` (the member value, e.g. `h00`; the default),
-#'   `"timeslice"` (the full path, e.g. `Q1_h00`) or `"none"`; `TRUE` and
+#'   Icicle: `"name"` (the token label, e.g. `h00`; the default),
+#'   `"timeslice"` (the member, e.g. `Q1_h00`) or `"none"`; `TRUE` and
 #'   `FALSE` are shorthands. Stack: a character vector of timeframes whose
 #'   member names are drawn on their plane (`TRUE` = all; default none).
 #'   Wall: `TRUE` (default) draws the day numbers. The heatmap has no labels.
@@ -322,7 +322,9 @@ calendar_layout <- function(x, annual = TRUE) {
 #' @section Heatmap (`type = "heatmap"`):
 #' Data on a timeframe grid: finest timeframe on y, next-finest on x,
 #' anything coarser as facets (overridable via `x_tf`/`y_tf`/`facet_tf`).
-#' Without `data`, the calendar's own `share` is drawn.
+#' The axes carry the token labels of the timeframes, so `m12_h24` is a
+#' 12 x 24 grid of months by hours of the day. Without `data`, the
+#' calendar's own `share` is drawn.
 #'
 #' @section Wall (`type = "wall"`):
 #' A wall calendar: one facet per month (in member order, so April first
@@ -371,9 +373,7 @@ gg_calendar <- function(object,
                         arrange = c("weekday", "sequence"), week_start = "MON",
                         ...) {
   .need_ggplot("gg_calendar()")
-  if (!S7::S7_inherits(object, Calendar)) {
-    stop("`object` must be a Calendar object", call. = FALSE)
-  }
+  object <- .check_calendar(object, "object")
   type <- match.arg(type)
   .gg_check_args(match.call(), type, .GG_CALENDAR_ARGS, "gg_calendar")
   if (!is.null(data) && is.null(z)) {
@@ -422,9 +422,11 @@ gg_calendar <- function(object,
                    "is known: a `meta$parent_name` or inferable tokens"))
     }
   }
-  if (!S7::S7_inherits(reference, Calendar)) {
+  if (!S7::S7_inherits(reference, Calendar) &&
+      !inherits(reference, "timescales::Calendar")) {
     .stop("`reference` must be a Calendar, TRUE or NULL")
   }
+  reference <- .check_calendar(reference, "reference")
   if (!identical(S7::prop(reference, "timeframes"),
                  S7::prop(object, "timeframes"))) {
     .stop("`reference` must have the same timeframes as `object`")
@@ -434,18 +436,13 @@ gg_calendar <- function(object,
 
 #' Which layout segments contain at least one timeslice of `object`
 #'
-#' A segment's `timeslice` is its prefix path; it is selected when some
-#' leaf of `object` has that path as a prefix. `ANNUAL` is selected
-#' whenever the calendar is non-empty, a day only if the whole day is in.
+#' A segment's `timeslice` is a member of its timeframe; it is selected
+#' when `object` holds that member. `ANNUAL` is selected whenever the
+#' calendar is non-empty.
 #' @noRd
 .gg_selected <- function(object, d) {
-  leaves <- S7::prop(object, "leaftable")
-  tfs    <- S7::prop(object, "timeframes")
-  paths <- unlist(lapply(seq_along(tfs), function(i) {
-    cols <- lapply(tfs[seq_len(i)], function(tf) as.character(leaves[[tf]]))
-    unique(do.call(paste, c(cols, sep = "_")))
-  }))
-  d$timeframe == "ANNUAL" | d$timeslice %in% paths
+  members <- unlist(S7::prop(object, "members"), use.names = FALSE)
+  d$timeframe == "ANNUAL" | d$timeslice %in% members
 }
 
 #' The structure icicle (type = "icicle")
@@ -496,10 +493,11 @@ gg_calendar <- function(object,
     }
     mode <- if (is_share) "share" else "data"
   } else if (fill == "order" && color_pattern == "within") {
-    # 0-1 gradient recycling inside each parent; scaled by the timeframe's
-    # vocabulary size so h00..h23 always spans the full palette
+    # 0-1 gradient recycling inside each parent; scaled by the size of the
+    # timeframe's token vocabulary so h00..h23 always spans the full palette
     klev <- c(ANNUAL = 1L,
-              vapply(tfs, function(tf) length(levels[[tf]]), integer(1)))
+              vapply(tfs, function(tf) length(.token_vocab(grid, tf)),
+                     integer(1)))
     d$.fill <- (d$within - 1) / pmax(1, klev[d$timeframe] - 1)
     mode <- "within"
   } else if (fill == "order") {
@@ -758,7 +756,7 @@ gg_calendar <- function(object,
     if (is.null(z) || length(z) != 1L || !z %in% names(data)) {
       stop("`z` must name exactly one column of `data`", call. = FALSE)
     }
-    mi <- match(leaves$timeslice, data[[key]])
+    mi <- match(.leaf_ids(cal), data[[key]])
     if (all(is.na(mi))) {
       stop("no rows of `data` matched the calendar's timeslices; check `key=`",
            call. = FALSE)
@@ -796,7 +794,11 @@ gg_calendar <- function(object,
   }
 
   # Aggregate the value over dropped timeframes --------------------------------
-  grp_cols <- lapply(used, function(tf) as.character(leaves[[tf]]))
+  # the cells are addressed by token label: the hour of the day, not the
+  # hour of one month
+  grp_cols <- lapply(used, function(tf) .token_labels(cal, tf))
+  levels <- lapply(stats::setNames(used, used),
+                   function(tf) .token_vocab(cal, tf))
   gkey <- do.call(paste, c(grp_cols, sep = "\r"))
   first_i <- !duplicated(gkey)
   agg <- as.numeric(tapply(val, gkey, function(v) fun(v))[gkey[first_i]])

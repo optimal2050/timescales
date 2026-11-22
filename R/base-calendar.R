@@ -63,8 +63,9 @@ base_calendar <- function(years, by = "hour", tz = "UTC") {
 #' Derive a coarser calendar by truncating the hierarchy at a timeframe
 #'
 #' Aggregates a calendar to one of its own timeframes: leaves are
-#' grouped by the timeframes down to (and including) `timeframe`, and their
-#' `share`/`weight` are summed. `timeframe = "ANNUAL"` returns the implicit
+#' grouped by their member at `timeframe`, and their `share`/`weight` are
+#' summed. The members of `timeframe` become the leaf timeslices of the
+#' result. `timeframe = "ANNUAL"` returns the implicit
 #' whole-year root — a one-timeslice calendar (the root is named `ANNUAL`, never
 #' `YEAR`, which is reserved for the Gregorian-year axis).
 #'
@@ -76,7 +77,9 @@ base_calendar <- function(years, by = "hour", tz = "UTC") {
 #' @param timeframe One of `calendar`'s timeframes, or `"ANNUAL"` for the
 #'   whole-year root.
 #'
-#' @return A [`Calendar`] whose hierarchy stops at `timeframe`.
+#' @return A [`Calendar`] whose hierarchy stops at `timeframe`. A coarser
+#'   timeframe that `timeframe` does not nest in (a cross-cutting grouping)
+#'   is dropped.
 #'
 #' @examples
 #' cal <- calendar_build("q4", "h24")
@@ -84,9 +87,7 @@ base_calendar <- function(years, by = "hour", tz = "UTC") {
 #' prune_calendar(cal, "ANNUAL")    # 1 timeslice covering the year
 #' @export
 prune_calendar <- function(x, timeframe) {
-  if (!S7::S7_inherits(x, Calendar)) {
-    stop("`x` must be a Calendar object", call. = FALSE)
-  }
+  x <- .check_calendar(x, "x")
   if (!is.character(timeframe) || length(timeframe) != 1L) {
     stop("`timeframe` must be a single character string", call. = FALSE)
   }
@@ -101,7 +102,6 @@ prune_calendar <- function(x, timeframe) {
   if (timeframe == "ANNUAL") {
     root <- data.frame(
       ANNUAL = "ANNUAL",
-      timeslice  = "ANNUAL",
       share  = sum(leaves$share),
       weight = sum(leaves$weight),
       stringsAsFactors = FALSE
@@ -112,6 +112,7 @@ prune_calendar <- function(x, timeframe) {
     if (nzchar(base_name)) meta_out$parent_name <- base_name
     meta_out$tokens <- NULL
     meta_out$alignment <- NULL
+    meta_out$member_labels <- NULL
     return(Calendar(
       leaftable  = root,
       timeframes = "ANNUAL",
@@ -125,26 +126,22 @@ prune_calendar <- function(x, timeframe) {
     stop("`timeframe` must be \"ANNUAL\" or one of the x's ",
          "timeframes: ", paste(tfs, collapse = ", "), call. = FALSE)
   }
-  keep <- tfs[seq_len(pos)]
-
-  # Group leaves by the kept timeframe columns; sum share and weight
-  grp_key <- do.call(paste, c(lapply(keep, function(tf) leaves[[tf]]),
-                              sep = "\u0001"))
+  # The members of `timeframe` are the groups. A coarser timeframe stays
+  # when `timeframe` nests in it: each group then has one member of it.
+  grp_key <- as.character(leaves[[timeframe]])
   first_i <- !duplicated(grp_key)
+  keep <- Filter(function(tf) {
+    if (identical(tf, timeframe)) return(TRUE)
+    pair <- paste(grp_key, as.character(leaves[[tf]]), sep = "\r")
+    !anyDuplicated(grp_key[!duplicated(pair)])
+  }, tfs[seq_len(pos)])
   agg <- leaves[first_i, keep, drop = FALSE]
   agg$share  <- as.numeric(tapply(leaves$share, grp_key, sum)[grp_key[first_i]])
   agg$weight <- as.numeric(tapply(leaves$weight, grp_key,
                                   sum)[grp_key[first_i]])
-  agg$timeslice  <- .make_timeslice_ids(agg, keep)
 
-  # Order rows by the vocabulary order of the kept timeframes
-  ord_rank <- Reduce(`+`, lapply(seq_along(keep), function(i) {
-    later <- keep[-seq_len(i)]
-    span <- prod(vapply(later, function(tf) length(levels[[tf]]), numeric(1)),
-                 1)
-    (match(agg[[keep[i]]], levels[[keep[i]]]) - 1) * span
-  }))
-  agg <- agg[order(ord_rank), , drop = FALSE]
+  # Rows in member order, coarsest timeframe first
+  agg <- agg[.nested_row_order(agg, keep, levels), , drop = FALSE]
   rownames(agg) <- NULL
 
   meta_out <- meta
@@ -158,6 +155,11 @@ prune_calendar <- function(x, timeframe) {
     meta_out$alignment <- meta$alignment[intersect(names(meta$alignment),
                                                    keep)]
     if (length(meta_out$alignment) == 0L) meta_out$alignment <- NULL
+  }
+  if (!is.null(meta$member_labels)) {
+    meta_out$member_labels <- meta$member_labels[
+      intersect(names(meta$member_labels), keep)]
+    if (length(meta_out$member_labels) == 0L) meta_out$member_labels <- NULL
   }
 
   Calendar(

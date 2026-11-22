@@ -8,16 +8,20 @@ test_that("summary() returns the classed quantitative view", {
   cal <- calendar("m12_h24")
   s <- summary(cal)
   expect_s3_class(s, "summary_Calendar")
-  expect_named(s, c("name", "desc", "timeframes", "n_timeslices",
+  expect_named(s, c("name", "desc", "timeframes", "tokens", "n_timeslices",
                     "year_fraction", "coverage", "sampled", "parent_name",
                     "coverage_class", "regularity", "share_range",
                     "weight_range", "year_start", "utc_offset_minutes"))
-  expect_equal(s$timeframes, c(MONTH = 12L, HOUR = 24L))
+  # member counts: an hour is counted once per month
+  expect_equal(s$timeframes, c(MONTH = 12L, HOUR = 288L))
+  expect_equal(s$tokens, c(MONTH = "m12", HOUR = "h24"))
   expect_identical(s$n_timeslices, 288L)
   expect_false(s$sampled)
   expect_identical(s$coverage_class, "representative")  # catalog metadata
   expect_output(print(s), "summary of Calendar 'm12_h24'")
-  expect_output(print(s), "MONTH \\(12\\) / HOUR \\(24\\)")
+  expect_output(print(s), "MONTH \\(12\\) / HOUR \\(288\\)")
+  expect_output(print(s), "MONTH = m12, HOUR = h24")
+  expect_output(print(cal), "HOUR \\(288\\) \\[token: h24\\]")
 })
 
 test_that("summary() reports a sample's coverage and parent", {
@@ -46,7 +50,7 @@ test_that("fortify() feeds ggplot() directly", {
   cal <- calendar("m12")
   expect_identical(ggplot2::fortify(cal), calendar_leaftable(cal))
   p <- ggplot2::ggplot(cal) +
-    ggplot2::geom_col(ggplot2::aes(timeslice, share))
+    ggplot2::geom_col(ggplot2::aes(MONTH, share))
   expect_s3_class(p, "ggplot")
   built <- ggplot2::ggplot_build(p)
   expect_identical(nrow(built$data[[1]]), 12L)

@@ -83,7 +83,7 @@ test_that("a sampled calendar without recorded tokens labels its grid", {
   # Four sample days of d365_h24, rebuilt from the leaftable alone so no
   # tokens are recorded -- the shape energyRt's sampled calendars arrive in.
   days <- c("d015", "d105", "d196", "d288")
-  full <- calendar_leaftable(calendar("d365_h24"))
+  full <- fx_bare_leaftable(calendar("d365_h24"))
   lf <- full[full$YDAY %in% days, , drop = FALSE]
   cal <- calendar_from_leaftable(lf, timeframes = c("YDAY", "HOUR"),
                                  year_fraction = sum(lf$share))

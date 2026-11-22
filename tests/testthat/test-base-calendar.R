@@ -31,7 +31,7 @@ test_that("prune_calendar truncates the hierarchy and sums shares", {
   q <- prune_calendar(cal, "QUARTER")
 
   expect_equal(S7::prop(q, "timeframes"), "QUARTER")
-  expect_equal(S7::prop(q, "leaftable")$timeslice, sprintf("Q%d", 1:4))
+  expect_equal(calendar_timeslices(q), sprintf("Q%d", 1:4))
   # Shares sum over the dropped hours: quarter share is preserved
   expect_equal(S7::prop(q, "leaftable")$share,
                c(90, 91, 92, 92) / 365, tolerance = 1e-9)
@@ -46,7 +46,8 @@ test_that("prune_calendar('ANNUAL') returns the one-timeslice root", {
   expect_equal(S7::prop(root, "timeframes"), "ANNUAL")
   lv <- S7::prop(root, "leaftable")
   expect_equal(nrow(lv), 1L)
-  expect_equal(lv$timeslice, "ANNUAL")
+  expect_equal(lv$ANNUAL, "ANNUAL")
+  expect_equal(calendar_timeslices(root), "ANNUAL")
   expect_equal(lv$share, 1, tolerance = 1e-9)
 })
 

@@ -5,8 +5,9 @@
 # geoscale_family(), filter_geoscale(), ...) on the time hierarchy.
 # Timeframes nest strictly — every finer timeframe partitions the
 # coarser one — so everything here is a closure over `@leaftable`:
-# label relationships are read off the leaf table, canonical order comes
-# from `@members`.
+# each timeframe column holds the member (node) of its row, member
+# relationships are read off the leaf table, canonical order comes from
+# `@members`.
 #
 # Naming: properties/queries are calendar_*(); object transforms are
 # verb_calendar() (filter_calendar, prune_calendar in base-calendar.R).
@@ -20,8 +21,10 @@
 #' * `calendar_timeframes()` — hierarchy names, coarsest first.
 #' * `calendar_rank()` — position of a timeframe (1 = coarsest);
 #'   `NA` for unknown names.
-#' * `calendar_timeslices()` — with a `timeframe`, the canonical ordered
-#'   labels in that timeframe; without, the leaf `timeslice` ids.
+#' * `calendar_timeslices()` — with a `timeframe`, its members in
+#'   canonical order: the nodes of the hierarchy at that timeframe (`m01`
+#'   at `MONTH`, `m01_h00` at `HOUR`), which are the leaf timeslices of
+#'   `prune_calendar(x, timeframe)`. Without, the leaf timeslices.
 #' * `names()` on a Calendar returns the timeframe names (identical to
 #'   `calendar_timeframes()`), NOT the leaftable column names.
 #'
@@ -30,10 +33,6 @@
 #' @param finest `calendar_timeframes()` only: return just the finest
 #'   timeframe (the leaf layer) instead of the full ordered vector — the
 #'   twin of `geoscales::geoscale_geoframes(x, finest = TRUE)`.
-#' @param qualified `calendar_timeslices()` only: return the qualified
-#'   node IDs at `timeframe` -- the leaf IDs of
-#'   `prune_calendar(calendar, timeframe)` -- instead of the bare member
-#'   labels. This is the per-frame node view the energyRt bridge consumes.
 #' @return `calendar_timeframes()` and `calendar_timeslices()` return a
 #'   character vector; `calendar_rank()` an integer.
 #' @examples
@@ -41,41 +40,34 @@
 #' calendar_timeframes(cal)
 #' calendar_rank(cal, "HOUR")
 #' calendar_timeslices(cal, "QUARTER")
+#' head(calendar_timeslices(cal, "HOUR"))
 #' @name calendar_queries
 NULL
 
 #' @rdname calendar_queries
 #' @export
 calendar_timeframes <- function(x, finest = FALSE) {
-  .check_calendar(x)
+  x <- .check_calendar(x)
   nestedscales::scale_frames(x, finest = finest)
 }
 
 #' @rdname calendar_queries
 #' @export
 calendar_rank <- function(x, timeframe) {
-  .check_calendar(x)
+  x <- .check_calendar(x)
   nestedscales::scale_rank(x, timeframe)
 }
 
 #' @rdname calendar_queries
 #' @export
-calendar_timeslices <- function(x, timeframe = NULL,
-                                qualified = FALSE) {
-  .check_calendar(x)
+calendar_timeslices <- function(x, timeframe = NULL) {
+  x <- .check_calendar(x)
   if (is.null(timeframe)) {
-    return(S7::prop(x, "leaftable")$timeslice)
+    return(.leaf_ids(x))
   }
   .check_leaf_timeframe(x, timeframe)
-  if (isTRUE(qualified)) {
-    # the NODE IDs at this timeframe = the leaf IDs of the calendar
-    # pruned there ("a timeslice at frame f is a leaf of prune(cal, f)")
-    # -- what the energyRt bridge consumes (its calendar@timeframes list)
-    return(S7::prop(prune_calendar(x, timeframe),
-                    "leaftable")$timeslice)
-  }
   # the validator guarantees members[[tf]] == values present, so the
-  # member set IS the canonical ordered label set
+  # member set IS the canonical ordered node set
   S7::prop(x, "members")[[timeframe]]
 }
 
@@ -93,13 +85,15 @@ calendar_timeslices <- function(x, timeframe = NULL,
 #' @param data Ignored (S3 signature compatibility).
 #' @param ... Ignored.
 #' @return A `data.frame`: one row per timeslice, with the timeframe
-#'   columns plus `timeslice`, `share`, `weight`.
+#'   columns plus `share` and `weight`. Each timeframe column holds the
+#'   member of the row at that timeframe; the finest one holds the leaf
+#'   timeslices.
 #' @examples
 #' head(calendar_leaftable(calendar("m12")))
 #' head(as.data.frame(calendar("m12")))
 #' @export
 calendar_leaftable <- function(x) {
-  .check_calendar(x)
+  x <- .check_calendar(x)
   nestedscales::scale_leaftable(x)
 }
 
@@ -119,7 +113,7 @@ S7::method(as.data.frame, Calendar) <- as.data.frame.Calendar
 
 #' All ancestor-descendant pairs of a Calendar hierarchy
 #'
-#' One row per observed (ancestor label, descendant label) pair across
+#' One row per (ancestor member, descendant member) pair across
 #' EVERY ordered timeframe pair — not just adjacent ones. The time-side
 #' twin of `geoscales::geoscale_ancestry()`; [calendar_family()] is the
 #' adjacent-pairs-only view.
@@ -130,7 +124,7 @@ S7::method(as.data.frame, Calendar) <- as.data.frame.Calendar
 #' head(calendar_ancestry(calendar("q4_h24")))
 #' @export
 calendar_ancestry <- function(x) {
-  .check_calendar(x)
+  x <- .check_calendar(x)
   out <- .timeframe_cols(nestedscales::scale_ancestry(x))
   out <- out[order(out$parent_timeframe, out$parent,
                    out$child_timeframe, out$child), , drop = FALSE]
@@ -147,9 +141,11 @@ calendar_ancestry <- function(x) {
 
 #' Immediate parent-child pairs of a Calendar hierarchy
 #'
-#' One row per observed (parent label, child label) pair between each
+#' One row per (parent member, child member) pair between each
 #' consecutive timeframe pair — the time-side mirror of
-#' `geoscales::geoscale_family()`.
+#' `geoscales::geoscale_family()`. Members are nodes of the hierarchy, so
+#' every child has exactly one parent: the parent of `m01_h00` at `MONTH`
+#' is `m01`.
 #'
 #' @param x A [Calendar].
 #' @param parent,child Optional timeframe names restricting the output
@@ -159,7 +155,7 @@ calendar_ancestry <- function(x) {
 #' calendar_family(calendar("q4_h24"))
 #' @export
 calendar_family <- function(x, parent = NULL, child = NULL) {
-  .check_calendar(x)
+  x <- .check_calendar(x)
   tfs <- S7::prop(x, "timeframes")
   if (length(tfs) < 2L) {
     return(data.frame(parent_timeframe = character(), parent = character(),
@@ -204,29 +200,26 @@ calendar_family <- function(x, parent = NULL, child = NULL) {
   invisible(timeframe)
 }
 
-# Shared engine for the four navigation verbs: labels at `to` related to
-# `label` at `timeframe`, in canonical order.
+# Shared engine for the four navigation verbs: members at `to` related to
+# the selected members of `timeframe`, in canonical order.
 #' @noRd
-.calendar_related <- function(calendar, timeframe, label, to) {
-  .check_calendar(calendar)
+.calendar_related <- function(calendar, timeframe, timeslice, token, to) {
+  calendar <- .check_calendar(calendar)
   .check_leaf_timeframe(calendar, timeframe)
   .check_leaf_timeframe(calendar, to, arg = "to")
-  levels <- S7::prop(calendar, "members")
-  unknown <- setdiff(label, levels[[timeframe]])
-  if (length(unknown) > 0L) {
-    .stop("unknown label(s) at timeframe '%s': %s", timeframe,
-          .preview(unknown))
-  }
-  # With an explicit `to`, scale_children() is the plain related-labels query
-  # and works in either direction.
-  nestedscales::scale_children(calendar, timeframe, label, target = to)
+  sel <- .select_members(calendar, timeframe, timeslice, token)
+  # With an explicit `to`, scale_children() is the plain related-members
+  # query and works in either direction.
+  nestedscales::scale_children(calendar, timeframe, sel, target = to)
 }
 
 #' Navigate a Calendar hierarchy
 #'
-#' Labels related to `label` across timeframes — the time-side mirror of
-#' `geoscales::geoscale_children()` and friends. Timeframes nest
-#' strictly, so these are exact partitions:
+#' Members related to the selected members across timeframes — the
+#' time-side mirror of `geoscales::geoscale_children()` and friends.
+#' Members are nodes of the hierarchy (`m01` at `MONTH`, `m01_h00` at
+#' `HOUR`), so these are exact partitions: the parent of `m01_h00` at
+#' `MONTH` is `m01`, and the children of `m01` at `HOUR` are its 24 hours.
 #'
 #' * `calendar_children()` — one step finer (or at `target`).
 #' * `calendar_parents()` — one step coarser (or at `target`).
@@ -234,31 +227,38 @@ calendar_family <- function(x, parent = NULL, child = NULL) {
 #' * `calendar_ancestors()` — all coarser timeframes (up to `target`).
 #'
 #' @param x A [Calendar].
-#' @param timeframe The timeframe `label` lives at.
-#' @param label One or more labels at `timeframe`.
+#' @param timeframe The timeframe the selected members live at.
+#' @param timeslice One or more members of `timeframe`, by name.
+#' @param token One or more token labels of `timeframe` (`"h00"`); selects
+#'   every member carrying one of them (hour 0 of every month). Give
+#'   `timeslice` or `token`, not both; `token` on a timeframe without a
+#'   token is an error.
 #' @param to Deprecated name of `target`.
 #' @param target Optional target timeframe; defaults to the adjacent one
 #'   (children/parents) or the full transitive range
 #'   (descendants/ancestors).
 #' @return `calendar_children()` / `calendar_parents()` return a
-#'   character vector; `calendar_descendants()` /
-#'   `calendar_ancestors()` a `data.frame(timeframe, label)`.
+#'   character vector of members; `calendar_descendants()` /
+#'   `calendar_ancestors()` a `data.frame(timeframe, timeslice)`.
 #' @examples
 #' cal <- calendar("q4_h24")
 #' calendar_children(cal, "QUARTER", "Q1")
-#' calendar_parents(cal, "HOUR", "h00")
+#' calendar_parents(cal, "HOUR", "Q1_h00")
+#' calendar_parents(cal, "HOUR", token = "h00")
 #' @name calendar_navigate
 NULL
 
 #' @rdname calendar_navigate
 #' @export
-calendar_children <- function(x, timeframe, label, target = NULL,
+calendar_children <- function(x, timeframe, timeslice = NULL,
+                              target = NULL, token = NULL,
                               to = lifecycle::deprecated()) {
   if (lifecycle::is_present(to)) {
     .arg_renamed("calendar_children", "to", "target", !missing(target))
     target <- to
   }
   to <- target
+  x <- .check_calendar(x)
   tfs <- calendar_timeframes(x)
   i <- match(timeframe, tfs)
   if (is.na(i)) .check_leaf_timeframe(x, timeframe)
@@ -268,18 +268,20 @@ calendar_children <- function(x, timeframe, label, target = NULL,
     }
     to <- tfs[i + 1L]
   }
-  .calendar_related(x, timeframe, label, to)
+  .calendar_related(x, timeframe, timeslice, token, to)
 }
 
 #' @rdname calendar_navigate
 #' @export
-calendar_parents <- function(x, timeframe, label, target = NULL,
+calendar_parents <- function(x, timeframe, timeslice = NULL,
+                             target = NULL, token = NULL,
                              to = lifecycle::deprecated()) {
   if (lifecycle::is_present(to)) {
     .arg_renamed("calendar_parents", "to", "target", !missing(target))
     target <- to
   }
   to <- target
+  x <- .check_calendar(x)
   tfs <- calendar_timeframes(x)
   i <- match(timeframe, tfs)
   if (is.na(i)) .check_leaf_timeframe(x, timeframe)
@@ -289,18 +291,20 @@ calendar_parents <- function(x, timeframe, label, target = NULL,
     }
     to <- tfs[i - 1L]
   }
-  .calendar_related(x, timeframe, label, to)
+  .calendar_related(x, timeframe, timeslice, token, to)
 }
 
 #' @rdname calendar_navigate
 #' @export
-calendar_descendants <- function(x, timeframe, label, target = NULL,
+calendar_descendants <- function(x, timeframe, timeslice = NULL,
+                                 target = NULL, token = NULL,
                                  to = lifecycle::deprecated()) {
   if (lifecycle::is_present(to)) {
     .arg_renamed("calendar_descendants", "to", "target", !missing(target))
     target <- to
   }
   to <- target
+  x <- .check_calendar(x)
   tfs <- calendar_timeframes(x)
   i <- match(timeframe, tfs)
   if (is.na(i)) .check_leaf_timeframe(x, timeframe)
@@ -309,7 +313,8 @@ calendar_descendants <- function(x, timeframe, label, target = NULL,
   if (j <= i) .stop("`target` must be finer than '%s'", timeframe)
   out <- lapply(tfs[seq(i + 1L, j)], function(tf) {
     data.frame(timeframe = tf,
-               label = .calendar_related(x, timeframe, label, tf),
+               timeslice = .calendar_related(x, timeframe, timeslice,
+                                             token, tf),
                stringsAsFactors = FALSE)
   })
   do.call(rbind, c(out, list(make.row.names = FALSE)))
@@ -317,13 +322,15 @@ calendar_descendants <- function(x, timeframe, label, target = NULL,
 
 #' @rdname calendar_navigate
 #' @export
-calendar_ancestors <- function(x, timeframe, label, target = NULL,
+calendar_ancestors <- function(x, timeframe, timeslice = NULL,
+                               target = NULL, token = NULL,
                                to = lifecycle::deprecated()) {
   if (lifecycle::is_present(to)) {
     .arg_renamed("calendar_ancestors", "to", "target", !missing(target))
     target <- to
   }
   to <- target
+  x <- .check_calendar(x)
   tfs <- calendar_timeframes(x)
   i <- match(timeframe, tfs)
   if (is.na(i)) .check_leaf_timeframe(x, timeframe)
@@ -332,7 +339,8 @@ calendar_ancestors <- function(x, timeframe, label, target = NULL,
   if (j >= i) .stop("`target` must be coarser than '%s'", timeframe)
   out <- lapply(tfs[seq(j, i - 1L)], function(tf) {
     data.frame(timeframe = tf,
-               label = .calendar_related(x, timeframe, label, tf),
+               timeslice = .calendar_related(x, timeframe, timeslice,
+                                             token, tf),
                stringsAsFactors = FALSE)
   })
   do.call(rbind, c(out, list(make.row.names = FALSE)))
@@ -340,10 +348,11 @@ calendar_ancestors <- function(x, timeframe, label, target = NULL,
 
 #' Duration shares at a timeframe
 #'
-#' Leaf shares summed to a timeframe and normalized — the time-side
-#' mirror of `geoscales::geoscale_share()`. Without `within`, shares sum
-#' to 1 over the whole calendar; with `within` (a coarser timeframe),
-#' they sum to 1 inside each parent label.
+#' Leaf shares summed to the members of a timeframe and normalized — the
+#' time-side mirror of `geoscales::geoscale_share()`. One row per member
+#' (`m01_h00` at `HOUR`). Without `within`, shares sum to 1 over the whole
+#' calendar; with `within` (a coarser timeframe), they sum to 1 inside each
+#' parent member.
 #'
 #' @param x A [Calendar].
 #' @param timeframe Timeframe to aggregate the shares at.
@@ -355,7 +364,7 @@ calendar_ancestors <- function(x, timeframe, label, target = NULL,
 #' calendar_share(calendar("q4_h24"), "HOUR", within = "QUARTER")
 #' @export
 calendar_share <- function(x, timeframe, within = NULL) {
-  .check_calendar(x)
+  x <- .check_calendar(x)
   .check_leaf_timeframe(x, timeframe)
   if (is.null(within)) {
     return(nestedscales::scale_share(x, timeframe, weight = "share"))
@@ -376,18 +385,20 @@ calendar_share <- function(x, timeframe, within = NULL) {
   out
 }
 
-#' Filter a Calendar to selected labels
+#' Filter a Calendar to selected members
 #'
-#' Keep only the leaf timeslices whose `timeframe` label is in `labels`
-#' — the time-side mirror of `geoscales::filter_geoscale()`. Shares are
+#' Keep only the leaf timeslices under the selected members of `timeframe`
+#' — the time-side mirror of `geoscales::filter_geoscale()`. Members are
+#' selected by name (`timeslice = "m01_h00"`) or by token label
+#' (`token = "h00"`, hour 0 of every month). Shares are
 #' NOT renormalized: the result is a partial-year calendar whose
 #' `meta$year_fraction` is set to the surviving `sum(share)` (use
-#' [calendar_share()] when normalized shares are needed). Timeframe
-#' vocabularies are subset to the surviving labels.
+#' [calendar_share()] when normalized shares are needed). The members of
+#' every timeframe are subset to the surviving ones.
 #'
 #' A real sample (fewer leaves than the parent) is book-kept exactly like
 #' a geoscales sample: the result is renamed
-#' `"base[timeframe:labels-or-hash]"` (so two different samples of one
+#' `"base[timeframe:selection-or-hash]"` (so two different samples of one
 #' parent never collide in registries or joins), the root parent's name
 #' and totals are recorded in `meta$parent_name`/`meta$parent_totals`,
 #' and `meta$coverage` holds the surviving fraction of `share` and
@@ -399,26 +410,30 @@ calendar_share <- function(x, timeframe, within = NULL) {
 #' a calendar leaftable is total (no `NA` memberships), so no timeframe
 #' can empty out under filtering.
 #'
-#' `cal[timeframe, labels]` is subsetting sugar for the same operation.
+#' `cal[timeframe, timeslice]` is subsetting sugar for the selection by
+#' name.
 #'
 #' @param x A [Calendar].
-#' @param timeframe Timeframe the labels live at.
-#' @param labels Labels at `timeframe` to keep.
+#' @param timeframe Timeframe the selected members live at.
+#' @param timeslice Members of `timeframe` to keep, by name.
+#' @param token Token labels of `timeframe` to keep (`"h00"`): every member
+#'   carrying one of them is kept. Give `timeslice` or `token`, not both;
+#'   `token` on a timeframe without a token is an error.
 #' @return A [Calendar] covering the selected part of the year.
 #' @examples
 #' win <- filter_calendar(calendar("s4_h24"), "SEASON", "WIN")
 #' win <- calendar("s4_h24")["SEASON", "WIN"]   # same
 #' calendar_coverage(win)
+#'
+#' # by token label: the first hour of every season
+#' h00 <- filter_calendar(calendar("s4_h24"), "HOUR", token = "h00")
+#' calendar_timeslices(h00)
 #' @export
-filter_calendar <- function(x, timeframe, labels) {
-  .check_calendar(x)
+filter_calendar <- function(x, timeframe, timeslice = NULL, token = NULL) {
+  x <- .check_calendar(x)
   .check_leaf_timeframe(x, timeframe)
   levels <- S7::prop(x, "members")
-  unknown <- setdiff(labels, levels[[timeframe]])
-  if (length(unknown) > 0L) {
-    .stop("unknown label(s) at timeframe '%s': %s", timeframe,
-          .preview(unknown))
-  }
+  labels <- .select_members(x, timeframe, timeslice, token)
   leaves <- S7::prop(x, "leaftable")
   keep <- as.character(leaves[[timeframe]]) %in% labels
   if (!any(keep)) {
@@ -432,7 +447,13 @@ filter_calendar <- function(x, timeframe, labels) {
   lv <- lapply(stats::setNames(tfs, tfs), function(tf) {
     levels[[tf]][levels[[tf]] %in% unique(as.character(lf[[tf]]))]
   })
-  codes <- unique(as.character(lf[[timeframe]]))
+  # a selection by token label is named by the labels, one by name by the
+  # members
+  codes <- if (is.null(token)) {
+    unique(as.character(lf[[timeframe]]))
+  } else {
+    intersect(.token_vocab(x, timeframe), as.character(token))
+  }
   # the tag must IDENTIFY the sample, not just count it -- two different
   # single-season samples may not share a name (geoscales convention)
   id <- if (sum(nchar(codes)) + length(codes) <= 24L) {
@@ -488,7 +509,7 @@ filter_calendar <- function(x, timeframe, labels) {
 #' calendar_coverage(filter_calendar(calendar("s4_h24"), "SEASON", "WIN"))
 #' @export
 calendar_coverage <- function(x, weight = NULL) {
-  .check_calendar(x)
+  x <- .check_calendar(x)
   if (!is.null(weight) && !weight %in% c("share", "weight")) {
     .stop("unknown weight `%s`; use \"share\" or \"weight\"", weight)
   }
@@ -497,7 +518,8 @@ calendar_coverage <- function(x, weight = NULL) {
 
 #' @rdname filter_calendar
 #' @param x A [Calendar] (the `[` method's object).
-#' @param i,j `x[i, j]` is `filter_calendar(x, timeframe = i, labels = j)`.
+#' @param i,j `x[i, j]` is
+#'   `filter_calendar(x, timeframe = i, timeslice = j)`.
 #' @param ... Ignored (S3 signature compatibility).
 #' @export
 #' @method [ Calendar
@@ -547,10 +569,9 @@ calendar_coverage <- function(x, weight = NULL) {
 #'   leaving the sequence open.
 #'
 #' @return A `data.frame` with one row per timeslice at `timeframe`, in
-#'   chronological order: `timeslice` and `next_timeslice`, both qualified
-#'   node ids as [`calendar_timeslices()`] with `qualified = TRUE` returns
-#'   them. With `wrap = FALSE`, `next_timeslice` is `NA` on the last row of
-#'   each group.
+#'   chronological order: `timeslice` and `next_timeslice`, both members of
+#'   `timeframe` as [`calendar_timeslices()`] returns them. With
+#'   `wrap = FALSE`, `next_timeslice` is `NA` on the last row of each group.
 #'
 #' @details
 #' A cycle is the default because an energy-system calendar represents a
@@ -558,9 +579,8 @@ calendar_coverage <- function(x, weight = NULL) {
 #' return to where it started makes the period repeatable, and an open chain
 #' lets the model empty the store for free on the last slice.
 #'
-#' Grouping under `within` uses each node's whole path, not its label, so a
-#' calendar whose hour labels repeat under every day chains each day
-#' separately rather than pooling the twenty-four labels into one group.
+#' Grouping under `within` is by the member of `within` each timeslice
+#' belongs to, so the hours of every day chain separately.
 #'
 #' @seealso [`calendar_children()`], [`calendar_timeslices()`]
 #'
@@ -571,7 +591,7 @@ calendar_coverage <- function(x, weight = NULL) {
 #' head(calendar_next(cal, within = "YDAY", wrap = FALSE))
 #' @export
 calendar_next <- function(x, timeframe = NULL, within = NULL, wrap = TRUE) {
-  .check_calendar(x)
+  x <- .check_calendar(x)
   tfs <- calendar_timeframes(x)
   timeframe <- timeframe %||% tfs[length(tfs)]
   .check_leaf_timeframe(x, timeframe)
@@ -591,7 +611,7 @@ calendar_next <- function(x, timeframe = NULL, within = NULL, wrap = TRUE) {
   # the pruned leaftable: one row per node at `timeframe`, in chronological
   # order, with a column per coarser frame
   lt <- calendar_leaftable(prune_calendar(x, timeframe))
-  ids <- as.character(lt$timeslice)
+  ids <- as.character(lt[[timeframe]])
   n <- length(ids)
   if (n == 0L) {
     return(data.frame(timeslice = character(), next_timeslice = character(),
@@ -601,10 +621,12 @@ calendar_next <- function(x, timeframe = NULL, within = NULL, wrap = TRUE) {
   grp <- if (is.null(within)) {
     rep(1L, n)
   } else {
-    # the whole path down to `within`, so repeated labels do not pool
-    upto <- tfs[seq_len(match(within, tfs))]
-    key <- do.call(paste, c(lapply(upto, function(f) as.character(lt[[f]])),
-                            list(sep = "\r")))
+    # the member of `within` each node belongs to
+    if (!within %in% names(lt)) {
+      .stop("timeframe '%s' does not nest in `within` = '%s'", timeframe,
+            within)
+    }
+    key <- as.character(lt[[within]])
     match(key, unique(key))
   }
 

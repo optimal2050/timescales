@@ -11,8 +11,10 @@
 #' The identity of a Calendar
 #'
 #' Gives the identity of a [`Calendar`]: its name and a hash of its
-#' structure, as `"<name>@<hash>"`. The hash is computed from the timeframes
-#' and the timeslices, not from shares or weights, so two calendars with the
+#' structure, as `"<name>@<hash>"`. The hash is computed from the timeframe
+#' names and the members of every leaf row at each timeframe (the finest
+#' timeframe being the leaf column), not from shares or weights, so two
+#' calendars with the
 #' same structure and different weights have the same hash, and a sampled
 #' calendar differs from the full one it was taken from.
 #'
@@ -27,7 +29,7 @@
 #' calendar_id(filter_calendar(cal, "MONTH", "m01"))
 #' @export
 calendar_id <- function(calendar) {
-  .check_calendar(calendar)
+  calendar <- .check_calendar(calendar)
   f <- .ns_fun("scale_id")
   if (is.null(f)) .stop("calendar_id() needs nestedscales >= 0.3.0")
   f(calendar)
@@ -60,7 +62,7 @@ calendar_id <- function(calendar) {
 #' Lists the parts of a [`Calendar`] as a tree: its properties and the
 #' columns of the leaftable. Each part carries one of three marks, defined by
 #' the identity of the object ([`calendar_id()`]), which is computed from the
-#' timeslice column, the timeframe names and the timeframe codes:
+#' timeframe names and the members in the timeframe columns:
 #'
 #' * `fixed`: the part enters the identity. Changing it gives another
 #'   calendar; the route is to build a new one.
@@ -85,7 +87,7 @@ calendar_id <- function(calendar) {
 #' tr$part[tr$mark == "fixed"]
 #' @export
 calendar_tree <- function(calendar) {
-  .check_calendar(calendar)
+  calendar <- .check_calendar(calendar)
   f <- .ns_fun("scale_tree")
   if (is.null(f)) .stop("calendar_tree() needs nestedscales >= 0.3.0")
   f(calendar)

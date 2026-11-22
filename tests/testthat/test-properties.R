@@ -16,7 +16,7 @@ test_that("sum conserves and completes across the direction grid", {
   # up, down, within-hierarchy to a timeframe, and to the root
   up <- recast_calendar(x_m, m12, q4, year = 2021, rule = "sum", by = "day")
   expect_conserves(x_m, up, "energy", by = "id")
-  expect_completion(up, calendar_leaftable(q4)$timeslice, "timeslice")
+  expect_completion(up, calendar_timeslices(q4), "timeslice")
 
   down <- recast_calendar(x_m, m12, .quarter_cal(), year = 2021,
                           rule = "sum", by = "day")
@@ -158,7 +158,7 @@ test_that("join contract holds across key modes and options", {
   expect_equal(sum(j2$m12.share), 1, tolerance = 1e-9)
 
   # explicit key that is neither `timeslice` nor `datetime`
-  x3 <- data.frame(slice_id = calendar_leaftable(m12)$timeslice, v = 1:12)
+  x3 <- data.frame(slice_id = calendar_timeslices(m12), v = 1:12)
   j3 <- join_calendar(x3, m12, key = "slice_id", meta = TRUE)
   expect_join_contract(x3, j3, "m12")
 

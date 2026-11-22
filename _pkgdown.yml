@@ -55,6 +55,7 @@ reference:
       - calendar_from_leaftable
       - calendar_build
       - prune_calendar
+      - upgrade_calendar
   - title: "Navigation and subsetting"
     desc: "Query the timeframe hierarchy and subset calendars."
     contents:

@@ -13,12 +13,15 @@ prune_calendar(x, timeframe)
 whole-year root.}
 }
 \value{
-A \code{\link{Calendar}} whose hierarchy stops at \code{timeframe}.
+A \code{\link{Calendar}} whose hierarchy stops at \code{timeframe}. A coarser
+timeframe that \code{timeframe} does not nest in (a cross-cutting grouping)
+is dropped.
 }
 \description{
 Aggregates a calendar to one of its own timeframes: leaves are
-grouped by the timeframes down to (and including) \code{timeframe}, and their
-\code{share}/\code{weight} are summed. \code{timeframe = "ANNUAL"} returns the implicit
+grouped by their member at \code{timeframe}, and their \code{share}/\code{weight} are
+summed. The members of \code{timeframe} become the leaf timeslices of the
+result. \code{timeframe = "ANNUAL"} returns the implicit
 whole-year root — a one-timeslice calendar (the root is named \code{ANNUAL}, never
 \code{YEAR}, which is reserved for the Gregorian-year axis).
 }

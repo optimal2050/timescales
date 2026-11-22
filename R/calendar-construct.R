@@ -15,17 +15,44 @@
 #' timeslices directly as a `data.frame`, name the timeframe columns, and
 #' optionally pin down the per-timeframe vocabulary and model-level metadata.
 #'
+#' @section Two forms of the table:
+#' The timeframe columns are read in one of two forms.
+#'
+#' * **Members** (`layout = "nested"`). Each timeframe column holds the member
+#'   of its row at that timeframe: `MONTH` = `m01`, `HOUR` = `m01_h00`. The
+#'   finest column identifies the rows. This is the layout a [`Calendar`]
+#'   stores, and what [`calendar_leaftable()`] returns. A column whose codes
+#'   cross-cut the others (a grouping added on top) is kept as given.
+#' * **Bare labels** (`layout = "bare"`). Each timeframe column holds the
+#'   label of its row inside the parent: `MONTH` = `m01`, `HOUR` = `h00`,
+#'   repeated under every month. The members are composed from them as the
+#'   `_`-joined path of the row (`m01_h00`). A `timeslice` column, when
+#'   present, names the leaf timeslices instead; the labels of the finest
+#'   timeframe are then kept in `meta$member_labels`, since they cannot be
+#'   read off those names.
+#'
+#' `layout = "auto"` (default) reads the table as bare labels when it has a
+#' `timeslice` column or when the finest timeframe column does not identify
+#' the rows, and as members otherwise. A table of bare labels whose finest
+#' column happens to be unique (quarters and months, say) is therefore taken
+#' as members unless `layout = "bare"` is given.
+#'
 #' @param leaftable A `data.frame` with one row per leaf timeslice. Must
 #'   contain:
-#'   * one column per timeframe named in `timeframes`
+#'   * one column per timeframe named in `timeframes`, in either form
+#'     described below
 #'   * `share` — numeric > 0; sums to `year_fraction`
 #'   * `weight` — numeric >= 0; user-defined importance weight
-#'   * (optional) `timeslice` — unique character ID; auto-generated if missing
+#'   * (optional, bare labels only) `timeslice` — unique character ID of
+#'     each leaf
 #' @param timeframes Ordered character vector of timeframe names (coarsest
 #'   first). Each must appear as a column in `leaftable`.
-#' @param members Optional named list giving the full ordered member set per
-#'   timeframe. If `NULL`, derived from `unique(leaftable[[tf]])` in
+#' @param members Optional named list giving the full ordered set of values
+#'   per timeframe column (members, or bare labels in that form); it fixes
+#'   the member order. If `NULL`, derived from `unique(leaftable[[tf]])` in
 #'   first-appearance order.
+#' @param layout How the timeframe columns are read: `"auto"` (default),
+#'   `"nested"` or `"bare"`; see the section below.
 #' @param name,desc Calendar name and free-text description.
 #' @param year_start `list(month = , day = )`; defaults to January 1.
 #' @param utc_offset_minutes Integer minutes; model-local time = UTC + offset.
@@ -47,6 +74,22 @@
 #' )
 #' cal <- calendar_from_leaftable(df, timeframes = "MONTH", name = "m12")
 #' cal
+#'
+#' # Bare labels: two seasons by day and night
+#' bare <- data.frame(
+#'   SEASON = rep(c("WIN", "SUM"), each = 2),
+#'   PART   = rep(c("DAY", "NIGHT"), 2),
+#'   share  = 0.25
+#' )
+#' sn <- calendar_from_leaftable(bare, c("SEASON", "PART"), name = "s2_p2")
+#' calendar_timeslices(sn)
+#'
+#' # The same calendar from its members
+#' identical(
+#'   calendar_timeslices(calendar_from_leaftable(
+#'     calendar_leaftable(sn), c("SEASON", "PART"), name = "s2_p2")),
+#'   calendar_timeslices(sn)
+#' )
 #' @export
 calendar_from_leaftable <- function(leaftable,
                                  timeframes,
@@ -57,8 +100,10 @@ calendar_from_leaftable <- function(leaftable,
                                  utc_offset_minutes = 0L,
                                  year_fraction = 1,
                                  row_order = c("nested", "given"),
+                                 layout = c("auto", "nested", "bare"),
                                  ...) {
   row_order <- match.arg(row_order)
+  layout <- match.arg(layout)
   if (!is.data.frame(leaftable)) {
     stop("`leaftable` must be a data.frame", call. = FALSE)
   }
@@ -76,11 +121,40 @@ calendar_from_leaftable <- function(leaftable,
     leaftable[[tf]] <- as.character(leaftable[[tf]])
   }
 
-  # Auto-generate `timeslice` if absent
-  if (!"timeslice" %in% names(leaftable)) {
-    leaftable$timeslice <- .make_timeslice_ids(leaftable, timeframes)
-  } else {
-    leaftable$timeslice <- as.character(leaftable$timeslice)
+  if (!is.null(members) && (!is.list(members) || is.null(names(members)))) {
+    stop("`members` must be a named list (one entry per timeframe)",
+         call. = FALSE)
+  }
+
+  # Bare labels are composed into nested members; a table of members is
+  # taken as given
+  finest <- leaftable[[timeframes[length(timeframes)]]]
+  if (layout == "auto") {
+    layout <- if ("timeslice" %in% names(leaftable) ||
+                  anyDuplicated(finest) > 0L) "bare" else "nested"
+  }
+  member_labels <- NULL
+  if (layout == "bare") {
+    for (tf in intersect(timeframes, names(members))) {
+      if (!setequal(as.character(members[[tf]]), unique(leaftable[[tf]]))) {
+        stop(sprintf(paste0("`members[[\"%s\"]]` must contain exactly the ",
+                            "values present in `leaftable$%s`"), tf, tf),
+             call. = FALSE)
+      }
+    }
+    ids <- leaftable[["timeslice"]]
+    if (!is.null(ids) && (anyNA(ids) || anyDuplicated(ids) > 0L)) {
+      stop("`leaftable$timeslice` must be unique and not missing",
+           call. = FALSE)
+    }
+    res <- .nested_from_bare(leaftable, timeframes, members,
+                             leaf_ids = leaftable[["timeslice"]])
+    leaftable <- res$leaftable
+    members <- res$members
+    member_labels <- res$member_labels
+  } else if ("timeslice" %in% names(leaftable)) {
+    stop("`layout = \"nested\"` takes no `timeslice` column: the finest ",
+         "timeframe column names the leaf timeslices", call. = FALSE)
   }
 
   if (!"share" %in% names(leaftable)) {
@@ -96,10 +170,6 @@ calendar_from_leaftable <- function(leaftable,
     members <- lapply(stats::setNames(timeframes, timeframes),
                      function(tf) unique(leaftable[[tf]]))
   } else {
-    if (!is.list(members) || is.null(names(members))) {
-      stop("`members` must be a named list (one entry per timeframe)",
-           call. = FALSE)
-    }
     # Fill in any missing timeframes from the data
     for (tf in setdiff(timeframes, names(members))) {
       members[[tf]] <- unique(leaftable[[tf]])
@@ -126,6 +196,7 @@ calendar_from_leaftable <- function(leaftable,
   )
   extra <- list(...)
   if (length(extra) > 0L) meta <- utils::modifyList(meta, extra)
+  if (!is.null(member_labels)) meta$member_labels <- member_labels
 
   Calendar(
     leaftable     = leaftable,
@@ -144,12 +215,4 @@ calendar_from_leaftable <- function(leaftable,
     match(as.character(leaftable[[f]]), as.character(members[[f]]))
   })
   do.call(order, c(keys, list(na.last = TRUE, method = "radix")))
-}
-
-# Internal: build composite timeslice IDs from a row's timeframe columns ----
-#' @noRd
-.make_timeslice_ids <- function(df, timeframes) {
-  parts <- lapply(timeframes, function(tf) as.character(df[[tf]]))
-  if (length(parts) == 1L) return(parts[[1]])
-  do.call(paste, c(parts, sep = "_"))
 }

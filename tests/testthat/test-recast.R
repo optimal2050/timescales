@@ -173,7 +173,7 @@ test_that("recast 'sum' conserves totals (the 0.1.0 defect)", {
 
 test_that("recast 'sum' conserves through a two-level hierarchy", {
   cal  <- calendar_build("q4", "h24")
-  x <- data.frame(timeslice = S7::prop(cal, "leaftable")$timeslice, v = 1)
+  x <- data.frame(timeslice = calendar_timeslices(cal), v = 1)
   out <- recast_calendar(x, source = cal, target = calendar_build("q4"),
                          year = 2021, rule = "sum")
   expect_equal(sum(out$v), 96)  # was 8760 before the fix
@@ -259,7 +259,7 @@ test_that("recast roundtrips identity on the same calendar", {
 
 test_that("recast accepts a timeframe name for `to`", {
   cal <- calendar_build("q4", "h24")
-  x <- data.frame(timeslice = S7::prop(cal, "leaftable")$timeslice, v = 1)
+  x <- data.frame(timeslice = calendar_timeslices(cal), v = 1)
   out <- recast_calendar(x, cal, target = "QUARTER", year = 2021, rule = "sum")
   expect_equal(out$timeslice, sprintf("Q%d", 1:4))
   expect_equal(sum(out$v), 96)
@@ -267,7 +267,7 @@ test_that("recast accepts a timeframe name for `to`", {
 
 test_that("recast to = 'ANNUAL' aggregates to the root", {
   cal <- calendar_build("q4", "h24")
-  x <- data.frame(timeslice = S7::prop(cal, "leaftable")$timeslice, v = 1)
+  x <- data.frame(timeslice = calendar_timeslices(cal), v = 1)
   out <- recast_calendar(x, cal, target = "ANNUAL", year = 2021, rule = "sum")
   expect_equal(out$timeslice, "ANNUAL")
   expect_equal(out$v, 96)
@@ -471,11 +471,11 @@ test_that("validator rejects reserved timeframe names", {
 test_that("rule share stays keyed by `from` and sums to 1 per parent", {
   cal <- calendar_build("q4", "h24")
   lt <- S7::prop(cal, "leaftable")
-  x <- data.frame(timeslice = lt$timeslice, load = seq_len(nrow(lt)))
+  x <- data.frame(timeslice = lt$HOUR, load = seq_len(nrow(lt)))
   out <- recast_calendar(x, cal, target = "QUARTER", year = 2021,
                          rule = "share")
   expect_named(out, c("timeslice", "load"))
-  expect_setequal(out$timeslice, lt$timeslice)
+  expect_setequal(out$timeslice, calendar_timeslices(cal))
   sums <- tapply(out$load, substr(out$timeslice, 1, 2), sum)
   expect_equal(as.vector(sums), rep(1, 4), tolerance = 1e-12)
 })
@@ -483,7 +483,7 @@ test_that("rule share stays keyed by `from` and sums to 1 per parent", {
 test_that("rule share: parent=, to= and the ANNUAL root agree", {
   cal <- calendar_build("q4", "h24")
   lt <- S7::prop(cal, "leaftable")
-  x <- data.frame(timeslice = lt$timeslice, load = seq_len(nrow(lt)))
+  x <- data.frame(timeslice = lt$HOUR, load = seq_len(nrow(lt)))
   a <- recast_calendar(x, cal, target = "QUARTER", year = 2021, rule = "share")
   b <- recast_calendar(x, cal, target = cal, year = 2021, rule = "share",
                        parent = "QUARTER")
@@ -498,7 +498,7 @@ test_that("rule share: parent=, to= and the ANNUAL root agree", {
 test_that("rule share treats identifier columns as independent groups", {
   cal <- calendar_build("q4", "h24")
   lt <- S7::prop(cal, "leaftable")
-  x <- data.frame(timeslice = lt$timeslice, load = seq_len(nrow(lt)))
+  x <- data.frame(timeslice = lt$HOUR, load = seq_len(nrow(lt)))
   xp <- rbind(transform(x, city = "A"),
               transform(x, city = "B", load = load * 3))
   out <- recast_calendar(xp, cal, target = "QUARTER", year = 2021,
@@ -510,7 +510,7 @@ test_that("rule share treats identifier columns as independent groups", {
 test_that("rule share: a zero-total parent yields NA shares", {
   cal <- calendar_build("q4", "h24")
   lt <- S7::prop(cal, "leaftable")
-  x <- data.frame(timeslice = lt$timeslice, load = seq_len(nrow(lt)))
+  x <- data.frame(timeslice = lt$HOUR, load = seq_len(nrow(lt)))
   x$load[substr(x$timeslice, 1, 2) == "Q1"] <- 0
   out <- recast_calendar(x, cal, target = "QUARTER", year = 2021,
                          rule = "share")
@@ -522,7 +522,7 @@ test_that("rule share: a zero-total parent yields NA shares", {
 test_that("rule share errors are specific", {
   cal <- calendar_build("q4", "h24")
   lt <- S7::prop(cal, "leaftable")
-  x <- data.frame(timeslice = lt$timeslice,
+  x <- data.frame(timeslice = calendar_timeslices(cal),
                   load = seq_len(nrow(lt)), other = 1)
   # per-column rules come from the registry here (`rule=` is one value)
   register_calendar_rule("load", "share")
@@ -557,7 +557,7 @@ test_that("rule share resolves from the registry", {
   lt <- S7::prop(cal, "leaftable")
   register_calendar_rule("ts_share_test", "share")
   on.exit(clear_calendar_rules("ts_share_test"))
-  x <- data.frame(timeslice = lt$timeslice,
+  x <- data.frame(timeslice = calendar_timeslices(cal),
                   ts_share_test = seq_len(nrow(lt)))
   out <- recast_calendar(x, cal, target = "QUARTER", year = 2021)
   sums <- tapply(out$ts_share_test, substr(out$timeslice, 1, 2), sum)
@@ -567,7 +567,7 @@ test_that("rule share resolves from the registry", {
 test_that("rule logshare computes the same shares as share", {
   cal <- calendar_build("q4", "h24")
   lt <- S7::prop(cal, "leaftable")
-  x <- data.frame(timeslice = lt$timeslice, load = seq_len(nrow(lt)))
+  x <- data.frame(timeslice = lt$HOUR, load = seq_len(nrow(lt)))
   a <- recast_calendar(x, cal, target = "QUARTER", year = 2021, rule = "share")
   b <- recast_calendar(x, cal, target = "QUARTER", year = 2021,
                        rule = "logshare")
@@ -577,7 +577,7 @@ test_that("rule logshare computes the same shares as share", {
 test_that("the calendar data fill computes shares per row on the fly", {
   cal <- calendar_build("q4", "h24")
   lt <- S7::prop(cal, "leaftable")
-  x <- data.frame(timeslice = lt$timeslice, load = seq_len(nrow(lt)))
+  x <- data.frame(timeslice = lt$HOUR, load = seq_len(nrow(lt)))
   v <- .calendar_frame_shares(cal, c("ANNUAL", "QUARTER", "HOUR"),
                               x, "load", year = 2021, by = NULL)
   expect_equal(v$ANNUAL$load, 1)
@@ -595,7 +595,7 @@ test_that("the calendar data fill computes shares per row on the fly", {
 
 test_that("rule= accepts a named vector, one rule per column", {
   cal <- calendar_build("q4", "h24")
-  x <- data.frame(timeslice = S7::prop(cal, "leaftable")$timeslice,
+  x <- data.frame(timeslice = calendar_timeslices(cal),
                   energy = 1, factor = 0.5)
   out <- recast_calendar(x, source = cal, target = calendar_build("q4"),
                          year = 2021,
@@ -608,7 +608,7 @@ test_that("a column the vector does not name falls back to the registry", {
   on.exit(clear_calendar_rules(), add = TRUE)
   register_calendar_rule("factor", "weighted_mean")
   cal <- calendar_build("q4", "h24")
-  x <- data.frame(timeslice = S7::prop(cal, "leaftable")$timeslice,
+  x <- data.frame(timeslice = calendar_timeslices(cal),
                   energy = 1, factor = 0.5)
   out <- recast_calendar(x, source = cal, target = calendar_build("q4"),
                          year = 2021, rule = c(energy = "sum"))
@@ -618,7 +618,7 @@ test_that("a column the vector does not name falls back to the registry", {
 
 test_that("a scalar rule still applies to every column", {
   cal <- calendar_build("q4", "h24")
-  x <- data.frame(timeslice = S7::prop(cal, "leaftable")$timeslice,
+  x <- data.frame(timeslice = calendar_timeslices(cal),
                   a = 1, b = 2)
   out <- recast_calendar(x, source = cal, target = calendar_build("q4"),
                          year = 2021, rule = "sum")
@@ -628,7 +628,7 @@ test_that("a scalar rule still applies to every column", {
 
 test_that("a malformed rule vector is refused", {
   cal <- calendar_build("q4", "h24")
-  x <- data.frame(timeslice = S7::prop(cal, "leaftable")$timeslice,
+  x <- data.frame(timeslice = calendar_timeslices(cal),
                   a = 1, b = 2)
   q4 <- calendar_build("q4")
   expect_error(
@@ -643,7 +643,7 @@ test_that("a malformed rule vector is refused", {
 
 test_that("share still cannot be mixed with another rule", {
   cal <- calendar_build("q4", "h24")
-  x <- data.frame(timeslice = S7::prop(cal, "leaftable")$timeslice,
+  x <- data.frame(timeslice = calendar_timeslices(cal),
                   a = 1, b = 2)
   expect_error(
     recast_calendar(x, source = cal, target = calendar_build("q4"),

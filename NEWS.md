@@ -4,11 +4,20 @@
 
 * `recast_to_datetime()` and `recast_from_datetime()` replace `recast_to_timebase()` and `recast_from_timebase()`; arguments and results are unchanged. The old names are gone.
 * Vocabulary, following nestedscales 0.3.0, which is now required: a *timeslice* is a member of any timeframe, a *leaf* (leaf timeslice) is a timeslice of the finest layer and one row of the leaftable. "Atom", "timebase" and "unit" (as an item of a timeframe) are no longer used; "unit" means a unit of measure only, and `key=` the column of a data table that holds the timeslices or datetimes.
-* The inherited property `Calendar@key` is `@leaf` (still `"timeslice"`), and `calendar_tree()` lists that part as `leaf` with the kind `leaf column`. The `nestedscales` functions that take a `Calendar` follow their new names (`scale_members()`, `scale_leaf_column()`, `scale_leaf_frame()`, `recast_to_leaves()`, the `member=` argument).
+* The members of a timeframe are the nodes of the hierarchy: `HOUR` of `m12_h24` has 288 members (`m01_h00` ...), not 24 labels. Each timeframe column of the leaftable holds the member of its row, a later token is nested in the earlier ones, and the finest timeframe is the leaf column. The `timeslice` column of the leaftable is gone; its values are the members of the finest timeframe. Token labels (`h00`) are derived from the member names, not stored.
+* `filter_calendar(x, timeframe, timeslice =, token =)`: `timeslice` takes members by name, `token` takes token labels and keeps every member carrying one of them. The former third argument `labels` is gone. `calendar_children()`, `calendar_parents()`, `calendar_descendants()` and `calendar_ancestors()` take the same pair in place of `label`.
+* `calendar_timeslices(x, timeframe)` returns the members of the timeframe; the `qualified` argument is gone.
+* `calendar_family()`, `calendar_ancestry()`, `calendar_children()`, `calendar_parents()`, `calendar_descendants()`, `calendar_ancestors()`, `calendar_share()` and `calendar_map()` work on members: a member has one parent, and `calendar_share()` has one row per member. `calendar_descendants()` and `calendar_ancestors()` name their second column `timeslice` (was `label`).
+* `join_calendar()` attaches members in the `"<name>.<TIMEFRAME>"` columns; `tokens = TRUE` adds the token labels as `"<name>.token.<TIMEFRAME>"`.
+* `print()` and `summary()` count members (`HOUR (288)`); `summary()` also returns and prints the tokens.
+* `calendar_id()` values change for every calendar: the leaf column and the timeframe columns enter the hash.
+* `calendar_from_leaftable()` gains `layout =`. A table of bare labels is still accepted and composed into members; one whose finest column is unique is read as members unless `layout = "bare"`.
+* The inherited property `Calendar@key` is `@leaf` (the name of the finest timeframe), and `calendar_tree()` lists that part as `leaf` with the kind `leaf column`. The `nestedscales` functions that take a `Calendar` follow their new names (`scale_members()`, `scale_leaf_column()`, `scale_leaf_frame()`, `recast_to_leaves()`, the `member=` argument).
 * The first argument of `recast_calendar()`, `recast_to_datetime()`, `recast_from_datetime()` and `join_calendar()` is `data` (was `x`).
 
 ## New features
 
+* `upgrade_calendar()` converts a calendar saved under the earlier layout (bare labels and a `timeslice` column). The functions of the package convert such an object on entry, so it keeps working unconverted.
 * `calendar_id()` gives the identity of a calendar: its name and a hash of its structure.
 * `calendar_tree()` lists the parts of a calendar as a tree and marks each one `fixed` (it enters the identity), `derived` or `mutable`; `str()` prints the same tree.
 

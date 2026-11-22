@@ -64,7 +64,7 @@ A `Calendar` has four parts:
 ```{r}
 cal_my@timeframes               # the timeframe hierarchy, coarsest first
 head(calendar_leaftable(cal_my), 4)          # the leaf table (one row per timeslice)
-cal_my@members$MONTH             # ordered label vocabulary per timeframe
+cal_my@members$MONTH             # the ordered members of a timeframe
 cal_my@meta[c("name", "year_fraction")]
 ```
 
@@ -116,7 +116,7 @@ structure figures (icicles and stacks take `data =`/`z =`) in
 
 ```{r, fig.width = 7, fig.height = 3, eval = requireNamespace("ggplot2", quietly = TRUE)}
 library(ggplot2)
-x <- data.frame(timeslice = calendar_leaftable(cal_my)$timeslice)
+x <- data.frame(timeslice = calendar_timeslices(cal_my))
 x$load <- 80 + 40 * sin(seq(0, 6 * pi, length.out = nrow(x)))
 ggplot(x) +
   geom_calendar_tile(calendar = cal_my, z = "load") +

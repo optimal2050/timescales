@@ -21,8 +21,9 @@ A character vector of timeslice IDs the same length as \code{dtm}.
 \description{
 Extracts each calendar timeframe's component from \code{dtm}, applies the
 calendar's alignment rules (\code{meta$alignment}, see \code{\link{ALIGNMENT_RULES}}),
-and looks the resulting tuple up in \code{calendar@leaftable}. Datetimes that
-produce a tuple not present in the calendar return \code{NA}.
+and looks the resulting tuple of token labels up among the leaf
+timeslices (whose own token labels are read off their member names).
+Datetimes that produce a tuple not present in the calendar return \code{NA}.
 }
 \details{
 Local time is \code{dtm} plus \code{meta$utc_offset_minutes}; when

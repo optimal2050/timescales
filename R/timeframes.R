@@ -105,8 +105,8 @@ CORE_TIMEFRAMES <- c(
 )
 
 # Internal: first integer of each timeframe's vocabulary ----------------------
-# A calendar stores each timeframe's labels in vocabulary order (`members`), so
-# a label's ordinal position plus this origin is its numeric value. `NA` marks
+# A timeframe's token labels have a vocabulary order, so a label's ordinal
+# position plus this origin is its numeric value. `NA` marks
 # a timeframe whose values are absolute, not ordinal: there is no such mapping.
 #
 # WDAY's vocabulary is ISO (Monday first) -- `week_start = 1` on the datetime
@@ -277,8 +277,8 @@ as_timeframe.default <- function(x, timeframe,
 
 #' Ordinal position of labels within a vocabulary, as timeframe values
 #'
-#' `vocab` is the timeframe's labels in order, as a calendar's `members` holds
-#' them. Unmatched labels give `NA`. Errors for a timeframe whose values are
+#' `vocab` is the timeframe's token labels in vocabulary order. Unmatched
+#' labels give `NA`. Errors for a timeframe whose values are
 #' absolute rather than ordinal (see `.TIMEFRAME_ORIGIN`).
 #' @noRd
 .vocab_value <- function(labels, vocab, timeframe) {
@@ -292,18 +292,19 @@ as_timeframe.default <- function(x, timeframe,
 
 #' A timeframe's label vocabulary, in order, from a calendar
 #'
-#' `members` holds the labels in vocabulary order, which is what makes an
-#' ordinal position meaningful. Errors when the calendar has no such timeframe.
+#' The token labels of the timeframe in vocabulary order, which is what
+#' makes an ordinal position meaningful. Errors when the calendar has no
+#' such timeframe.
 #' @noRd
 .timeframe_vocab <- function(calendar, timeframe) {
-  .check_calendar(calendar, "calendar")
-  members <- S7::prop(calendar, "members")
-  if (!timeframe %in% names(members)) {
+  calendar <- .check_calendar(calendar, "calendar")
+  tfs <- S7::prop(calendar, "timeframes")
+  if (!timeframe %in% tfs) {
     .stop(paste0("calendar \"%s\" has no %s timeframe; it holds: %s"),
           .calendar_name(calendar, require = FALSE), timeframe,
-          paste(names(members), collapse = ", "))
+          paste(tfs, collapse = ", "))
   }
-  members[[timeframe]]
+  .token_vocab(calendar, timeframe)
 }
 
 #' Labels for timeframe values, the inverse of `.vocab_value()`

@@ -25,10 +25,9 @@ leaving the sequence open.}
 }
 \value{
 A \code{data.frame} with one row per timeslice at \code{timeframe}, in
-chronological order: \code{timeslice} and \code{next_timeslice}, both qualified
-node ids as \code{\link[=calendar_timeslices]{calendar_timeslices()}} with \code{qualified = TRUE} returns
-them. With \code{wrap = FALSE}, \code{next_timeslice} is \code{NA} on the last row of
-each group.
+chronological order: \code{timeslice} and \code{next_timeslice}, both members of
+\code{timeframe} as \code{\link[=calendar_timeslices]{calendar_timeslices()}} returns them. With
+\code{wrap = FALSE}, \code{next_timeslice} is \code{NA} on the last row of each group.
 }
 \description{
 The successor chain at a timeframe: for every timeslice, the one that comes
@@ -41,9 +40,8 @@ A cycle is the default because an energy-system calendar represents a
 return to where it started makes the period repeatable, and an open chain
 lets the model empty the store for free on the last slice.
 
-Grouping under \code{within} uses each node's whole path, not its label, so a
-calendar whose hour labels repeat under every day chains each day
-separately rather than pooling the twenty-four labels into one group.
+Grouping under \code{within} is by the member of \code{within} each timeslice
+belongs to, so the hours of every day chain separately.
 }
 \examples{
 cal <- calendar("d365_h24")

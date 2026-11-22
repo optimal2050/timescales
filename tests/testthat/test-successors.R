@@ -13,8 +13,7 @@ test_that("the whole frame is one cyclic chain", {
   expect_equal(nrow(a), 8760)
   expect_named(a, c("timeslice", "next_timeslice"))
   # chronological order, as the leaftable gives it
-  expect_identical(a$timeslice, calendar_timeslices(cal, "HOUR",
-                                                    qualified = TRUE))
+  expect_identical(a$timeslice, calendar_timeslices(cal, "HOUR"))
   # each successor is the next row's slice, and the last closes the cycle
   expect_identical(a$next_timeslice[-nrow(a)], a$timeslice[-1])
   expect_identical(a$next_timeslice[nrow(a)], a$timeslice[1])
@@ -75,8 +74,7 @@ test_that("a group holding one timeslice is its own successor", {
   # It has nowhere else to go, so the cyclic answer is a self-loop and
   # `wrap = FALSE` says NA instead -- neither is a silent empty row.
   cal <- calendar("d365_h24")
-  h <- calendar_timeslices(cal, "HOUR")[1]
-  one <- filter_calendar(cal, "HOUR", h)
+  one <- filter_calendar(cal, "HOUR", token = "h00")
 
   a <- calendar_next(one, within = "YDAY")
   expect_equal(nrow(a), 365)
@@ -92,8 +90,8 @@ test_that("a group holding one timeslice is its own successor", {
 
 test_that("repeated labels under different parents do not pool", {
   cal <- calendar("d365_h24")
-  # HOUR labels repeat under every day. Grouping on the LABEL would make one
-  # group of 24 and a 24-row answer; grouping on the path gives 8760.
+  # The HOUR token labels repeat under every day, but the members do not:
+  # each day chains its own 24 hours, 8760 rows in all.
   a <- calendar_next(cal, within = "YDAY")
   expect_equal(nrow(a), 8760)
   expect_false(any(duplicated(a$timeslice)))

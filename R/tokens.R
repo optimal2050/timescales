@@ -17,7 +17,9 @@
 # they sum to year_fraction.
 #
 # Tokens compose into a hierarchy: e.g. (m12, h24) -> a 12*24 = 288-leaf
-# calendar. The order of tokens fixes the timeframe order.
+# calendar. The order of tokens fixes the timeframe order, and a later token
+# is nested in the earlier ones: the members of HOUR are m01_h00 ... m12_h23,
+# each carrying the token label h00 ... h23 inside its month.
 # =============================================================================
 
 # Internal: the live registry (mutable through register_calendar_token)
@@ -138,7 +140,10 @@ local({
 #' Register or look up a calendar token
 #'
 #' Tokens are named recipes for the labels (and within-year shares) of one
-#' timeframe in a calendar hierarchy. A handful of built-in tokens covers the
+#' timeframe in a calendar hierarchy. In a calendar, a token's labels name
+#' the members of its timeframe inside each member of the timeframe before
+#' it (`h00` becomes `m01_h00`, `m02_h00`, ...). A handful of built-in
+#' tokens covers the
 #' common cases (`d365`, `m12`, `m12a`, `q4`, `w52`, `w53`, `wd7`, `h24`,
 #' `h168`, `min60`, `d360`, `d364`, `d366`). Custom tokens may be added with
 #' [`register_calendar_token()`].
@@ -214,17 +219,18 @@ list_calendar_tokens <- function() {
 }
 
 # Valuation vocabularies -------------------------------------------------------
-# A label's NUMBER is its position in the timeframe's FULL vocabulary, not in
-# whatever subset a calendar happens to hold. A sampled calendar whose YDAY
-# members are d015, d105, d196, d288 must still read d015 as day 15, so the
+# A token label's NUMBER is its position in the timeframe's FULL vocabulary,
+# not in whatever subset a calendar happens to hold. A sampled calendar whose
+# YDAY members are d015, d105, d196, d288 must still read d015 as day 15, so the
 # position is taken in the token's vocabulary (d365) rather than the calendar's.
 
 .VOCAB_CACHE <- new.env(parent = emptyenv())
 
 #' The full label vocabulary a calendar's timeframe labels are drawn from
 #'
-#' Finds the registered token for `timeframe` whose vocabulary CONTAINS the
-#' calendar's labels -- preferring an exact match, then the smallest superset.
+#' `labels` are the token labels of the timeframe (see `.token_labels()`).
+#' Finds the registered token for `timeframe` whose vocabulary CONTAINS
+#' them -- preferring an exact match, then the smallest superset.
 #' Falls back to the calendar's own labels when no token covers them, which is
 #' the complete-vocabulary case.
 #' @noRd
@@ -232,11 +238,14 @@ list_calendar_tokens <- function() {
   labels <- unique(labels[!is.na(labels)])
   if (length(labels) == 0L) return(labels)
   # A calendar built by calendar()/calendar_build() records which token each
-  # timeframe came from, which is exact. Filtering preserves it.
-  tok <- S7::prop(calendar, "meta")$tokens[[timeframe]]
-  if (is.null(tok) || !tok %in% list_calendar_tokens()) {
-    tok <- .infer_token(labels, timeframe)
+  # timeframe came from, which is exact. Filtering preserves it. The record
+  # holds only while the labels are drawn from that token's vocabulary.
+  tok <- .meta_token(calendar, timeframe)
+  if (!is.null(tok) && tok %in% list_calendar_tokens()) {
+    vocab <- get_calendar_token(tok)$expand()$label
+    if (all(labels %in% vocab)) return(vocab)
   }
+  tok <- .infer_token(labels, timeframe)
   if (is.na(tok)) return(labels)
   get_calendar_token(tok)$expand()$label
 }
@@ -284,7 +293,7 @@ list_calendar_tokens <- function() {
 .complete_calendar <- function(cal) {
   tfs <- calendar_timeframes(cal)
   toks <- vapply(tfs, function(tf) {
-    .infer_token(calendar_timeslices(cal, tf), tf)
+    .infer_token(.token_vocab(cal, tf), tf)
   }, character(1))
   if (anyNA(toks)) return(NULL)
   out <- tryCatch(calendar(paste(toks, collapse = "_")),

@@ -39,9 +39,7 @@
 #' @noRd
 .heat_aggregate <- function(timeslices, z, calendar, x_tf, y_tf, fun,
                             by_df = NULL) {
-  leaves <- S7::prop(calendar, "leaftable")
   tfs    <- S7::prop(calendar, "timeframes")
-  levels <- S7::prop(calendar, "members")
 
   # Default layout: finest timeframe on y, next-finest on x
   if (is.null(y_tf) && is.null(x_tf)) {
@@ -58,9 +56,13 @@
   }
   .check_timeframe(calendar, c(x_tf, y_tf), "x_tf/y_tf")
 
-  mi <- match(timeslices, leaves$timeslice)
-  xl <- as.character(leaves[[x_tf]])[mi]
-  yl <- if (!is.null(y_tf)) as.character(leaves[[y_tf]])[mi] else ""
+  # tiles are addressed by token label (the hour of the day), with the
+  # axes in vocabulary order
+  levels <- lapply(stats::setNames(c(x_tf, y_tf), c(x_tf, y_tf)),
+                   function(tf) .token_vocab(calendar, tf))
+  mi <- match(timeslices, .leaf_ids(calendar))
+  xl <- .token_labels(calendar, x_tf)[mi]
+  yl <- if (!is.null(y_tf)) .token_labels(calendar, y_tf)[mi] else ""
   bl <- if (!is.null(by_df) && ncol(by_df) > 0L) {
     do.call(paste, c(lapply(by_df, as.character), sep = "\r"))
   } else {
@@ -110,7 +112,8 @@
 #' returns one standard tile layer whose data is derived from the plot (or
 #' layer) data — nested scales, facets, and themes then work through the
 #' normal ggplot2 path. The tile fill is the aggregated `value`; axes are
-#' vocabulary-ordered factors, so `scale_x_discrete()` etc. apply as usual.
+#' factors of the timeframes' token labels (`h00`..`h23`) in vocabulary
+#' order, so `scale_x_discrete()` etc. apply as usual.
 #'
 #' **Faceting**: list the columns the facets need in `by=` — aggregation
 #' then happens within each combination and the columns survive into the
@@ -151,7 +154,7 @@
 #'     theme_calendar()
 #'
 #'   # timeslice mode
-#'   y <- data.frame(timeslice = calendar_leaftable(cal)$timeslice, v = 1:288)
+#'   y <- data.frame(timeslice = calendar_timeslices(cal), v = 1:288)
 #'   ggplot(y) +
 #'     geom_calendar_tile(calendar = cal, z = "v") +
 #'     theme_calendar()
@@ -165,7 +168,7 @@ geom_calendar <- function(calendar, z,
                           data = NULL,
                           ...) {
   .need_ggplot("geom_calendar()")
-  .check_calendar(calendar)
+  calendar <- .check_calendar(calendar)
   build <- function(d) {
     .check_layer_cols(d, c(datetime, z, by))
     dtm <- d[[datetime]]
@@ -190,7 +193,7 @@ geom_calendar_tile <- function(calendar, z,
                                data = NULL,
                                ...) {
   .need_ggplot("geom_calendar_tile()")
-  .check_calendar(calendar)
+  calendar <- .check_calendar(calendar)
   build <- function(d) {
     .check_layer_cols(d, c(timeslice, z, by))
     .heat_aggregate(as.character(d[[timeslice]]), d[[z]], calendar,

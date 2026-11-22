@@ -299,6 +299,7 @@ calendar_catalog <- function() {
     year_start         = year_start,
     utc_offset_minutes = utc_offset_minutes,
     year_fraction      = year_fraction,
+    layout             = "bare",
     tokens             = stats::setNames(tokens, tfs)
   )
 }

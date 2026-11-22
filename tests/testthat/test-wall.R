@@ -96,7 +96,7 @@ test_that("the wall figure assembles", {
 
   # timeslice-keyed daily data on a fiscal wall: facets April-first
   cal <- calendar("fy04_d365")
-  x <- data.frame(timeslice = S7::prop(cal, "leaftable")$timeslice,
+  x <- data.frame(timeslice = calendar_timeslices(cal),
                   v = seq_len(365) * 1.0)
   p2 <- gg_calendar(cal, data = x, z = "v", year = 2021, type = "wall")
   expect_s3_class(p2, "ggplot")

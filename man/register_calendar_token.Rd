@@ -35,7 +35,10 @@ token names.
 }
 \description{
 Tokens are named recipes for the labels (and within-year shares) of one
-timeframe in a calendar hierarchy. A handful of built-in tokens covers the
+timeframe in a calendar hierarchy. In a calendar, a token's labels name
+the members of its timeframe inside each member of the timeframe before
+it (\code{h00} becomes \code{m01_h00}, \code{m02_h00}, ...). A handful of built-in
+tokens covers the
 common cases (\code{d365}, \code{m12}, \code{m12a}, \code{q4}, \code{w52}, \code{w53}, \code{wd7}, \code{h24},
 \code{h168}, \code{min60}, \code{d360}, \code{d364}, \code{d366}). Custom tokens may be added with
 \code{\link[=register_calendar_token]{register_calendar_token()}}.

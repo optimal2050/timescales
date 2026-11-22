@@ -16,9 +16,11 @@ to one hierarchy step.}
 \code{data.frame(parent_timeframe, parent, child_timeframe, child)}.
 }
 \description{
-One row per observed (parent label, child label) pair between each
+One row per (parent member, child member) pair between each
 consecutive timeframe pair — the time-side mirror of
-\code{geoscales::geoscale_family()}.
+\code{geoscales::geoscale_family()}. Members are nodes of the hierarchy, so
+every child has exactly one parent: the parent of \code{m01_h00} at \code{MONTH}
+is \code{m01}.
 }
 \examples{
 calendar_family(calendar("q4_h24"))

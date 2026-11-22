@@ -82,7 +82,8 @@ emit the discrete axes a calendar heatmap needs. Each function instead
 returns one standard tile layer whose data is derived from the plot (or
 layer) data — nested scales, facets, and themes then work through the
 normal ggplot2 path. The tile fill is the aggregated \code{value}; axes are
-vocabulary-ordered factors, so \code{scale_x_discrete()} etc. apply as usual.
+factors of the timeframes' token labels (\code{h00}..\code{h23}) in vocabulary
+order, so \code{scale_x_discrete()} etc. apply as usual.
 
 \strong{Faceting}: list the columns the facets need in \verb{by=} — aggregation
 then happens within each combination and the columns survive into the
@@ -105,7 +106,7 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
     theme_calendar()
 
   # timeslice mode
-  y <- data.frame(timeslice = calendar_leaftable(cal)$timeslice, v = 1:288)
+  y <- data.frame(timeslice = calendar_timeslices(cal), v = 1:288)
   ggplot(y) +
     geom_calendar_tile(calendar = cal, z = "v") +
     theme_calendar()

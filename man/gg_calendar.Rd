@@ -94,8 +94,8 @@ heatmap and the wall. A viridis option letter or name (\code{"C"},
 adds no fill scale at all, so a custom one can be supplied.}
 
 \item{labels}{What is labelled. \code{NULL} (default) is the type's own.
-Icicle: \code{"name"} (the member value, e.g. \code{h00}; the default),
-\code{"timeslice"} (the full path, e.g. \code{Q1_h00}) or \code{"none"}; \code{TRUE} and
+Icicle: \code{"name"} (the token label, e.g. \code{h00}; the default),
+\code{"timeslice"} (the member, e.g. \code{Q1_h00}) or \code{"none"}; \code{TRUE} and
 \code{FALSE} are shorthands. Stack: a character vector of timeframes whose
 member names are drawn on their plane (\code{TRUE} = all; default none).
 Wall: \code{TRUE} (default) draws the day numbers. The heatmap has no labels.}
@@ -214,7 +214,9 @@ shares, with segments visibly nesting into the plane above. Without
 
 Data on a timeframe grid: finest timeframe on y, next-finest on x,
 anything coarser as facets (overridable via \code{x_tf}/\code{y_tf}/\code{facet_tf}).
-Without \code{data}, the calendar's own \code{share} is drawn.
+The axes carry the token labels of the timeframes, so \code{m12_h24} is a
+12 x 24 grid of months by hours of the day. Without \code{data}, the
+calendar's own \code{share} is drawn.
 }
 
 \section{Wall (\code{type = "wall"})}{

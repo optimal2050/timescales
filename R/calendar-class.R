@@ -4,12 +4,14 @@
 # A `Calendar` is a nested time partition of a (model) year:
 #
 #   * `leaftable`  — flat enumeration of leaf timeslices (one row per leaf,
-#                    one column per timeframe plus `timeslice`, `share`,
-#                    `weight`)
+#                    one column per timeframe plus `share`, `weight`); each
+#                    timeframe column holds the member of its row at that
+#                    timeframe, so the finest one is the leaf column
 #   * `timeframes` — ordered character vector naming the hierarchy, coarsest
 #                    first (e.g. `c("MONTH", "MDAY", "HOUR")`)
-#   * `members`    — named list giving each timeframe's ordered member labels
-#                    (e.g. `members$MONTH = c("m01", ..., "m12")`)
+#   * `members`    — named list giving each timeframe's ordered members, the
+#                    nodes of the hierarchy (e.g. `members$MONTH = c("m01",
+#                    ..., "m12")`, `members$HOUR = c("m01_h00", ...)`)
 #   * `meta`       — small named list of model-level attributes:
 #                      * `name`, `desc`            character
 #                      * `year_start`              list(month, day)
@@ -29,13 +31,23 @@
 #' Construct with [`calendar()`] from the catalog, [`calendar_build()`] from
 #' tokens, or [`calendar_from_leaftable()`] from a leaftable.
 #'
-#' @param leaftable `data.frame` with columns `timeslice`, `share`, `weight`,
-#'   plus one column per timeframe in `timeframes`.
+#' The members of a timeframe are the nodes of the hierarchy at that
+#' timeframe: `m01` at `MONTH`, `m01_h00` at `HOUR`. Each timeframe column of
+#' the leaftable holds the member of its row, so a later timeframe nests in
+#' the earlier ones and the finest timeframe identifies the rows: it is the
+#' leaf column, and its members are the leaf timeslices. The label a token
+#' gives a member inside its parent (`h00`) is not stored; it is read off the
+#' member name where needed. A timeframe whose codes cross-cut the others (a
+#' grouping added on top) is allowed anywhere but in the finest position.
+#'
+#' @param leaftable `data.frame` with columns `share` and `weight` plus one
+#'   column per timeframe in `timeframes`, each holding the member of the row
+#'   at that timeframe. The finest timeframe column must be unique.
 #' @param timeframes Ordered character vector of timeframe names (coarsest
 #'   first); each name must appear as a column in `leaftable`.
 #' @param members Named list; `members[[tf]]` is the full ordered set of
-#'   allowed labels at timeframe `tf`. Must equal `unique(leaftable[[tf]])`
-#'   as a set.
+#'   members at timeframe `tf`. Must equal `unique(leaftable[[tf]])` as a
+#'   set.
 #' @param meta Named list of model-level attributes (`name`, `desc`,
 #'   `year_start`, `utc_offset_minutes`, `year_fraction`).
 #'
@@ -66,12 +78,19 @@ Calendar <- S7::new_class(
         meta$default_weight <- "share"
       }
     }
+    # names on `timeframes` would defeat comparisons with the leaf column
+    if (is.character(timeframes)) timeframes <- unname(timeframes)
     S7::new_object(
       nestedscales::scale_class()(
         leaftable = leaftable,
         frames    = timeframes,
         members   = members,
-        leaf      = "timeslice",
+        # the finest timeframe identifies the rows
+        leaf      = if (is.character(timeframes) && length(timeframes) > 0L) {
+          timeframes[[length(timeframes)]]
+        } else {
+          "timeslice"
+        },
         meta      = meta
       )
     )
@@ -88,7 +107,7 @@ Calendar <- S7::new_class(
     if (!is.data.frame(leaftable)) {
       return("`leaftable` must be a data.frame")
     }
-    required <- c("timeslice", "share", "weight")
+    required <- c("share", "weight")
     missing <- setdiff(required, names(leaftable))
     if (length(missing) > 0) {
       errs <- c(errs, sprintf("`leaftable` missing columns: %s",
@@ -113,6 +132,16 @@ Calendar <- S7::new_class(
       if (length(missing_cols) > 0) {
         errs <- c(errs, sprintf("`leaftable` missing timeframe columns: %s",
                                 paste(missing_cols, collapse = ", ")))
+      }
+      # the leaf column is the finest timeframe; `attr()` because an object
+      # of an earlier class definition stores the property as `key`
+      leaf <- attr(self, "leaf", exact = TRUE) %||%
+        attr(self, "key", exact = TRUE)
+      if (!identical(leaf, timeframes[length(timeframes)])) {
+        errs <- c(errs, paste0(
+          "the leaf column must be the finest timeframe; a calendar in the ",
+          "earlier layout (bare labels and a `timeslice` column) is ",
+          "converted with upgrade_calendar()"))
       }
     }
 
@@ -144,15 +173,7 @@ Calendar <- S7::new_class(
       }
     }
 
-    # timeslice / share / weight columns ---------------------------------------
-    if ("timeslice" %in% names(leaftable)) {
-      sid <- leaftable$timeslice
-      if (!is.character(sid) || anyNA(sid) || any(sid == "") ||
-          anyDuplicated(sid)) {
-        errs <- c(errs, paste0("`leaftable$timeslice` must be a unique ",
-                               "non-empty character vector"))
-      }
-    }
+    # share / weight columns ---------------------------------------------------
     if ("share" %in% names(leaftable)) {
       sh <- leaftable$share
       if (!is.numeric(sh) || any(!is.finite(sh)) || any(sh <= 0)) {
@@ -265,6 +286,7 @@ S7::method(.scale_vocab_generic, Calendar) <- function(x, ...) {
 # Format / print ---------------------------------------------------------------
 
 S7::method(format, Calendar) <- function(x, ...) {
+  x <- .check_calendar(x, "x")
   sprintf("<Calendar[%s] leaf=%d>",
           paste(S7::prop(x, "timeframes"), collapse = "/"),
           nrow(S7::prop(x, "leaftable")))
@@ -273,6 +295,7 @@ S7::method(format, Calendar) <- function(x, ...) {
 #' @export
 #' @method print Calendar
 print.Calendar <- function(x, ...) {
+  x <- .check_calendar(x, "x")
   meta <- S7::prop(x, "meta")
   tf   <- S7::prop(x, "timeframes")
   lv   <- S7::prop(x, "members")
@@ -287,7 +310,7 @@ print.Calendar <- function(x, ...) {
   cat("Timeframes (", length(tf), "):\n", sep = "")
   for (t in tf) {
     n <- length(lv[[t]])
-    tok <- meta$tokens[[t]]
+    tok <- .meta_token(x, t)
     aln <- meta$alignment[[t]]
     extras <- c(if (!is.null(tok)) paste0("token: ", tok),
                 if (!is.null(aln)) paste0("alignment: ", aln))
@@ -330,8 +353,9 @@ S7::method(print, Calendar) <- print.Calendar
 #' @param x A `"summary_Calendar"` object (the print method's argument).
 #' @param ... Ignored.
 #' @return `summary()` returns a list of class `"summary_Calendar"`:
-#'   `name`, `desc`, `timeframes` (named member counts),
-#'   `n_timeslices`, `year_fraction`, `coverage` (see
+#'   `name`, `desc`, `timeframes` (named member counts), `tokens` (the
+#'   token of each timeframe built from one), `n_timeslices`,
+#'   `year_fraction`, `coverage` (see
 #'   [calendar_coverage()]), `sampled`, `parent_name`,
 #'   `coverage_class`/`regularity` (catalog designs only),
 #'   `share_range`, `weight_range`, `year_start`, `utc_offset_minutes`.
@@ -341,6 +365,7 @@ S7::method(print, Calendar) <- print.Calendar
 #' @export
 #' @method summary Calendar
 summary.Calendar <- function(object, ...) {
+  object <- .check_calendar(object, "object")
   meta <- S7::prop(object, "meta")
   lv <- S7::prop(object, "members")
   lf <- S7::prop(object, "leaftable")
@@ -349,6 +374,7 @@ summary.Calendar <- function(object, ...) {
     name = meta[["name"]] %||% "",
     desc = meta[["desc"]] %||% "",
     timeframes = vapply(lv, length, integer(1)),
+    tokens = meta[["tokens"]],
     n_timeslices = nrow(lf),
     year_fraction = meta[["year_fraction"]] %||% 1,
     coverage = cov,
@@ -381,6 +407,11 @@ print.summary_Calendar <- function(x, ...) {
   cat("  timeframes:     ",
       paste(sprintf("%s (%d)", names(x$timeframes), x$timeframes),
             collapse = " / "), "\n", sep = "")
+  if (length(x$tokens) > 0L) {
+    cat("  tokens:         ",
+        paste(sprintf("%s = %s", names(x$tokens), x$tokens),
+              collapse = ", "), "\n", sep = "")
+  }
   cat("  timeslices:     ", x$n_timeslices, "\n", sep = "")
   cat("  year_fraction:  ", format(x$year_fraction, digits = 6), "\n",
       sep = "")

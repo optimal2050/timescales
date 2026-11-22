@@ -13,7 +13,7 @@ calendar_ancestry(x)
 \code{data.frame(parent_timeframe, parent, child_timeframe, child)}.
 }
 \description{
-One row per observed (ancestor label, descendant label) pair across
+One row per (ancestor member, descendant member) pair across
 EVERY ordered timeframe pair — not just adjacent ones. The time-side
 twin of \code{geoscales::geoscale_ancestry()}; \code{\link[=calendar_family]{calendar_family()}} is the
 adjacent-pairs-only view.

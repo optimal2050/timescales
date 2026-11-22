@@ -2,7 +2,7 @@
 
 test_that("join_calendar attaches the calendar-named label + prefixed cols", {
   cal <- calendar("m12_h24")
-  x <- data.frame(timeslice = S7::prop(cal, "leaftable")$timeslice, v = 1)
+  x <- data.frame(timeslice = calendar_timeslices(cal), v = 1)
   j <- join_calendar(x, cal, timeframes = TRUE, meta = TRUE)
   expect_named(j, c("timeslice", "v", "m12_h24",
                     "m12_h24.MONTH", "m12_h24.HOUR",
@@ -24,7 +24,7 @@ test_that("join_calendar warns on unknown keys and errors on no match", {
 
 test_that("join_calendar subsets timeframes and validates names", {
   cal <- calendar("m12_h24")
-  x <- data.frame(timeslice = S7::prop(cal, "leaftable")$timeslice, v = 1)
+  x <- data.frame(timeslice = calendar_timeslices(cal), v = 1)
   j <- join_calendar(x, cal, timeframes = "MONTH")
   expect_false("m12_h24.HOUR" %in% names(j))
   expect_error(join_calendar(x, cal, timeframes = "YDAY"),
@@ -48,7 +48,7 @@ test_that("geom_calendar aggregates datetime data into tiles", {
 test_that("geom_calendar_tile works with explicit and plot data", {
   skip_if_not_installed("ggplot2")
   cal <- calendar("q4_h24")
-  y <- data.frame(timeslice = S7::prop(cal, "leaftable")$timeslice, v = 1:96)
+  y <- data.frame(timeslice = calendar_timeslices(cal), v = 1:96)
   p1 <- ggplot2::ggplot(y) + geom_calendar_tile(calendar = cal, z = "v")
   p2 <- ggplot2::ggplot() +
     geom_calendar_tile(calendar = cal, z = "v", data = y)

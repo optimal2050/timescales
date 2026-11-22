@@ -62,7 +62,7 @@ expand_calendar(calendars$m12, year = 2020, by = "day") |> head(3)
 column **named after the calendar**, plus optional timeframe columns and
 share/weight, all `"<name>."`-prefixed. Keys are auto-detected — a
 column named like the calendar, else `timeslice`, else a `datetime`
-column (labels then computed on the base grid):
+column (labels then computed on the base grid). A timeframe column holds the member of the row at that timeframe (`m01_h00` at `HOUR`); `tokens = TRUE` adds the token label (`h00`) as `"<name>.token.<TIMEFRAME>"`:
 
 ```{r}
 panel <- merra2_cities |>

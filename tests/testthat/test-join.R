@@ -2,7 +2,7 @@
 
 test_that("the label column is named after the calendar", {
   cal <- calendar("m12_h24")
-  x <- data.frame(timeslice = S7::prop(cal, "leaftable")$timeslice, v = 1)
+  x <- data.frame(timeslice = calendar_timeslices(cal), v = 1)
   j <- join_calendar(x, cal)
   expect_named(j, c("timeslice", "v", "m12_h24"))
   expect_identical(j$m12_h24, j$timeslice)
@@ -36,7 +36,7 @@ test_that("attach refuses to overwrite existing columns", {
 
 test_that("timeframe and meta columns come calendar-prefixed", {
   cal <- calendar("m12_h24")
-  x <- data.frame(timeslice = S7::prop(cal, "leaftable")$timeslice, v = 1)
+  x <- data.frame(timeslice = calendar_timeslices(cal), v = 1)
   j <- join_calendar(x, cal, timeframes = "MONTH", meta = TRUE)
   expect_true(all(c("m12_h24", "m12_h24.MONTH", "m12_h24.share",
                     "m12_h24.weight") %in% names(j)))
@@ -61,4 +61,39 @@ test_that("an unnamed calendar cannot attach", {
     S7::prop(m12, "leaftable"), timeframes = S7::prop(m12, "timeframes"))
   x <- data.frame(timeslice = "m01", v = 1)
   expect_error(join_calendar(x, anon), "no name")
+})
+
+test_that("timeframe columns hold members; tokens = TRUE adds the labels", {
+  cal <- calendar("m12_h24")
+  x <- data.frame(timeslice = calendar_timeslices(cal), v = 1)
+  j <- join_calendar(x, cal, timeframes = TRUE)
+  expect_identical(as.character(j$m12_h24.HOUR), x$timeslice)
+  expect_identical(levels(j$m12_h24.HOUR), calendar_timeslices(cal, "HOUR"))
+  expect_identical(as.character(j$m12_h24.MONTH), substr(x$timeslice, 1, 3))
+  expect_false(any(grepl("token", names(j))))
+
+  jt <- join_calendar(x, cal, timeframes = TRUE, tokens = TRUE)
+  expect_named(jt, c("timeslice", "v", "m12_h24", "m12_h24.MONTH",
+                     "m12_h24.HOUR", "m12_h24.token.MONTH",
+                     "m12_h24.token.HOUR"))
+  expect_s3_class(jt$m12_h24.token.HOUR, "ordered")
+  expect_identical(levels(jt$m12_h24.token.HOUR), sprintf("h%02d", 0:23))
+  expect_identical(as.character(jt$m12_h24.token.HOUR),
+                   rep(sprintf("h%02d", 0:23), 12))
+  expect_identical(levels(jt$m12_h24.token.MONTH), sprintf("m%02d", 1:12))
+  # only the requested timeframes, as plain character
+  jc <- join_calendar(x, cal, timeframes = "HOUR", tokens = TRUE,
+                      as_factor = FALSE)
+  expect_identical(jc$m12_h24.token.HOUR, rep(sprintf("h%02d", 0:23), 12))
+  expect_false("m12_h24.token.MONTH" %in% names(jc))
+  # by datetime, in the fiscal member order
+  fy <- calendar("fy04_m12_h24")
+  d <- data.frame(datetime = as.POSIXct("2021-05-01 07:00", tz = "UTC"))
+  jf <- join_calendar(d, fy, timeframes = TRUE, tokens = TRUE)
+  expect_identical(as.character(jf$fy04_m12_h24.HOUR), "m05_h07")
+  expect_identical(as.character(jf$fy04_m12_h24.token.HOUR), "h07")
+  expect_identical(levels(jf$fy04_m12_h24.token.MONTH)[1], "m04")
+  # an existing token column is not overwritten
+  expect_error(join_calendar(jt, cal, timeframes = "HOUR", tokens = TRUE),
+               "overwrite")
 })

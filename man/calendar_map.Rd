@@ -33,7 +33,8 @@ uncovered by \code{target}), \code{n_from}, \code{n_overlap}, \code{w}, \code{w_
 }
 \description{
 Materialises the \code{from -> timeslices -> to} route within one calendar as
-a table: one row per pair of overlapping members with \code{n_from} (leaf
+a table: one row per pair of overlapping members (the nodes of the
+hierarchy at each timeframe, \code{m01} and \code{m01_h00}) with \code{n_from} (leaf
 timeslices in the \code{source} member), \code{n_overlap} (leaf timeslices the pair
 shares), \code{w} (the weight of the overlap) and \code{w_from} (the full weight of
 the \code{source} member).

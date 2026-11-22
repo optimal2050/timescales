@@ -33,7 +33,8 @@
 #'   `"MON"`..`"SUN"` (default `"MON"`, ISO).
 #'
 #' @return A `data.frame`, one row per day of the day layer, in calendar
-#'   order: `timeslice` (day-level node ID), `date` (`Date`, `NA` where
+#'   order: `timeslice` (the member of the day timeframe), `date` (`Date`,
+#'   `NA` where
 #'   the stylized day has no real date), `MONTH` (facet key: the
 #'   calendar's MONTH members when present, else the Gregorian
 #'   `m01..m12` template; fiscal-ordered under a nontrivial
@@ -49,7 +50,7 @@
 #' head(calendar_weekdays(calendar("fy04_d365"), 2021))
 #' @export
 calendar_weekdays <- function(x, year, week_start = "MON") {
-  .check_calendar(x)
+  x <- .check_calendar(x)
   year <- as.integer(year)
   if (length(year) != 1L || is.na(year)) {
     .stop("`year` must be a single integer")
@@ -130,7 +131,7 @@ calendar_weekdays <- function(x, year, week_start = "MON") {
 calendar_wall_layout <- function(x, year = NULL,
                                  arrange = c("weekday", "sequence"),
                                  week_start = "MON") {
-  .check_calendar(x)
+  x <- .check_calendar(x)
   arrange <- match.arg(arrange)
   if (arrange == "weekday" && is.null(year)) {
     message("weekday arrangement needs `year=` (weekdays are ",
@@ -278,9 +279,10 @@ calendar_wall_layout <- function(x, year = NULL,
   leaves <- S7::prop(day$cal, "leaftable")
 
   if (day$day_tf == "MDAY") {
-    months <- S7::prop(day$cal, "members")$MONTH
-    month  <- factor(as.character(leaves$MONTH), levels = months)
-    mday   <- as.integer(sub("^d", "", as.character(leaves$MDAY)))
+    # the facet key and the day number are token labels: d05 of m01_d05
+    months <- .token_vocab(day$cal, "MONTH")
+    month  <- factor(.token_labels(day$cal, "MONTH"), levels = months)
+    mday   <- as.integer(sub("^d", "", .token_labels(day$cal, "MDAY")))
   } else {
     # YDAY-only: month split from the Gregorian month-length template,
     # in fiscal order under a nontrivial year_start
@@ -290,7 +292,7 @@ calendar_wall_layout <- function(x, year = NULL,
     month <- factor(tpl$month, levels = unique(tpl$month))
     mday  <- tpl$mday
   }
-  data.frame(timeslice = leaves$timeslice, MONTH = month, mday = mday,
+  data.frame(timeslice = .leaf_ids(day$cal), MONTH = month, mday = mday,
              stringsAsFactors = FALSE)
 }
 
@@ -344,7 +346,6 @@ calendar_wall_layout <- function(x, year = NULL,
     .stop("`data` has no column named `%s`", z)
   }
   day <- .wall_day_layer(calendar)
-  day_leaves <- S7::prop(day$cal, "leaftable")
 
   if (is.null(key)) {
     key <- if ("timeslice" %in% names(data)) {
@@ -367,7 +368,7 @@ calendar_wall_layout <- function(x, year = NULL,
     cell <- datetime_to_timeslice(data[[key]], day$cal)
   } else {
     ids <- as.character(data[[key]])
-    cell <- ifelse(ids %in% day_leaves$timeslice, ids,
+    cell <- ifelse(ids %in% .leaf_ids(day$cal), ids,
                    .wall_roll_up(calendar, day, ids))
     unknown <- unique(ids[is.na(cell)])
     if (length(unknown) > 0L) {
@@ -383,15 +384,9 @@ calendar_wall_layout <- function(x, year = NULL,
 #' Map fine (sub-daily) timeslice IDs to their day cell
 #' @noRd
 .wall_roll_up <- function(calendar, day, ids) {
+  # the day column of the leaftable holds each leaf's day member
   leaves <- S7::prop(calendar, "leaftable")
-  keep   <- S7::prop(day$cal, "timeframes")
-  full_key <- do.call(paste, c(lapply(leaves[keep], as.character), sep = "\r"))
-  day_leaves <- S7::prop(day$cal, "leaftable")
-  day_key <- do.call(paste,
-                     c(lapply(day_leaves[keep], as.character), sep = "\r"))
-  cell_of <- stats::setNames(
-    day_leaves$timeslice[match(full_key, day_key)], leaves$timeslice)
-  unname(cell_of[ids])
+  as.character(leaves[[day$day_tf]])[match(ids, .leaf_ids(calendar))]
 }
 
 utils::globalVariables(c("col", "row", "value", "label"))

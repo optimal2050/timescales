@@ -47,7 +47,7 @@
 # per id (panel shape). Totals are then known:
 # sum(col) = sum(values[[col]]) * length(ids %||% 1).
 fx_tbl <- function(cal, values = list(energy = NULL), ids = NULL) {
-  sl <- calendar_leaftable(cal)$timeslice
+  sl <- calendar_timeslices(cal)
   base <- data.frame(timeslice = sl, stringsAsFactors = FALSE)
   for (nm in names(values)) {
     v <- values[[nm]]
@@ -62,4 +62,21 @@ fx_tbl <- function(cal, values = list(energy = NULL), ids = NULL) {
   }))
   rownames(out) <- NULL
   out
+}
+
+# The hand-built form of a calendar's leaftable: one bare token label per
+# timeframe and row, plus `timeslice`, `share`, `weight`. This is the table
+# `calendar_from_leaftable()` composes nested members from.
+fx_bare_leaftable <- function(cal) {
+  tfs <- calendar_timeframes(cal)
+  out <- calendar_leaftable(cal)
+  ids <- calendar_timeslices(cal)
+  for (tf in tfs) out[[tf]] <- .token_labels(cal, tf)
+  out$timeslice <- ids
+  out[, c(tfs, "timeslice", "share", "weight"), drop = FALSE]
+}
+
+# A calendar saved under the earlier layout (bare columns + `timeslice`).
+fx_old_form <- function(name) {
+  readRDS(test_path("fixtures", paste0("old-form-", name, ".rds")))
 }

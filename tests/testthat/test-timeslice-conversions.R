@@ -264,7 +264,7 @@ test_that("a sampled calendar's timeslices are dated via its parent", {
 test_that("a hand-built calendar with no token metadata still values labels", {
   # energyRt's calendars arrive as a leaftable with no `meta$tokens`, so the
   # vocabulary has to be inferred from the labels themselves.
-  lt <- calendar_leaftable(calendar("d365_h24"))
+  lt <- fx_bare_leaftable(calendar("d365_h24"))
   h <- calendar_from_leaftable(lt[, c("YDAY", "HOUR", "timeslice",
                                       "share", "weight")],
                                timeframes = c("YDAY", "HOUR"),
@@ -272,13 +272,21 @@ test_that("a hand-built calendar with no token metadata still values labels", {
   expect_null(S7::prop(h, "meta")$tokens)
   expect_equal(tsl2hour("d100_h20", h), 20L)
   expect_equal(tsl2yday("d100_h20", h), 100L)
+  # the same calendar from a table of members
+  n <- calendar_from_leaftable(calendar_leaftable(calendar("d365_h24")),
+                               timeframes = c("YDAY", "HOUR"),
+                               name = "handbuilt_d365_h24")
+  expect_null(S7::prop(n, "meta")$tokens)
+  expect_identical(calendar_leaftable(n), calendar_leaftable(h))
+  expect_equal(tsl2hour("d100_h20", n), 20L)
+  expect_equal(tsl2yday("d100_h20", n), 100L)
 })
 
 test_that("a hand-built SUBSET calendar is dated via its complete form", {
   # This is the shape energyRt's sampled calendars arrive in: a leaftable
   # holding a few representative days, with no meta$tokens and no
   # meta$parent_name. The complete calendar has to be inferred from the labels.
-  lt <- calendar_leaftable(calendar("d365_h24"))
+  lt <- fx_bare_leaftable(calendar("d365_h24"))
   lt <- lt[lt$YDAY %in% c("d015", "d105"), , drop = FALSE]
   h <- calendar_from_leaftable(lt[, c("YDAY", "HOUR", "timeslice",
                                       "share", "weight")],
@@ -296,7 +304,7 @@ test_that("a hand-built SUBSET calendar is dated via its complete form", {
 test_that("a subset calendar still refuses what it does not determine", {
   lt <- calendar_leaftable(calendar("m12"))
   lt <- lt[lt$MONTH %in% c("m01", "m02", "m03"), , drop = FALSE]
-  q <- calendar_from_leaftable(lt[, c("MONTH", "timeslice", "share", "weight")],
+  q <- calendar_from_leaftable(lt[, c("MONTH", "share", "weight")],
                                timeframes = "MONTH", name = "handbuilt_q1",
                                year_fraction = sum(lt$share))
   expect_equal(tsl2month(c("m01", "m03"), q), c(1L, 3L))

@@ -11,57 +11,68 @@
 calendar_children(
   x,
   timeframe,
-  label,
+  timeslice = NULL,
   target = NULL,
+  token = NULL,
   to = lifecycle::deprecated()
 )
 
 calendar_parents(
   x,
   timeframe,
-  label,
+  timeslice = NULL,
   target = NULL,
+  token = NULL,
   to = lifecycle::deprecated()
 )
 
 calendar_descendants(
   x,
   timeframe,
-  label,
+  timeslice = NULL,
   target = NULL,
+  token = NULL,
   to = lifecycle::deprecated()
 )
 
 calendar_ancestors(
   x,
   timeframe,
-  label,
+  timeslice = NULL,
   target = NULL,
+  token = NULL,
   to = lifecycle::deprecated()
 )
 }
 \arguments{
 \item{x}{A \link{Calendar}.}
 
-\item{timeframe}{The timeframe \code{label} lives at.}
+\item{timeframe}{The timeframe the selected members live at.}
 
-\item{label}{One or more labels at \code{timeframe}.}
+\item{timeslice}{One or more members of \code{timeframe}, by name.}
 
 \item{target}{Optional target timeframe; defaults to the adjacent one
 (children/parents) or the full transitive range
 (descendants/ancestors).}
 
+\item{token}{One or more token labels of \code{timeframe} (\code{"h00"}); selects
+every member carrying one of them (hour 0 of every month). Give
+\code{timeslice} or \code{token}, not both; \code{token} on a timeframe without a
+token is an error.}
+
 \item{to}{Deprecated name of \code{target}.}
 }
 \value{
 \code{calendar_children()} / \code{calendar_parents()} return a
-character vector; \code{calendar_descendants()} /
-\code{calendar_ancestors()} a \code{data.frame(timeframe, label)}.
+character vector of members; \code{calendar_descendants()} /
+\code{calendar_ancestors()} a \code{data.frame(timeframe, timeslice)}.
 }
 \description{
-Labels related to \code{label} across timeframes — the time-side mirror of
-\code{geoscales::geoscale_children()} and friends. Timeframes nest
-strictly, so these are exact partitions:
+Members related to the selected members across timeframes — the
+time-side mirror of \code{geoscales::geoscale_children()} and friends.
+Members are nodes of the hierarchy (\code{m01} at \code{MONTH}, \code{m01_h00} at
+\code{HOUR}), so these are exact partitions: the parent of \code{m01_h00} at
+\code{MONTH} is \code{m01}, and the children of \code{m01} at \code{HOUR} are its 24 hours.
 }
 \details{
 \itemize{
@@ -74,5 +85,6 @@ strictly, so these are exact partitions:
 \examples{
 cal <- calendar("q4_h24")
 calendar_children(cal, "QUARTER", "Q1")
-calendar_parents(cal, "HOUR", "h00")
+calendar_parents(cal, "HOUR", "Q1_h00")
+calendar_parents(cal, "HOUR", token = "h00")
 }

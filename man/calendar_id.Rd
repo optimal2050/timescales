@@ -14,8 +14,10 @@ A single string.
 }
 \description{
 Gives the identity of a \code{\link{Calendar}}: its name and a hash of its
-structure, as \code{"<name>@<hash>"}. The hash is computed from the timeframes
-and the timeslices, not from shares or weights, so two calendars with the
+structure, as \code{"<name>@<hash>"}. The hash is computed from the timeframe
+names and the members of every leaf row at each timeframe (the finest
+timeframe being the leaf column), not from shares or weights, so two
+calendars with the
 same structure and different weights have the same hash, and a sampled
 calendar differs from the full one it was taken from.
 }

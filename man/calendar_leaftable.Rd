@@ -28,7 +28,9 @@ calendar_leaftable(x)
 }
 \value{
 A \code{data.frame}: one row per timeslice, with the timeframe
-columns plus \code{timeslice}, \code{share}, \code{weight}.
+columns plus \code{share} and \code{weight}. Each timeframe column holds the
+member of the row at that timeframe; the finest one holds the leaf
+timeslices.
 }
 \description{
 The one-row-per-timeslice table the calendar is built on, as a plain

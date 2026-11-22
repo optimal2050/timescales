@@ -21,8 +21,9 @@
 }
 \value{
 \code{summary()} returns a list of class \code{"summary_Calendar"}:
-\code{name}, \code{desc}, \code{timeframes} (named member counts),
-\code{n_timeslices}, \code{year_fraction}, \code{coverage} (see
+\code{name}, \code{desc}, \code{timeframes} (named member counts), \code{tokens} (the
+token of each timeframe built from one), \code{n_timeslices},
+\code{year_fraction}, \code{coverage} (see
 \code{\link[=calendar_coverage]{calendar_coverage()}}), \code{sampled}, \code{parent_name},
 \code{coverage_class}/\code{regularity} (catalog designs only),
 \code{share_range}, \code{weight_range}, \code{year_start}, \code{utc_offset_minutes}.

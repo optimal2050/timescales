@@ -7,15 +7,16 @@
 Calendar(leaftable, timeframes, members, meta = list())
 }
 \arguments{
-\item{leaftable}{\code{data.frame} with columns \code{timeslice}, \code{share}, \code{weight},
-plus one column per timeframe in \code{timeframes}.}
+\item{leaftable}{\code{data.frame} with columns \code{share} and \code{weight} plus one
+column per timeframe in \code{timeframes}, each holding the member of the row
+at that timeframe. The finest timeframe column must be unique.}
 
 \item{timeframes}{Ordered character vector of timeframe names (coarsest
 first); each name must appear as a column in \code{leaftable}.}
 
 \item{members}{Named list; \code{members[[tf]]} is the full ordered set of
-allowed labels at timeframe \code{tf}. Must equal \code{unique(leaftable[[tf]])}
-as a set.}
+members at timeframe \code{tf}. Must equal \code{unique(leaftable[[tf]])} as a
+set.}
 
 \item{meta}{Named list of model-level attributes (\code{name}, \code{desc},
 \code{year_start}, \code{utc_offset_minutes}, \code{year_fraction}).}
@@ -31,4 +32,13 @@ ordered hierarchy of timeframes that produced them.
 \details{
 Construct with \code{\link[=calendar]{calendar()}} from the catalog, \code{\link[=calendar_build]{calendar_build()}} from
 tokens, or \code{\link[=calendar_from_leaftable]{calendar_from_leaftable()}} from a leaftable.
+
+The members of a timeframe are the nodes of the hierarchy at that
+timeframe: \code{m01} at \code{MONTH}, \code{m01_h00} at \code{HOUR}. Each timeframe column of
+the leaftable holds the member of its row, so a later timeframe nests in
+the earlier ones and the finest timeframe identifies the rows: it is the
+leaf column, and its members are the leaf timeslices. The label a token
+gives a member inside its parent (\code{h00}) is not stored; it is read off the
+member name where needed. A timeframe whose codes cross-cut the others (a
+grouping added on top) is allowed anywhere but in the finest position.
 }

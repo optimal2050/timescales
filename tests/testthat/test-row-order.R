@@ -2,8 +2,8 @@
 
 test_that("built calendars run coarsest-first, in member order", {
   lt <- calendar_leaftable(calendar_build("q4", "h24"))
-  expect_identical(lt$timeslice[1:3], c("Q1_h00", "Q1_h01", "Q1_h02"))
-  expect_identical(lt$timeslice[25], "Q2_h00")
+  expect_identical(lt$HOUR[1:3], c("Q1_h00", "Q1_h01", "Q1_h02"))
+  expect_identical(lt$HOUR[25], "Q2_h00")
 })
 
 test_that("row_order = 'given' keeps the rows as supplied", {
@@ -12,8 +12,8 @@ test_that("row_order = 'given' keeps the rows as supplied", {
   nested <- calendar_from_leaftable(df, timeframes = c("Q", "H"))
   given <- calendar_from_leaftable(df, timeframes = c("Q", "H"),
                                    row_order = "given")
-  expect_identical(calendar_leaftable(nested)$timeslice,
+  expect_identical(calendar_timeslices(nested),
                    c("Q1_a", "Q1_b", "Q2_a", "Q2_b"))
-  expect_identical(calendar_leaftable(given)$timeslice,
+  expect_identical(calendar_timeslices(given),
                    c("Q1_a", "Q2_a", "Q1_b", "Q2_b"))
 })

@@ -46,7 +46,10 @@ A \code{\link{Calendar}}.
 Declarative constructor: name the timeframe vocabulary tokens in coarsest-
 to-finest order. The Cartesian product of their labels becomes the leaf
 table; each leaf's share is the product of its tokens' shares, scaled to
-\code{year_fraction}.
+\code{year_fraction}. A later token is nested in the earlier ones: the members
+of its timeframe are named by the path of labels down to it (\code{m01_h00}
+for hour \code{h00} of month \code{m01}), and those of the last token are the leaf
+timeslices.
 
 Convenience shortcut. Names listed in \code{\link[=calendar_catalog]{calendar_catalog()}} build the
 catalog design (with \code{coverage_class}/\code{regularity} metadata attached; the

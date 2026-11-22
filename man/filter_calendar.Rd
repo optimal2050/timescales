@@ -4,9 +4,9 @@
 \alias{filter_calendar}
 \alias{[.Calendar}
 \alias{[.timescales::Calendar}
-\title{Filter a Calendar to selected labels}
+\title{Filter a Calendar to selected members}
 \usage{
-filter_calendar(x, timeframe, labels)
+filter_calendar(x, timeframe, timeslice = NULL, token = NULL)
 
 \method{[}{Calendar}(x, i, j, ...)
 
@@ -15,11 +15,16 @@ filter_calendar(x, timeframe, labels)
 \arguments{
 \item{x}{A \link{Calendar} (the \code{[} method's object).}
 
-\item{timeframe}{Timeframe the labels live at.}
+\item{timeframe}{Timeframe the selected members live at.}
 
-\item{labels}{Labels at \code{timeframe} to keep.}
+\item{timeslice}{Members of \code{timeframe} to keep, by name.}
 
-\item{i, j}{\code{x[i, j]} is \code{filter_calendar(x, timeframe = i, labels = j)}.}
+\item{token}{Token labels of \code{timeframe} to keep (\code{"h00"}): every member
+carrying one of them is kept. Give \code{timeslice} or \code{token}, not both;
+\code{token} on a timeframe without a token is an error.}
+
+\item{i, j}{\code{x[i, j]} is
+\code{filter_calendar(x, timeframe = i, timeslice = j)}.}
 
 \item{...}{Ignored (S3 signature compatibility).}
 }
@@ -27,17 +32,19 @@ filter_calendar(x, timeframe, labels)
 A \link{Calendar} covering the selected part of the year.
 }
 \description{
-Keep only the leaf timeslices whose \code{timeframe} label is in \code{labels}
-— the time-side mirror of \code{geoscales::filter_geoscale()}. Shares are
+Keep only the leaf timeslices under the selected members of \code{timeframe}
+— the time-side mirror of \code{geoscales::filter_geoscale()}. Members are
+selected by name (\code{timeslice = "m01_h00"}) or by token label
+(\code{token = "h00"}, hour 0 of every month). Shares are
 NOT renormalized: the result is a partial-year calendar whose
 \code{meta$year_fraction} is set to the surviving \code{sum(share)} (use
-\code{\link[=calendar_share]{calendar_share()}} when normalized shares are needed). Timeframe
-vocabularies are subset to the surviving labels.
+\code{\link[=calendar_share]{calendar_share()}} when normalized shares are needed). The members of
+every timeframe are subset to the surviving ones.
 }
 \details{
 A real sample (fewer leaves than the parent) is book-kept exactly like
 a geoscales sample: the result is renamed
-\code{"base[timeframe:labels-or-hash]"} (so two different samples of one
+\code{"base[timeframe:selection-or-hash]"} (so two different samples of one
 parent never collide in registries or joins), the root parent's name
 and totals are recorded in \code{meta$parent_name}/\code{meta$parent_totals},
 and \code{meta$coverage} holds the surviving fraction of \code{share} and
@@ -49,10 +56,15 @@ There is no \verb{drop_empty_timeframes=} twin of the geoscales argument:
 a calendar leaftable is total (no \code{NA} memberships), so no timeframe
 can empty out under filtering.
 
-\code{cal[timeframe, labels]} is subsetting sugar for the same operation.
+\code{cal[timeframe, timeslice]} is subsetting sugar for the selection by
+name.
 }
 \examples{
 win <- filter_calendar(calendar("s4_h24"), "SEASON", "WIN")
 win <- calendar("s4_h24")["SEASON", "WIN"]   # same
 calendar_coverage(win)
+
+# by token label: the first hour of every season
+h00 <- filter_calendar(calendar("s4_h24"), "HOUR", token = "h00")
+calendar_timeslices(h00)
 }

@@ -14,7 +14,7 @@ calendar_timeframes(x, finest = FALSE)
 
 calendar_rank(x, timeframe)
 
-calendar_timeslices(x, timeframe = NULL, qualified = FALSE)
+calendar_timeslices(x, timeframe = NULL)
 }
 \arguments{
 \item{x}{A \link{Calendar}.}
@@ -24,11 +24,6 @@ timeframe (the leaf layer) instead of the full ordered vector — the
 twin of \code{geoscales::geoscale_geoframes(x, finest = TRUE)}.}
 
 \item{timeframe}{A timeframe name (see \code{calendar_timeframes()}).}
-
-\item{qualified}{\code{calendar_timeslices()} only: return the qualified
-node IDs at \code{timeframe} -- the leaf IDs of
-\code{prune_calendar(calendar, timeframe)} -- instead of the bare member
-labels. This is the per-frame node view the energyRt bridge consumes.}
 }
 \value{
 \code{calendar_timeframes()} and \code{calendar_timeslices()} return a
@@ -43,8 +38,10 @@ the time-side mirror of \code{geoscales::geoscale_geoframes()} and friends.
 \item \code{calendar_timeframes()} — hierarchy names, coarsest first.
 \item \code{calendar_rank()} — position of a timeframe (1 = coarsest);
 \code{NA} for unknown names.
-\item \code{calendar_timeslices()} — with a \code{timeframe}, the canonical ordered
-labels in that timeframe; without, the leaf \code{timeslice} ids.
+\item \code{calendar_timeslices()} — with a \code{timeframe}, its members in
+canonical order: the nodes of the hierarchy at that timeframe (\code{m01}
+at \code{MONTH}, \code{m01_h00} at \code{HOUR}), which are the leaf timeslices of
+\code{prune_calendar(x, timeframe)}. Without, the leaf timeslices.
 \item \code{names()} on a Calendar returns the timeframe names (identical to
 \code{calendar_timeframes()}), NOT the leaftable column names.
 }
@@ -54,4 +51,5 @@ cal <- calendar("q4_h24")
 calendar_timeframes(cal)
 calendar_rank(cal, "HOUR")
 calendar_timeslices(cal, "QUARTER")
+head(calendar_timeslices(cal, "HOUR"))
 }

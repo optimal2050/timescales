@@ -42,8 +42,9 @@
 #'
 #' Extracts each calendar timeframe's component from `dtm`, applies the
 #' calendar's alignment rules (`meta$alignment`, see [`ALIGNMENT_RULES`]),
-#' and looks the resulting tuple up in `calendar@leaftable`. Datetimes that
-#' produce a tuple not present in the calendar return `NA`.
+#' and looks the resulting tuple of token labels up among the leaf
+#' timeslices (whose own token labels are read off their member names).
+#' Datetimes that produce a tuple not present in the calendar return `NA`.
 #'
 #' Local time is `dtm` plus `meta$utc_offset_minutes`; when
 #' `meta$year_start` is not January 1, `YDAY` and `YEAR` are computed
@@ -75,16 +76,18 @@
 #' datetime_to_timeslice(lubridate::ymd(c("2020-02-29", "2020-12-31")), d365)
 #' @export
 datetime_to_timeslice <- function(dtm, calendar, alignment = NULL) {
-  if (!inherits(calendar, "timescales::Calendar") &&
-      !S7::S7_inherits(calendar, Calendar)) {
-    stop("`calendar` must be a Calendar object", call. = FALSE)
-  }
+  calendar <- .check_calendar(calendar)
   if (inherits(dtm, "Date")) dtm <- as.POSIXct(dtm, tz = "UTC")
 
-  tfs    <- S7::prop(calendar, "timeframes")
-  leaves <- S7::prop(calendar, "leaftable")
-  levels <- S7::prop(calendar, "members")
+  # a timeframe that cross-cuts the chain is implied by the others and
+  # takes no part in the match
+  tfs    <- Filter(function(tf) .has_token(calendar, tf),
+                   S7::prop(calendar, "timeframes"))
   meta   <- S7::prop(calendar, "meta")
+  # the token label of every leaf at every timeframe
+  leaf_labs <- lapply(stats::setNames(tfs, tfs), function(tf) {
+    .token_labels(calendar, tf)
+  })
 
   offset <- meta$utc_offset_minutes %||% 0L
   local  <- if (offset != 0) dtm + as.numeric(offset) * 60 else dtm
@@ -96,7 +99,7 @@ datetime_to_timeslice <- function(dtm, calendar, alignment = NULL) {
   # only the timeslices the calendar actually has.
   labs <- lapply(tfs, function(tf) {
     .tf_labels(local, tf,
-               vocab = .valuation_vocab(calendar, tf, levels[[tf]]),
+               vocab = .valuation_vocab(calendar, tf, leaf_labs[[tf]]),
                align = .resolve_alignment(alignment, meta$alignment, tf),
                ys    = meta$year_start)
   })
@@ -106,10 +109,9 @@ datetime_to_timeslice <- function(dtm, calendar, alignment = NULL) {
   dtm_key <- do.call(paste, c(labs, sep = ""))
   dtm_key[any_na] <- NA_character_
 
-  leaf_key <- do.call(paste,
-    c(lapply(tfs, function(tf) as.character(leaves[[tf]])), sep = ""))
+  leaf_key <- do.call(paste, c(unname(leaf_labs), sep = ""))
 
-  leaves$timeslice[match(dtm_key, leaf_key)]
+  .leaf_ids(calendar)[match(dtm_key, leaf_key)]
 }
 
 #' Resolve the alignment rule for one timeframe
@@ -276,9 +278,7 @@ datetime_to_timeslice <- function(dtm, calendar, alignment = NULL) {
 #' @export
 expand_calendar <- function(x, year, by = NULL, tz = "UTC",
                             alignment = NULL) {
-  if (!S7::S7_inherits(x, Calendar)) {
-    stop("`x` must be a Calendar object", call. = FALSE)
-  }
+  x <- .check_calendar(x, "x")
   year <- as.integer(year)
   if (length(year) == 0L || anyNA(year)) {
     stop("`year` must be one or more integers", call. = FALSE)
@@ -488,7 +488,8 @@ expand_calendar <- function(x, year, by = NULL, tz = "UTC",
 #' @param source Source [`Calendar`].
 #' @param target Destination [`Calendar`], or a timeframe name of `source`
 #'   (including `"ANNUAL"`) for within-calendar aggregation via
-#'   [`prune_calendar()`].
+#'   [`prune_calendar()`]; the result is then keyed by the members of that
+#'   timeframe.
 #' @param year Integer scalar model year used to materialise both calendars
 #'   on the shared grid.
 #' @param key Name of the timeslice key column in `data`. `NULL` (default)
@@ -561,7 +562,7 @@ expand_calendar <- function(x, year, by = NULL, tz = "UTC",
 #'
 #' # Within-calendar aggregation, and the ANNUAL root
 #' cal <- calendar_build("q4", "h24")
-#' xh <- data.frame(timeslice = calendar_leaftable(cal)$timeslice, energy = 1)
+#' xh <- data.frame(timeslice = calendar_timeslices(cal), energy = 1)
 #' recast_calendar(xh, cal, target = "ANNUAL", year = 2021, rule = "sum")  # 96
 #' @export
 recast_calendar <- function(data, source, target, year,
@@ -599,11 +600,11 @@ recast_calendar <- function(data, source, target, year,
     .stop("`data` has no column named `%s`; pass `key=`", key)
   }
   .check_ts_cols(schema)
-  .check_calendar(from, "source")
+  from <- .check_calendar(from, "source")
   if (is.character(to)) {
     to <- prune_calendar(from, to)
   } else {
-    .check_calendar(to, "target")
+    to <- .check_calendar(to, "target")
   }
   year <- as.integer(year)
   if (length(year) != 1L || is.na(year)) {
@@ -645,11 +646,10 @@ recast_calendar <- function(data, source, target, year,
   rules <- .rules_for(values, rule)
 
   # Warn about source keys the calendar does not know (eager, small)
-  from_leaves <- S7::prop(from, "leaftable")
   src_keys <- .ts_pull(
     dplyr::distinct(dplyr::select(data, dplyr::all_of(key))))[[key]]
   src_keys <- unique(stats::na.omit(as.character(src_keys)))
-  unknown <- setdiff(src_keys, from_leaves$timeslice)
+  unknown <- setdiff(src_keys, .leaf_ids(from))
   if (length(unknown) > 0L) {
     .warn(paste0("%d code(s) in `x$%s` are not timeslices of `source` and ",
                  "were ignored: %s"),
@@ -724,8 +724,7 @@ recast_calendar <- function(data, source, target, year,
   res <- nestedscales::recast_crosswalk(
     data, map, source = from_nm, target = to_nm, key = key, values = values,
     rule = rules, ids = id_cols,
-    targets = c(S7::prop(to, "leaftable")$timeslice,
-                if (keep_na_row) NA_character_),
+    targets = c(.leaf_ids(to), if (keep_na_row) NA_character_),
     member = "timeslice", collect = collect)
   dplyr::rename(res, !!rlang::sym(key) := !!rlang::sym(to_nm))
 }
@@ -737,7 +736,7 @@ recast_calendar <- function(data, source, target, year,
 .ts_share_parent <- function(from, to, parent) {
   if (!is.null(parent)) {
     if (is.character(parent)) parent <- prune_calendar(from, parent)
-    .check_calendar(parent, "parent")
+    parent <- .check_calendar(parent, "parent")
     if (!identical(to, from) && !identical(to, parent)) {
       .stop(paste0("conflicting parents: `target` and `parent` name ",
                    "different calendars; for rule \"share\" pass ",
@@ -841,7 +840,7 @@ recast_calendar <- function(data, source, target, year,
     data.frame()
   }
   res <- as.data.frame(dplyr::collect(res))
-  out_keys <- S7::prop(from, "leaftable")$timeslice
+  out_keys <- .leaf_ids(from)
   out <- .recast_complete(res, idc, out_keys, key, id_cols, values)
   .ts_restore(out, backend, collect = collect)
 }
@@ -933,7 +932,7 @@ recast_to_datetime <- function(data, calendar, year = NULL,
     .stop(paste0("`data` must be a data.frame, tibble, data.table, or an ",
                  "arrow table/dataset/query"))
   }
-  .check_calendar(calendar)
+  calendar <- .check_calendar(calendar)
   schema <- .ts_schema(data)
   .check_ts_cols(schema)
   cal_nm <- .calendar_name(calendar, require = FALSE)
@@ -971,7 +970,7 @@ recast_to_datetime <- function(data, calendar, year = NULL,
   src_keys <- .ts_pull(
     dplyr::distinct(dplyr::select(data, dplyr::all_of(key))))[[key]]
   unknown <- setdiff(unique(stats::na.omit(as.character(src_keys))),
-                     leaves$timeslice)
+                     .leaf_ids(calendar))
   if (length(unknown) > 0L) {
     .warn("%d code(s) in `x$%s` are not timeslices of the calendar: %s",
           length(unknown), key, .preview(unknown))
@@ -980,7 +979,7 @@ recast_to_datetime <- function(data, calendar, year = NULL,
   # The in-memory grid, with per-(year, timeslice) point counts and weights
   grid <- expand_calendar(calendar, year, by = by, tz = tz)
   grid <- grid[!is.na(grid$timeslice), , drop = FALSE]
-  share_map <- stats::setNames(leaves$share, leaves$timeslice)
+  share_map <- stats::setNames(leaves$share, .leaf_ids(calendar))
   grid <- grid |>
     dplyr::group_by(.data$year, .data$timeslice) |>
     dplyr::mutate(.ts_n_from = dplyr::n()) |>
@@ -1027,7 +1026,7 @@ recast_from_datetime <- function(data, calendar, year = NULL,
     .stop(paste0("`data` must be a data.frame, tibble, data.table, or an ",
                  "arrow table/dataset/query"))
   }
-  .check_calendar(calendar)
+  calendar <- .check_calendar(calendar)
   schema <- .ts_schema(data)
   .check_ts_cols(schema)
   if (is.null(key)) key <- "datetime"
@@ -1142,8 +1141,7 @@ recast_from_datetime <- function(data, calendar, year = NULL,
   res <- res[!is.na(res$year) | !is.na(res$timeslice) |
                na_action == "keep", , drop = FALSE]
   res <- res[, c("timeslice", "year", id_cols, values), drop = FALSE]
-  res <- res[order(res$year, match(res$timeslice,
-                                   S7::prop(calendar, "leaftable")$timeslice),
+  res <- res[order(res$year, match(res$timeslice, .leaf_ids(calendar)),
                    na.last = TRUE), , drop = FALSE]
   rownames(res) <- NULL
   .ts_restore(res, backend, collect = collect)

@@ -18,7 +18,8 @@ layer via \code{\link[=prune_calendar]{prune_calendar()}}.}
 }
 \value{
 A \code{data.frame}, one row per day of the day layer, in calendar
-order: \code{timeslice} (day-level node ID), \code{date} (\code{Date}, \code{NA} where
+order: \code{timeslice} (the member of the day timeframe), \code{date} (\code{Date},
+\code{NA} where
 the stylized day has no real date), \code{MONTH} (facet key: the
 calendar's MONTH members when present, else the Gregorian
 \code{m01..m12} template; fiscal-ordered under a nontrivial

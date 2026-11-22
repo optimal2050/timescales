@@ -18,10 +18,11 @@ A \code{data.frame} with the \code{timeframe} column (and the \code{within}
 column when given) plus \code{share}.
 }
 \description{
-Leaf shares summed to a timeframe and normalized — the time-side
-mirror of \code{geoscales::geoscale_share()}. Without \code{within}, shares sum
-to 1 over the whole calendar; with \code{within} (a coarser timeframe),
-they sum to 1 inside each parent label.
+Leaf shares summed to the members of a timeframe and normalized — the
+time-side mirror of \code{geoscales::geoscale_share()}. One row per member
+(\code{m01_h00} at \code{HOUR}). Without \code{within}, shares sum to 1 over the whole
+calendar; with \code{within} (a coarser timeframe), they sum to 1 inside each
+parent member.
 }
 \examples{
 calendar_share(calendar("m12"), "MONTH")

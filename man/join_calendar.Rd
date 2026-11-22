@@ -14,7 +14,8 @@ join_calendar(
   year = NULL,
   by = NULL,
   tz = "UTC",
-  collect = NULL
+  collect = NULL,
+  tokens = FALSE
 )
 }
 \arguments{
@@ -28,7 +29,7 @@ datetime column. \code{NULL} (default) auto-detects as described above.}
 
 \item{timeframes}{Character vector of the calendar's timeframes to
 attach as \code{"<name>.<TIMEFRAME>"} columns (default: none). \code{TRUE}
-attaches all of them.}
+attaches all of them. The columns hold members.}
 
 \item{meta}{Attach \code{"<name>.share"} and \code{"<name>.weight"} columns
 (default \code{FALSE}).}
@@ -46,15 +47,22 @@ as in \code{\link[=expand_calendar]{expand_calendar()}}.}
 
 \item{collect}{For lazy inputs: materialise (\code{TRUE}) or return the
 query (default).}
+
+\item{tokens}{Also attach the token label of each attached timeframe as
+\code{"<name>.token.<TIMEFRAME>"} (default \code{FALSE}): \code{h00} for the member
+\code{m01_h00}. With \code{as_factor}, an ordered factor in vocabulary order.}
 }
 \value{
 \code{data} with the new column(s) appended, in the input's class
 (lazy in, lazy out).
 }
 \description{
-Adds a timeslice-label column named after the calendar (its
-\code{meta$name}), plus optionally the calendar's timeframe columns and
-share/weight, all prefixed \code{"<name>."}. Because every calendar attaches
+Adds a timeslice column named after the calendar (its
+\code{meta$name}), plus optionally the calendar's timeframe columns, their
+token labels and share/weight, all prefixed \code{"<name>."}. A timeframe
+column holds the member of the row at that timeframe (\code{m01_h00} at
+\code{HOUR}); \code{tokens = TRUE} adds the token label (\code{h00}) beside it, which is
+what an hour-of-day or month axis needs. Because every calendar attaches
 under its own name, several calendars can be joined to the same dataset
 -- and a dataset carrying two label columns is a direct crosswalk
 between those calendars.
@@ -69,9 +77,11 @@ Existing columns are never overwritten; the join errors instead.
 }
 \examples{
 cal <- calendar("m12_h24")
-x <- data.frame(timeslice = S7::prop(cal, "leaftable")$timeslice, load = 1)
+x <- data.frame(timeslice = calendar_timeslices(cal), load = 1)
 head(join_calendar(x, cal))                    # adds `m12_h24`
 head(join_calendar(x, cal, timeframes = TRUE)) # + m12_h24.MONTH, ...
+# ... and the token labels: m12_h24.token.HOUR is the hour of the day
+head(join_calendar(x, cal, timeframes = "HOUR", tokens = TRUE))
 
 # two calendars on one dataset = a direct crosswalk between them
 xt <- data.frame(datetime = seq(as.POSIXct("2021-01-01", tz = "UTC"),

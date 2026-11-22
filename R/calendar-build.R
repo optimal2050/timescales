@@ -12,7 +12,10 @@
 #' Declarative constructor: name the timeframe vocabulary tokens in coarsest-
 #' to-finest order. The Cartesian product of their labels becomes the leaf
 #' table; each leaf's share is the product of its tokens' shares, scaled to
-#' `year_fraction`.
+#' `year_fraction`. A later token is nested in the earlier ones: the members
+#' of its timeframe are named by the path of labels down to it (`m01_h00`
+#' for hour `h00` of month `m01`), and those of the last token are the leaf
+#' timeslices.
 #'
 #' @param ... Character token names (see [`list_calendar_tokens()`]) in
 #'   coarsest-first order, as positional arguments; each token's timeframe
@@ -157,6 +160,7 @@ calendar_build <- function(...,
       year_start         = year_start,
       utc_offset_minutes = utc_offset_minutes,
       year_fraction      = year_fraction,
+      layout             = "bare",
       tokens             = tokens_by_tf,
       alignment          = if (length(alignment) > 0L) alignment else NULL,
       cycle              = if (length(cycle) > 0L) cycle else NULL
