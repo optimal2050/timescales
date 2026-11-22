@@ -23,9 +23,9 @@
 #' (1/8784, 1/8736 or 1/8640 for a year of 366, 364 or 360 days). `DAYHOUR`
 #' is the hour of an average day: a member that stands for that hour on every
 #' day of its parent, so `m01_h00` of `m12_h24` is the first hour of the 31
-#' days of January and holds 31/8760 of the year. Both are one hour wide: the
-#' `width` of a `HOUR` member is the hour it holds, and that of a `DAYHOUR`
-#' member is one of the hours it stands for (see [`Calendar`]).
+#' days of January and holds 31/8760 of the year. A `HOUR` member has the
+#' `width` 1, and a `DAYHOUR` member is as wide as the hours it holds, 31 for
+#' `m01_h00` (see [`Calendar`]).
 #'
 #' An hourly token (`h24`) gives `HOUR` when the tokens down to it enumerate
 #' the hours of a year, which is the case after a token of dated days

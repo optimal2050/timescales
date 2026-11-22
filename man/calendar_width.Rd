@@ -2,7 +2,7 @@
 % Please edit documentation in R/navigate.R
 \name{calendar_width}
 \alias{calendar_width}
-\title{Width and occurrences of the leaf timeslices}
+\title{Width of the leaf timeslices}
 \usage{
 calendar_width(x)
 }
@@ -11,15 +11,16 @@ calendar_width(x)
 }
 \value{
 A \code{data.frame} with one row per leaf timeslice: the leaf column
-(named after the finest timeframe), \code{width} (hours) and \code{occurrences}
-(\verb{share x} hours of the year \verb{/ width}).
+(named after the finest timeframe), \code{width} (timeframe units) and
+\code{unit_hours} (\verb{share x} hours of the year \verb{/ width}).
 }
 \description{
-The \code{width} of a leaf timeslice is the length of one occurrence of it, in
-hours; \code{share} times the hours of the calendar's year is everything it
-stands for. Their ratio is the number of occurrences: a \code{DAYHOUR} member
-of \code{s4_h24} stands for 90 hours, is one hour wide and occurs 90 times; a
-month of \code{m12} occurs once. See the section on share, weight and width in
+The \code{width} of a leaf timeslice is its length on the time axis, counted
+in units of its timeframe; \code{share} times the hours of the calendar's year
+is the time it holds. Their ratio is the length of one unit in hours: a
+\code{DAYHOUR} member of \code{s4_h24} holds 90 hours and is 90 wide, so its unit
+is one hour, as for a real hour; a month of \code{m12} is 1 wide and its unit
+is the whole month. See the section on share, weight and width in
 \code{\link{Calendar}}.
 }
 \examples{

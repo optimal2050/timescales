@@ -442,14 +442,12 @@ as_timeframe.default <- function(x, timeframe,
 }
 
 # -----------------------------------------------------------------------------
-# Width: the length of one occurrence of a timeslice, in hours
+# Width: the length of a timeslice on the time axis, in timeframe units
 # -----------------------------------------------------------------------------
-# `share` times the hours of the year is everything a timeslice stands for.
-# `width` is one occurrence of it: a `DAYHOUR` member of `s4_h24` stands for
-# 90 hours and is one hour wide. The number of occurrences is the ratio.
-
-# Relative tolerance of the upper bound of `width`
-.WIDTH_TOL <- 1e-8
+# `share` times the hours of the year is all the time a timeslice holds.
+# `width` counts that time in units of the timeslice's timeframe: a real hour
+# is 1 wide, and a `DAYHOUR` member of `s4_h24`, an average over 90 hours, is
+# 90 wide. One unit is `share x year hours / width` hours long.
 
 #' The day count of the year that equal shares are one day or one hour of
 #'
@@ -509,16 +507,15 @@ as_timeframe.default <- function(x, timeframe,
 
 #' The width of a leaf timeslice when none is declared
 #'
-#' One occurrence: all the hours the timeslice stands for. The hours of a
-#' average day (finest timeframe `DAYHOUR`) are one hour wide, or as wide as
-#' the hours they stand for when that is less.
+#' One unit of its timeframe. The hours of an average day (finest timeframe
+#' `DAYHOUR`) are as wide as the hours they hold, `share x year hours`, and
+#' never less than 1.
 #' @noRd
 .default_width <- function(leaftable, timeframes, year_fraction = 1) {
-  full <- .leaf_hours(leaftable, timeframes, year_fraction)
   if (identical(timeframes[length(timeframes)], "DAYHOUR")) {
-    return(pmin(1, full))
+    return(pmax(1, .leaf_hours(leaftable, timeframes, year_fraction)))
   }
-  full
+  rep(1, nrow(leaftable))
 }
 
 #' A leaftable with its `width` column, filled by the default when absent
@@ -541,34 +538,21 @@ as_timeframe.default <- function(x, timeframe,
 
 #' The validator's messages on the `width` column, or `character()`
 #'
-#' `0 < width <= share * year hours`, the upper bound with the relative
-#' tolerance `.WIDTH_TOL`.
+#' `width > 0`; there is no upper bound.
 #' @noRd
-.width_errors <- function(leaftable, timeframes, year_fraction = 1) {
+.width_errors <- function(leaftable, timeframes) {
   w <- leaftable$width
   if (!is.numeric(w) || any(!is.finite(w))) {
-    return("`leaftable$width` must be finite numeric values (hours)")
+    return("`leaftable$width` must be finite numeric values")
   }
-  full <- .leaf_hours(leaftable, timeframes, year_fraction)
-  ids <- as.character(leaftable[[timeframes[length(timeframes)]]])
-  errs <- character()
   low <- w <= 0
-  if (any(low)) {
-    errs <- c(errs, sprintf(
-      "`leaftable$width` must be > 0 hours; not so for timeslice(s): %s",
-      .preview(ids[low])))
-  }
-  high <- w > full * (1 + .WIDTH_TOL)
-  if (any(high)) {
-    i <- which(high)[1L]
-    errs <- c(errs, sprintf(
-      paste0("`leaftable$width` must not exceed the hours a timeslice ",
-             "stands for (share x %g hours of the year); it does for ",
-             "timeslice(s): %s (%s: width %g, %g hours)"),
-      .year_hours(leaftable, timeframes, year_fraction),
-      .preview(ids[high]), ids[i], w[i], full[i]))
-  }
-  errs
+  if (!any(low)) return(character())
+  ids <- as.character(leaftable[[timeframes[length(timeframes)]]])
+  i <- which(low)[1L]
+  sprintf(
+    paste0("`leaftable$width` must be > 0 (timeframe units); not so for ",
+           "timeslice(s): %s (%s: width %g)"),
+    .preview(ids[low]), ids[i], w[i])
 }
 
 #' The `year_fraction` the shares of a calendar may be scaled by

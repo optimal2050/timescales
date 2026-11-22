@@ -20,7 +20,7 @@ gg_calendar(
   labels = NULL,
   reference = NULL,
   annual = TRUE,
-  fill = c("order", "share", "weight", "width", "occurrences"),
+  fill = c("order", "share", "weight", "width"),
   color_pattern = c("within", "global"),
   max_labels = 60L,
   max_segments = 2000L,
@@ -111,9 +111,8 @@ also rebuilds the complete form of a subset that records no source.
 \item{annual}{Icicle and stack: include the \code{ANNUAL} root. Default \code{TRUE}.}
 
 \item{fill}{Icicle: what drives the structure fill, \code{"order"}
-(chronological position, default), \code{"share"}, \code{"weight"}, \code{"width"}
-(hours of one occurrence) or \code{"occurrences"} (times in the year). \code{data}
-overrides it.}
+(chronological position, default), \code{"share"}, \code{"weight"} or \code{"width"}
+(the \code{width} column of \code{\link[=calendar_layout]{calendar_layout()}}). \code{data} overrides it.}
 
 \item{color_pattern}{Icicle, for \code{fill = "order"}: \code{"within"} (default)
 restarts the gradient inside each parent timeslice (hours recycle every
@@ -200,10 +199,12 @@ ggplot; \code{plot()} draws it and returns it invisibly.
 
 One horizontal band per timeframe (\code{ANNUAL} root on top, coarsest
 first), rectangle widths proportional to timeslice shares, x spanning
-the covered year on \verb{[0, 1]}. A rectangle covers all the occurrences of
-its timeslice: an hour of an average day fills the hours it stands for
-(\code{width} times \code{occurrences}). A sample is drawn against the calendar it
-was taken from, so the part of the year it leaves out stays empty. With
+the covered year on \verb{[0, 1]}. A rectangle covers the whole of its
+timeslice: an hour of an average day fills the hours it holds (its
+\code{width}). A sample is drawn against the calendar it
+was taken from, so the part of the year it leaves out stays empty. A
+timeslice of weight 0 is drawn empty in the same grey, in every band
+whose segment holds no timeslice of positive weight. With
 \code{data}, each band's rectangles carry
 the value recast to that band's timeframe; dense bands are binned with
 width-weighted means.

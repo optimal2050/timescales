@@ -65,9 +65,9 @@ is a real hour: one dated hour of the year, 1/8760 of a 365-day year
 (1/8784, 1/8736 or 1/8640 for a year of 366, 364 or 360 days). \code{DAYHOUR}
 is the hour of an average day: a member that stands for that hour on every
 day of its parent, so \code{m01_h00} of \code{m12_h24} is the first hour of the 31
-days of January and holds 31/8760 of the year. Both are one hour wide: the
-\code{width} of a \code{HOUR} member is the hour it holds, and that of a \code{DAYHOUR}
-member is one of the hours it stands for (see \code{\link{Calendar}}).
+days of January and holds 31/8760 of the year. A \code{HOUR} member has the
+\code{width} 1, and a \code{DAYHOUR} member is as wide as the hours it holds, 31 for
+\code{m01_h00} (see \code{\link{Calendar}}).
 
 An hourly token (\code{h24}) gives \code{HOUR} when the tokens down to it enumerate
 the hours of a year, which is the case after a token of dated days

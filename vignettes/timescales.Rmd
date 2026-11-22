@@ -74,7 +74,7 @@ columns:
 - `timeslice` — the unique timeslice ID,
 - `share` — fraction of a year,
 - `weight` — timeslice weight in hours (default `share * 8760`),
-- `width` — the length of one occurrence of the timeslice in hours (default: its full length; one hour for the hours of an average day, timeframe `DAYHOUR`),
+- `width` — the length of the timeslice on the time axis in units of its timeframe (default 1; for the hours of an average day, timeframe `DAYHOUR`, the hours the timeslice holds),
 - one column per timeframe — the corresponding member label.
 
 ### 3. Map real datetimes onto the calendar

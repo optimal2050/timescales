@@ -8,7 +8,7 @@ Calendar(leaftable, timeframes, members, meta = list())
 }
 \arguments{
 \item{leaftable}{\code{data.frame} with columns \code{share} and \code{weight},
-optionally \code{width} (hours, filled with the default when absent), plus
+optionally \code{width} (filled with the default when absent), plus
 one column per timeframe in \code{timeframes}, each holding the member of the
 row at that timeframe. The finest timeframe column must be unique.}
 
@@ -53,19 +53,27 @@ average day (see the section in \code{\link[=calendar_build]{calendar_build()}})
 \section{Share, weight and width}{
 
 Three numbers describe a leaf timeslice. \code{share} is the fraction of the
-year it stands for, all its occurrences together. \code{weight} is the
-multiplicity with which a sample is scaled up to the year (by default
-\verb{share x 8760}). \code{width} is the length
-of one occurrence, in hours: a \code{DAYHOUR} member of \code{s4_h24} stands for 90
-hours of the year and is one hour wide, a month of \code{m12} is as wide as it
-is long, and a quarter-hour peak taken on 90 days stands for 22.5 hours
-and is 0.25 wide. A width lies in \verb{0 < width <= share x H}, where \code{H} is
-the hours of the calendar's year (8760, or 8784, 8736, 8640 for a year of
-366, 364 or 360 dated days); a value outside that range is an error. A
-leaftable without the column gets the default: the full length
-\verb{share x H} (one occurrence), and one hour where the finest timeframe is
-\code{DAYHOUR}. The number of occurrences is \verb{share x H / width} (see
-\code{\link[=calendar_width]{calendar_width()}}). A subset keeps the widths of the rows it keeps, and
-the weight does not depend on the width.
+year it holds. \code{weight} is the multiplicity with which a sample is scaled
+up to the year (by default \verb{share x 8760}). A timeslice of weight 0 is
+left out: the calendar keeps the row, and with it the whole structure of
+the year, while \code{\link[=calendar_coverage]{calendar_coverage()}}, \code{\link[=summary]{summary()}} and the figure of
+\code{\link[=gg_calendar]{gg_calendar()}} count and draw it as not sampled; such rows are dropped
+with \code{\link[=filter_calendar]{filter_calendar()}} on the timeslices of positive weight. \code{width}
+is the length of the
+timeslice on the time axis, counted in units of its timeframe. A real
+hour, a sampled hour, a day and a month are each one unit of their
+timeframe and 1 wide. A \code{DAYHOUR} member is an average over the hours it
+holds and is that many hours wide: 90 for \code{WIN_h12} of \code{s4_h24}, 28 to 31
+on \code{m12_h24}. It is one timeslice 90 hours wide, not an hour repeated 90
+times. A leaftable without the column gets these defaults: 1, and
+\verb{share x H} (never less than 1) where the finest timeframe is \code{DAYHOUR},
+with \code{H} the hours of the calendar's year (8760, or 8784, 8736, 8640 for
+a year of 366, 364 or 360 dated days). A width may be declared on any
+timeframe: a block of quarter-hour peaks that holds 22.5 hours and is
+declared 90 wide has a unit of 0.25 hours. A width is finite and above
+0; anything else is an error, and there is no upper limit. The length of
+one unit in hours is \verb{share x H / width} (see \code{\link[=calendar_width]{calendar_width()}}). A
+subset keeps the widths of the rows it keeps, and the weight does not
+depend on the width.
 }
 

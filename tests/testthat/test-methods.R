@@ -9,8 +9,8 @@ test_that("summary() returns the classed quantitative view", {
   s <- summary(cal)
   expect_s3_class(s, "summary_Calendar")
   expect_named(s, c("name", "desc", "timeframes", "tokens", "n_timeslices",
-                    "year_fraction", "coverage", "sampled", "parent_name",
-                    "coverage_class", "regularity", "share_range",
+                    "year_fraction", "coverage", "sampled", "n_left_out",
+                    "parent_name", "coverage_class", "regularity", "share_range",
                     "weight_range", "width_range", "year_start",
                     "utc_offset_minutes"))
   # member counts: an hour is counted once per month

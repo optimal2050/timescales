@@ -25,12 +25,12 @@ contain:
 \item one column per timeframe named in \code{timeframes}, in either form
 described below
 \item \code{share} — numeric > 0; sums to \code{year_fraction}
-\item \code{weight} — numeric >= 0; user-defined importance weight
-\item (optional) \code{width} — numeric, the length of one occurrence of the
-timeslice in hours, \verb{0 < width <= share x} the hours of the year;
-when absent it is the full length, and one hour for a finest
-timeframe \code{DAYHOUR} (see the section on the three numbers in
-\code{\link{Calendar}})
+\item \code{weight} — numeric >= 0; user-defined importance weight; 0 marks a
+timeslice that is kept in the calendar and left out of the sample
+\item (optional) \code{width} — numeric > 0, the length of the timeslice on
+the time axis in units of its timeframe; when absent it is 1, and
+the hours the timeslice holds for a finest timeframe \code{DAYHOUR} (see
+the section on the three numbers in \code{\link{Calendar}})
 \item (optional, bare labels only) \code{timeslice} — unique character ID of
 each leaf
 }}
@@ -123,11 +123,11 @@ bare <- data.frame(
 sn <- calendar_from_leaftable(bare, c("SEASON", "PART"), name = "s2_p2")
 calendar_timeslices(sn)
 
-# A declared width: a quarter-hour peak on each of 90 days, 22.5 hours
+# A declared width: 90 quarter-hour peaks, 22.5 hours in all
 pk <- data.frame(
   PART  = c("PEAK", "REST"),
   share = c(22.5, 8737.5) / 8760,
-  width = c(0.25, 8737.5)
+  width = c(90, 1)
 )
 calendar_width(calendar_from_leaftable(pk, "PART", name = "peak"))
 

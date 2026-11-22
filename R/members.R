@@ -412,9 +412,8 @@
 #'   calendar of dated hours (`d365_h24`, or a subset of it) keeps `HOUR`.
 #'   See the section on the two names in [`calendar_build()`].
 #' * **The width.** A calendar stored without the `width` column of the
-#'   leaftable gets it by the default rule: the full length of each
-#'   timeslice, and one hour where the finest timeframe is `DAYHOUR` (see
-#'   [`Calendar`]).
+#'   leaftable gets it by the default rule: 1, and the hours each timeslice
+#'   holds where the finest timeframe is `DAYHOUR` (see [`Calendar`]).
 #'
 #' Shares, weights and the rest of the metadata are unchanged. A stored
 #' subset that carries no record of its source (see [`calendar_source()`])

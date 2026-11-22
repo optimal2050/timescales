@@ -65,7 +65,7 @@ base_calendar <- function(years, by = "hour", tz = "UTC") {
 #' Aggregates a calendar to one of its own timeframes: leaves are
 #' grouped by their member at `timeframe`, and their `share`/`weight` are
 #' summed. The members of `timeframe` become the leaf timeslices of the
-#' result, each with the default `width` (its full length; see [`Calendar`]).
+#' result, each with the default `width` (see [`Calendar`]).
 #' `timeframe = "ANNUAL"` returns the implicit
 #' whole-year root — a one-timeslice calendar (the root is named `ANNUAL`, never
 #' `YEAR`, which is reserved for the Gregorian-year axis).

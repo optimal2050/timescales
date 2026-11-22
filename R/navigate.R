@@ -385,19 +385,20 @@ calendar_share <- function(x, timeframe, within = NULL) {
   out
 }
 
-#' Width and occurrences of the leaf timeslices
+#' Width of the leaf timeslices
 #'
-#' The `width` of a leaf timeslice is the length of one occurrence of it, in
-#' hours; `share` times the hours of the calendar's year is everything it
-#' stands for. Their ratio is the number of occurrences: a `DAYHOUR` member
-#' of `s4_h24` stands for 90 hours, is one hour wide and occurs 90 times; a
-#' month of `m12` occurs once. See the section on share, weight and width in
+#' The `width` of a leaf timeslice is its length on the time axis, counted
+#' in units of its timeframe; `share` times the hours of the calendar's year
+#' is the time it holds. Their ratio is the length of one unit in hours: a
+#' `DAYHOUR` member of `s4_h24` holds 90 hours and is 90 wide, so its unit
+#' is one hour, as for a real hour; a month of `m12` is 1 wide and its unit
+#' is the whole month. See the section on share, weight and width in
 #' [`Calendar`].
 #'
 #' @param x A [Calendar].
 #' @return A `data.frame` with one row per leaf timeslice: the leaf column
-#'   (named after the finest timeframe), `width` (hours) and `occurrences`
-#'   (`share x` hours of the year `/ width`).
+#'   (named after the finest timeframe), `width` (timeframe units) and
+#'   `unit_hours` (`share x` hours of the year `/ width`).
 #' @examples
 #' head(calendar_width(calendar("s4_h24")))
 #' calendar_width(calendar("m12"))
@@ -409,7 +410,7 @@ calendar_width <- function(x) {
   hours <- .leaf_hours(lt, tfs, .share_scale(S7::prop(x, "meta")))
   out <- data.frame(.leaf_ids(x), lt$width, hours / lt$width,
                     stringsAsFactors = FALSE)
-  names(out) <- c(tfs[length(tfs)], "width", "occurrences")
+  names(out) <- c(tfs[length(tfs)], "width", "unit_hours")
   out
 }
 
@@ -729,6 +730,14 @@ calendar_source <- function(calendar, record = FALSE) {
 #' time-side mirror of `geoscales::geoscale_coverage()`. A calendar that
 #' was never sampled reports 1 for both.
 #'
+#' A timeslice of weight 0 is kept in the calendar and left out of the
+#' sample, so it is not counted: the `share` coverage is the share of the
+#' timeslices of positive weight, as a fraction of the root parent. The
+#' `weight` coverage is the retained fraction of the parent's weight, to
+#' which a weight of 0 adds nothing; the weight such a timeslice had is not
+#' known, so a calendar that was never subset reports 1 there. The number of
+#' timeslices left out is given by [`summary()`][summary.Calendar].
+#'
 #' @param x A [Calendar].
 #' @param weight `"share"`, `"weight"`, or `NULL` (default) for the named
 #'   vector over both.
@@ -741,7 +750,13 @@ calendar_coverage <- function(x, weight = NULL) {
   if (!is.null(weight) && !weight %in% c("share", "weight")) {
     .stop("unknown weight `%s`; use \"share\" or \"weight\"", weight)
   }
-  nestedscales::scale_coverage(x, weight)
+  cov <- nestedscales::scale_coverage(x, NULL)
+  lt <- S7::prop(x, "leaftable")
+  kept <- lt$weight > 0
+  if (!all(kept) && "share" %in% names(cov)) {
+    cov[["share"]] <- cov[["share"]] * sum(lt$share[kept]) / sum(lt$share)
+  }
+  if (is.null(weight)) cov else unname(cov[[weight]])
 }
 
 #' @rdname filter_calendar

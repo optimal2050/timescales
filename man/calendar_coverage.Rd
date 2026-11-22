@@ -21,6 +21,15 @@ sample retains, per built-in weight column (\code{share}, \code{weight}) — the
 time-side mirror of \code{geoscales::geoscale_coverage()}. A calendar that
 was never sampled reports 1 for both.
 }
+\details{
+A timeslice of weight 0 is kept in the calendar and left out of the
+sample, so it is not counted: the \code{share} coverage is the share of the
+timeslices of positive weight, as a fraction of the root parent. The
+\code{weight} coverage is the retained fraction of the parent's weight, to
+which a weight of 0 adds nothing; the weight such a timeslice had is not
+known, so a calendar that was never subset reports 1 there. The number of
+timeslices left out is given by \code{\link[=summary.Calendar]{summary()}}.
+}
 \examples{
 calendar_coverage(filter_calendar(calendar("s4_h24"), "SEASON", "WIN"))
 }

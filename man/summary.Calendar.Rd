@@ -24,11 +24,12 @@
 \code{name}, \code{desc}, \code{timeframes} (named member counts), \code{tokens} (the
 token of each timeframe built from one), \code{n_timeslices},
 \code{year_fraction}, \code{coverage} (see
-\code{\link[=calendar_coverage]{calendar_coverage()}}), \code{sampled}, \code{parent_name},
+\code{\link[=calendar_coverage]{calendar_coverage()}}), \code{sampled}, \code{n_left_out} (the number of
+timeslices of weight 0), \code{parent_name},
 \code{coverage_class} (\code{"complete"}, \code{"truncated"} or \code{"averaged"}
 for a catalog design, \code{"sampled"} for a subset taken with
 \code{\link[=filter_calendar]{filter_calendar()}}), \code{regularity} (catalog designs and their
-subsets), \code{share_range}, \code{weight_range}, \code{width_range} (hours),
+subsets), \code{share_range}, \code{weight_range}, \code{width_range} (timeframe units),
 \code{year_start},
 \code{utc_offset_minutes}.
 }

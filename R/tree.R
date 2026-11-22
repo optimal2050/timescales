@@ -40,7 +40,7 @@ calendar_id <- function(calendar) {
 .calendar_parts <- function(x, ...) {
   lt <- S7::prop(x, "leaftable")
   notes <- c(share = "fraction of the year", weight = "hours represented",
-             width = "hours of one occurrence")
+             width = "width on the time axis, in timeframe units")
   have <- intersect(names(notes), names(lt))
   if (length(have) == 0L) return(NULL)
   data.frame(

@@ -30,9 +30,8 @@ and the other per-timeframe metadata. Member names stay as they are. A
 calendar of dated hours (\code{d365_h24}, or a subset of it) keeps \code{HOUR}.
 See the section on the two names in \code{\link[=calendar_build]{calendar_build()}}.
 \item \strong{The width.} A calendar stored without the \code{width} column of the
-leaftable gets it by the default rule: the full length of each
-timeslice, and one hour where the finest timeframe is \code{DAYHOUR} (see
-\code{\link{Calendar}}).
+leaftable gets it by the default rule: 1, and the hours each timeslice
+holds where the finest timeframe is \code{DAYHOUR} (see \code{\link{Calendar}}).
 }
 
 Shares, weights and the rest of the metadata are unchanged. A stored

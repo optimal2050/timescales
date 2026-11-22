@@ -3,17 +3,28 @@
 test_that("calendar_layout returns the contracted columns and geometry", {
   d <- calendar_layout(calendar("m12_h24"))
   expect_named(d, c("timeframe", "label", "timeslice", "rank", "xmin", "xmax",
-                    "ymin", "ymax", "share", "weight", "width",
-                    "occurrences", "order", "within"))
-  # an hour of an average day lasts one hour and occurs on every day of its
-  # month; a month is one average day, as many times; the year is one piece
+                    "ymin", "ymax", "share", "weight", "width", "order",
+                    "within"))
+  # an hour of an average day is as wide as the hours it holds; widths in
+  # hours add up, so a month and the year are as wide as they are long
   hr <- d[d$timeframe == "DAYHOUR", ]
-  expect_equal(hr$width, rep(1, 288))
-  expect_equal(range(hr$occurrences), c(28, 31))
+  expect_equal(range(hr$width), c(28, 31))
   mo <- d[d$timeframe == "MONTH", ]
-  expect_equal(mo$width, rep(24, 12))
-  expect_equal(mo$occurrences, hr$occurrences[seq(1, 288, by = 24)])
-  expect_equal(mo$xmax - mo$xmin, mo$width * mo$occurrences / 8760)
+  expect_equal(mo$width,
+               24 * c(31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31))
+  expect_equal(mo$xmax - mo$xmin, mo$width / 8760)
+  expect_equal(d$width[d$timeframe == "ANNUAL"], 8760)
+  # elsewhere a segment is one unit of its timeframe; the finest band shows
+  # the width of its leaves
+  dd <- calendar_layout(calendar("d365_h24"))
+  expect_identical(unique(dd$width), 1)
+  pk <- calendar_from_leaftable(
+    data.frame(SEASON = c("WIN", "WIN", "SUM"), PART = c("PEAK", "REST", "ALL"),
+               share = c(22.5, 4357.5, 4380) / 8760, width = c(90, 1, 1)),
+    c("SEASON", "PART"), name = "peak", layout = "bare")
+  dp <- calendar_layout(pk)
+  expect_identical(dp$width[dp$timeframe == "PART"], c(90, 1, 1))
+  expect_identical(dp$width[dp$timeframe != "PART"], c(1, 1, 1))
   expect_true(all(d$xmin >= 0 - 1e-12 & d$xmax <= 1 + 1e-12))
   expect_true(all(d$xmax > d$xmin))
 
@@ -140,11 +151,10 @@ test_that("a sample is drawn with its gaps by default, an average day fills", {
   expect_false(anyNA(full$.fill))
   expect_equal(sum(full$xmax[full$timeframe == "DAYHOUR"] -
                      full$xmin[full$timeframe == "DAYHOUR"]), 1)
-  # width and occurrences as fills
+  # width as a fill
   w <- gg_calendar(cal, fill = "width")$data
-  expect_equal(unique(w$.fill[w$timeframe == "DAYHOUR"]), 1)
-  o <- gg_calendar(cal, fill = "occurrences")$data
-  expect_equal(range(o$.fill[o$timeframe == "DAYHOUR"]), c(90, 92))
+  expect_equal(range(w$.fill[w$timeframe == "DAYHOUR"]), c(90, 92))
+  expect_error(gg_calendar(cal, fill = "occurrences"), "should be one of")
 })
 
 test_that("gg_calendar fill styles and binning work", {

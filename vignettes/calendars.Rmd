@@ -173,7 +173,7 @@ January is `31/365` of the year, not `1/12`. This is what makes
 
 A representative or typical day can be modelled in two ways: by sampling, which keeps real days of the year and leaves the rest out, or by averaging, which merges all the days of a season into one average day.
 
-Three calendars can describe the same hours of the day and still be different things. A full calendar enumerates every hour of the year. A sample keeps some of those hours and leaves the rest out. An average-day calendar keeps no particular day: each of its hours stands for that hour on every day of a season.
+Three calendars can describe the same hours of the day and still be different things. A full calendar enumerates every hour of the year. A sample keeps some of those hours and leaves the rest out. An average-day calendar keeps no particular day: each of its timeslices is an average over one hour of the day across all the days of a season.
 
 ```{r three-kinds}
 full    <- calendars$d365_h24
@@ -182,12 +182,11 @@ sampled <- filter_calendar(full, "YDAY",
 average <- calendars$s4_h24
 
 one <- function(cal, name, timeslice) {
-  w <- calendar_width(cal)
   lt <- calendar_leaftable(cal)
-  i <- match(timeslice, w[[1]])
+  i <- match(timeslice, calendar_timeslices(cal))
   data.frame(calendar = name, timeslice = timeslice,
              hours = round(lt$share[i] * 8760, 2),
-             width = w$width[i], occurrences = w$occurrences[i],
+             weight = lt$weight[i], width = lt$width[i],
              covered = round(sum(lt$share), 4))
 }
 rbind(one(full, "full", "d015_h12"),
@@ -196,7 +195,7 @@ rbind(one(full, "full", "d015_h12"),
   knitr::kable(row.names = FALSE)
 ```
 
-`hours` is the timeslice's share of the year in hours, `width` the length of one occurrence, and `occurrences` their ratio. An hour of the full calendar and of the sample is one hour, once; the sample covers 96 of the 8,760 hours (`covered`), and the rest of the year is absent from it. The winter noon of the average day is one hour long and occurs on each of the 90 days of winter, so the calendar covers the whole year.
+`hours` is the timeslice's share of the year in hours, `width` its length on the time axis in units of its timeframe, and `covered` the share of the year the calendar holds. An hour of the full calendar and of the sample is one hour wide. The sample covers 96 of the 8,760 hours, and the rest of the year is absent from it: it is read against the calendar it was taken from. The winter noon of the average day is one timeslice 90 hours wide, an average over the noon hours of winter, so the averaged calendar covers the year by itself and needs no parent calendar.
 
 The figures show the same difference. The sample is drawn against the calendar it was taken from, with the hours it leaves out empty; the average day fills each season with its 24 hours.
 

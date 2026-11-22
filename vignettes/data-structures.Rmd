@@ -49,15 +49,15 @@ A plain `data.frame` with three numeric columns plus one column per timeframe:
 | *one per timeframe* | `character` | yes | The member of the row at that timeframe. |
 | `share`        | `numeric`    | yes      | `> 0`; sums to `meta$year_fraction`. |
 | `weight`       | `numeric`    | yes      | `>= 0`; default `share * 8760`.      |
-| `width`        | `numeric`    | filled   | Hours; `0 < width <= share x` hours of the year; default below. |
+| `width`        | `numeric`    | filled   | `> 0`, in units of the timeframe; default below. |
 
 ```{r}
 str(calendar_leaftable(cal))
 ```
 
-The three numbers answer different questions. `share` is the total: the fraction of the year a timeslice stands for, all its occurrences together. `weight` is the multiplicity with which a sample is scaled up to the year. `width` is the length of one occurrence, in hours. A `DAYHOUR` member of `s4_h24` stands for 90 hours of the year and is one hour wide, since it is one hour on each of 90 days; a month of `m12` is as wide as it is long (744 hours for January); a quarter-hour peak taken on 90 days stands for 22.5 hours and is 0.25 wide. The number of occurrences is `share x H / width`, with `H` the hours of the calendar's year (8760, or 8784, 8736 and 8640 for a year of 366, 364 and 360 dated days); `calendar_width()` returns it.
+The three numbers answer different questions. `share` is the total: the fraction of the year a timeslice holds. `weight` is the multiplicity with which a sample is scaled up to the year; a timeslice of weight 0 is kept in the calendar and left out of the sample, so the calendar holds the whole structure of the year and shows by itself where the gaps are. `width` is the length of the timeslice on the time axis, counted in units of its timeframe. A real hour, a sampled hour, a day and a month are each one unit of their timeframe and 1 wide. A `DAYHOUR` member of `s4_h24` is an average over 90 hours of the year and is 90 wide: it is one timeslice 90 hours wide, not an hour repeated 90 times, which is the description of a sample. The length of one unit in hours is `share x H / width`, with `H` the hours of the calendar's year (8760, or 8784, 8736 and 8640 for a year of 366, 364 and 360 dated days): 1 for every hourly and averaged-hour timeslice, the whole length for a month. `calendar_width()` returns it as `unit_hours`.
 
-A leaftable given without `width` gets the default: the full length `share x H`, one occurrence, and one hour where the finest timeframe is `DAYHOUR`. A declared width outside `0 < width <= share x H` is an error. A subset keeps the width of the rows it keeps, and a calendar pruned to a coarser timeframe has the default width of its new timeslices.
+A leaftable given without `width` gets the default: 1, and `share x H` (never less than 1) where the finest timeframe is `DAYHOUR`. A width may be declared on any timeframe: a block of quarter-hour peaks that holds 22.5 hours and is declared 90 wide has a unit of 0.25 hours. Any finite width above 0 is valid; zero or a negative width is an error, and there is no upper limit. A subset keeps the width of the rows it keeps, and a calendar pruned to a coarser timeframe has the default width of its new timeslices.
 
 ```{r}
 head(calendar_width(cal), 3)
@@ -198,7 +198,7 @@ The validator on `Calendar` enforces:
 - the finest timeframe column unique and non-empty, and named by `@leaf`,
 - `share > 0` and `sum(share) == meta$year_fraction`,
 - `weight >= 0`,
-- `0 < width <= share x` hours of the year (relative tolerance `1e-8` on the upper bound),
+- `width > 0` and finite,
 - `year_start` carries valid `month` (`1..12`) and `day` (`1..31`),
 - `utc_offset_minutes` is an integer scalar,
 - each `members[[tf]]` is set-equal to `unique(leaftable[[tf]])`.

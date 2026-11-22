@@ -45,9 +45,11 @@
 #'   the segment shows, e.g. `Q1_h00`), `rank` (0 for
 #'   `ANNUAL`, then 1 = coarsest), `xmin`/`xmax` (in `[0, 1]`),
 #'   `ymin`/`ymax` (bands, top row highest), `share` (segment share of the
-#'   year), `weight` (segment weight sum), `width` (hours of one occurrence
-#'   of the segment: the sum of its leaves' widths), `occurrences` (how many
-#'   times it occurs in the year: its hours divided by `width`), `order`
+#'   year), `weight` (segment weight sum), `width` (a segment of the finest
+#'   timeframe has the width of its leaf timeslice; a coarser segment and
+#'   the root have the sum of their leaves' widths, hours, when the finest
+#'   timeframe is `DAYHOUR`, and 1, one unit of their timeframe, otherwise),
+#'   `order`
 #'   (index of the segment's first leaf in chronological order), and `within`
 #'   (1-based position among its siblings, restarting per parent).
 #'
@@ -74,7 +76,8 @@ calendar_layout <- function(x, annual = TRUE) {
   })
 
   n_leaf <- nrow(leaves)
-  yh <- .year_hours(leaves, tfs, yf)
+  # widths add up over a group only where they are hours (finest `DAYHOUR`)
+  additive <- identical(tfs[length(tfs)], "DAYHOUR")
   w  <- leaves$share / yf
   x1 <- cumsum(w)
   x0 <- x1 - w
@@ -89,8 +92,7 @@ calendar_layout <- function(x, annual = TRUE) {
       timeframe = "ANNUAL", label = "ANNUAL", timeslice = "ANNUAL", rank = 0L,
       xmin = 0, xmax = x1[n_leaf], ymin = b[["ymin"]], ymax = b[["ymax"]],
       share = sum(leaves$share), weight = sum(leaves$weight),
-      width = sum(leaves$width),
-      occurrences = sum(leaves$share) * yh / sum(leaves$width),
+      width = if (additive) sum(leaves$width) else 1,
       order = 1L, within = 1L, stringsAsFactors = FALSE
     )
   }
@@ -113,9 +115,11 @@ calendar_layout <- function(x, annual = TRUE) {
       ymax      = b[["ymax"]],
       share     = as.numeric(tapply(leaves$share, gid, sum)),
       weight    = as.numeric(tapply(leaves$weight, gid, sum)),
-      width     = as.numeric(tapply(leaves$width, gid, sum)),
-      occurrences = as.numeric(tapply(leaves$share, gid, sum)) * yh /
-        as.numeric(tapply(leaves$width, gid, sum)),
+      width     = if (additive || i == length(tfs)) {
+        as.numeric(tapply(leaves$width, gid, sum))
+      } else {
+        1
+      },
       order     = starts,
       within    = stats::ave(seq_along(starts), prev_gid[starts],
                              FUN = seq_along),
@@ -258,9 +262,8 @@ calendar_layout <- function(x, annual = TRUE) {
 #'   `FALSE` draws the sample on its own, closed up.
 #' @param annual Icicle and stack: include the `ANNUAL` root. Default `TRUE`.
 #' @param fill Icicle: what drives the structure fill, `"order"`
-#'   (chronological position, default), `"share"`, `"weight"`, `"width"`
-#'   (hours of one occurrence) or `"occurrences"` (times in the year). `data`
-#'   overrides it.
+#'   (chronological position, default), `"share"`, `"weight"` or `"width"`
+#'   (the `width` column of [`calendar_layout()`]). `data` overrides it.
 #' @param color_pattern Icicle, for `fill = "order"`: `"within"` (default)
 #'   restarts the gradient inside each parent timeslice (hours recycle every
 #'   day); `"global"` sweeps once across the whole year.
@@ -320,10 +323,12 @@ calendar_layout <- function(x, annual = TRUE) {
 #' @section Icicle (`type = "icicle"`):
 #' One horizontal band per timeframe (`ANNUAL` root on top, coarsest
 #' first), rectangle widths proportional to timeslice shares, x spanning
-#' the covered year on `[0, 1]`. A rectangle covers all the occurrences of
-#' its timeslice: an hour of an average day fills the hours it stands for
-#' (`width` times `occurrences`). A sample is drawn against the calendar it
-#' was taken from, so the part of the year it leaves out stays empty. With
+#' the covered year on `[0, 1]`. A rectangle covers the whole of its
+#' timeslice: an hour of an average day fills the hours it holds (its
+#' `width`). A sample is drawn against the calendar it
+#' was taken from, so the part of the year it leaves out stays empty. A
+#' timeslice of weight 0 is drawn empty in the same grey, in every band
+#' whose segment holds no timeslice of positive weight. With
 #' `data`, each band's rectangles carry
 #' the value recast to that band's timeframe; dense bands are binned with
 #' width-weighted means.
@@ -376,8 +381,7 @@ gg_calendar <- function(object,
                         palette = NULL, labels = NULL,
                         reference = NULL,
                         annual = TRUE,
-                        fill = c("order", "share", "weight", "width",
-                                 "occurrences"),
+                        fill = c("order", "share", "weight", "width"),
                         color_pattern = c("within", "global"),
                         max_labels = 60L, max_segments = 2000L, border = NA,
                         view = NULL, angle = NULL, ratio = NULL,
@@ -470,14 +474,30 @@ gg_calendar <- function(object,
   d$timeframe == "ANNUAL" | d$timeslice %in% members
 }
 
+#' Which layout segments hold only timeslices of weight 0
+#'
+#' A member of `object` with no leaf of positive weight under it is left
+#' out of the sample; so is `ANNUAL` when no leaf has one.
+#' @noRd
+.gg_left_out <- function(object, d) {
+  lt <- S7::prop(object, "leaftable")
+  if (all(lt$weight > 0)) return(rep(FALSE, nrow(d)))
+  out <- d$timeframe == "ANNUAL" & !any(lt$weight > 0)
+  for (tf in S7::prop(object, "timeframes")) {
+    total <- tapply(lt$weight, as.character(lt[[tf]]), sum)
+    out <- out | (d$timeframe == tf & d$timeslice %in% names(total)[total <= 0])
+  }
+  out
+}
+
 #' The structure icicle (type = "icicle")
 #' @noRd
 .gg_calendar_icicle <- function(object, data = NULL, z = NULL, key = NULL,
                                 year = NULL, rule = "weighted_mean",
                                 by = "hour", palette = "D", labels = NULL,
                                 reference = NULL, annual = TRUE,
-                                fill = c("order", "share", "weight", "width",
-                                         "occurrences"),
+                                fill = c("order", "share", "weight",
+                                         "width"),
                                 color_pattern = c("within", "global"),
                                 max_labels = 60L, max_segments = 2000L,
                                 border = NA, ...) {
@@ -536,6 +556,7 @@ gg_calendar <- function(object,
   if (!is.null(ref)) {
     d$.fill[!.gg_selected(object, d)] <- NA_real_
   }
+  d$.fill[.gg_left_out(object, d)] <- NA_real_
 
   # Bin overly dense rows by x-midpoint ---------------------------------------
   seg_n <- table(d$timeframe)

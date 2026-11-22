@@ -17,9 +17,11 @@ of the segment, e.g. \code{h00}), \code{timeslice} (the member of the timeframe
 the segment shows, e.g. \code{Q1_h00}), \code{rank} (0 for
 \code{ANNUAL}, then 1 = coarsest), \code{xmin}/\code{xmax} (in \verb{[0, 1]}),
 \code{ymin}/\code{ymax} (bands, top row highest), \code{share} (segment share of the
-year), \code{weight} (segment weight sum), \code{width} (hours of one occurrence
-of the segment: the sum of its leaves' widths), \code{occurrences} (how many
-times it occurs in the year: its hours divided by \code{width}), \code{order}
+year), \code{weight} (segment weight sum), \code{width} (a segment of the finest
+timeframe has the width of its leaf timeslice; a coarser segment and
+the root have the sum of their leaves' widths, hours, when the finest
+timeframe is \code{DAYHOUR}, and 1, one unit of their timeframe, otherwise),
+\code{order}
 (index of the segment's first leaf in chronological order), and \code{within}
 (1-based position among its siblings, restarting per parent).
 }
