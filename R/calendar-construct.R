@@ -19,12 +19,12 @@
 #' The timeframe columns are read in one of two forms.
 #'
 #' * **Members** (`layout = "nested"`). Each timeframe column holds the member
-#'   of its row at that timeframe: `MONTH` = `m01`, `DAYHOUR` = `m01_h00`. The
+#'   of its row at that timeframe: `MONTH` = `m01`, `HOUR` = `m01_h00`. The
 #'   finest column identifies the rows. This is the layout a [`Calendar`]
 #'   stores, and what [`calendar_leaftable()`] returns. A column whose codes
 #'   cross-cut the others (a grouping added on top) is kept as given.
 #' * **Bare labels** (`layout = "bare"`). Each timeframe column holds the
-#'   label of its row inside the parent: `MONTH` = `m01`, `DAYHOUR` = `h00`,
+#'   label of its row inside the parent: `MONTH` = `m01`, `HOUR` = `h00`,
 #'   repeated under every month. The members are composed from them as the
 #'   `_`-joined path of the row (`m01_h00`). A `timeslice` column, when
 #'   present, names the leaf timeslices instead; the labels of the finest
@@ -37,25 +37,33 @@
 #' column happens to be unique (quarters and months, say) is therefore taken
 #' as members unless `layout = "bare"` is given.
 #'
-#' @section HOUR and DAYHOUR:
-#' A timeframe may be given any name, with one rule for the two names of the
-#' hour of the day. `HOUR` is a real hour: every member of it must hold one
-#' hour of the year (share 1/8760 in a 365-day year; a subset of such a
-#' calendar keeps those shares). The hours of an average day, which stand for
-#' several days each, are named `DAYHOUR`. A table that names them `HOUR`
-#' is an error. See the section of the same name in [`calendar_build()`].
+#' @section Share, width, weight and units:
+#' The time a leaf timeslice stands for is `share x width x weight`, and
+#' over the timeslices of positive weight it sums to `year_fraction` (see
+#' the section on the three numbers in [`Calendar`]). A table that gives
+#' `share` alone describes timeslices that are their own unit, once each:
+#' the share is the timeslice's own length. `units` declares the unit of a
+#' timeframe in hours; the share of every timeslice of the finest timeframe
+#' is then that unit, `width` counts units and `weight` repetitions. A
+#' timeframe may be given any name, with one rule: a timeslice of `HOUR` is
+#' one hour long (share 1/8760 in a 365-day year), declared or not. An hour
+#' of an average day is such an hour with the days it stands for as its
+#' weight; a table that puts those days into the share is an error.
 #'
 #' @param leaftable A `data.frame` with one row per leaf timeslice. Must
 #'   contain:
 #'   * one column per timeframe named in `timeframes`, in either form
 #'     described below
-#'   * `share` — numeric > 0; sums to `year_fraction`
-#'   * `weight` — numeric >= 0; user-defined importance weight; 0 marks a
-#'     timeslice that is kept in the calendar and left out of the sample
+#'   * `share` — numeric > 0, one unit of the timeslice's timeframe as a
+#'     fraction of the year: the unit declared in `units`, or the
+#'     timeslice's own length
 #'   * (optional) `width` — numeric > 0, the length of the timeslice on
-#'     the time axis in units of its timeframe; when absent it is 1, and
-#'     the hours the timeslice holds for a finest timeframe `DAYHOUR` (see
-#'     the section on the three numbers in [`Calendar`])
+#'     the time axis in those units; 1 when absent
+#'   * (optional) `weight` — numeric >= 0, the number of times the
+#'     timeslice repeats; 1 when absent; 0 marks a timeslice that is kept
+#'     in the calendar and left out of the sample
+#'   * a `total` column, when present, is recomputed as
+#'     `share x width x weight`
 #'   * (optional, bare labels only) `timeslice` — unique character ID of
 #'     each leaf
 #' @param timeframes Ordered character vector of timeframe names (coarsest
@@ -69,8 +77,11 @@
 #' @param name,desc Calendar name and free-text description.
 #' @param year_start `list(month = , day = )`; defaults to January 1.
 #' @param utc_offset_minutes Integer minutes; model-local time = UTC + offset.
-#' @param year_fraction Fraction of a year covered by `sum(leaftable$share)`.
-#'   Defaults to `1`.
+#' @param year_fraction Fraction of a year the timeslices stand for
+#'   together (the sum of `share x width x weight`). Defaults to `1`.
+#' @param units Optional named numeric vector (or list): the length of one
+#'   unit of a timeframe, in hours, by timeframe name (`c(HOUR = 1)`). Kept
+#'   in `meta$units`.
 #' @param row_order `"nested"` (default) sorts the rows by timeframe, coarsest
 #'   first, each in its member order (for a calendar, chronological order);
 #'   `"given"` keeps the rows as supplied.
@@ -79,11 +90,10 @@
 #' @return A [`Calendar`] object.
 #'
 #' @examples
-#' # A trivial monthly calendar with weights = days in month (non-leap year)
+#' # A monthly calendar: each month is its own unit (non-leap year)
 #' df <- data.frame(
 #'   MONTH  = sprintf("m%02d", 1:12),
-#'   share  = c(31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31) / 365,
-#'   weight = c(31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+#'   share  = c(31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31) / 365
 #' )
 #' cal <- calendar_from_leaftable(df, timeframes = "MONTH", name = "m12")
 #' cal
@@ -97,13 +107,25 @@
 #' sn <- calendar_from_leaftable(bare, c("SEASON", "PART"), name = "s2_p2")
 #' calendar_timeslices(sn)
 #'
-#' # A declared width: 90 quarter-hour peaks, 22.5 hours in all
-#' pk <- data.frame(
-#'   PART  = c("PEAK", "REST"),
-#'   share = c(22.5, 8737.5) / 8760,
-#'   width = c(90, 1)
+#' # The same months counted in hours: the unit is declared, width counts it
+#' hrs <- data.frame(
+#'   MONTH = sprintf("m%02d", 1:12),
+#'   share = 1 / 8760,
+#'   width = 24 * c(31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
 #' )
-#' calendar_width(calendar_from_leaftable(pk, "PART", name = "peak"))
+#' cal_h <- calendar_from_leaftable(hrs, "MONTH", name = "m12",
+#'                                  units = c(MONTH = 1))
+#' all.equal(calendar_leaftable(cal_h)$total, calendar_leaftable(cal)$total)
+#'
+#' # An average day of two seasons: one hour, repeated on every day
+#' avg <- data.frame(
+#'   SEASON = rep(c("COLD", "WARM"), each = 24),
+#'   HOUR   = rep(sprintf("h%02d", 0:23), 2),
+#'   share  = 1 / 8760,
+#'   weight = rep(c(182, 183), each = 24)
+#' )
+#' calendar_width(calendar_from_leaftable(avg, c("SEASON", "HOUR"),
+#'                                        name = "s2_h24"))[c(1, 25), ]
 #'
 #' # The same calendar from its members
 #' identical(
@@ -122,6 +144,7 @@ calendar_from_leaftable <- function(leaftable,
                                  year_fraction = 1,
                                  row_order = c("nested", "given"),
                                  layout = c("auto", "nested", "bare"),
+                                 units = NULL,
                                  ...) {
   row_order <- match.arg(row_order)
   layout <- match.arg(layout)
@@ -181,10 +204,6 @@ calendar_from_leaftable <- function(leaftable,
   if (!"share" %in% names(leaftable)) {
     stop("`leaftable` is missing required column `share`", call. = FALSE)
   }
-  if (!"weight" %in% names(leaftable)) {
-    # default: hours per year
-    leaftable$weight <- as.numeric(leaftable$share) * 8760
-  }
 
   # Build members in first-appearance order if not supplied
   if (is.null(members)) {
@@ -218,6 +237,7 @@ calendar_from_leaftable <- function(leaftable,
   extra <- list(...)
   if (length(extra) > 0L) meta <- utils::modifyList(meta, extra)
   if (!is.null(member_labels)) meta$member_labels <- member_labels
+  if (length(units) > 0L) meta$units <- unlist(units)
 
   Calendar(
     leaftable     = leaftable,

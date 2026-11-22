@@ -9,26 +9,28 @@ calendar_coverage(x, weight = NULL)
 \arguments{
 \item{x}{A \link{Calendar}.}
 
-\item{weight}{\code{"share"}, \code{"weight"}, or \code{NULL} (default) for the named
-vector over both.}
+\item{weight}{\code{NULL} (default) for the named value \code{c(total = )}, or
+\code{"total"} for the bare number. \code{"share"} and \code{"weight"}, the names of
+the two figures an earlier version reported, give the same number.}
 }
 \value{
-A named numeric vector, or a single value with \verb{weight=}.
+A single number: named \code{total} by default, unnamed with
+\verb{weight=}.
 }
 \description{
-The fraction of the ROOT parent calendar that a \code{\link[=filter_calendar]{filter_calendar()}}
-sample retains, per built-in weight column (\code{share}, \code{weight}) — the
-time-side mirror of \code{geoscales::geoscale_coverage()}. A calendar that
-was never sampled reports 1 for both.
+The part of the year the timeslices of a calendar stand for, as a
+fraction of the calendar it was taken from: for a \code{\link[=filter_calendar]{filter_calendar()}}
+sample, the fraction of the ROOT parent it retains — the time-side mirror
+of \code{geoscales::geoscale_coverage()}. A calendar that was never sampled
+and leaves nothing out reports 1.
 }
 \details{
-A timeslice of weight 0 is kept in the calendar and left out of the
-sample, so it is not counted: the \code{share} coverage is the share of the
-timeslices of positive weight, as a fraction of the root parent. The
-\code{weight} coverage is the retained fraction of the parent's weight, to
-which a weight of 0 adds nothing; the weight such a timeslice had is not
-known, so a calendar that was never subset reports 1 there. The number of
-timeslices left out is given by \code{\link[=summary.Calendar]{summary()}}.
+The figure is computed from \code{total}, that is \verb{share x width x weight}. A
+timeslice of weight 0 is kept in the calendar and left out of the sample:
+it stands for nothing and is not counted. In a calendar that was never
+subset the coverage is then the part of \code{meta$year_fraction} the other
+timeslices stand for. The number of timeslices left out is given by
+\code{\link[=summary.Calendar]{summary()}}.
 }
 \examples{
 calendar_coverage(filter_calendar(calendar("s4_h24"), "SEASON", "WIN"))

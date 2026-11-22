@@ -13,8 +13,8 @@
 #' Gives the identity of a [`Calendar`]: its name and a hash of its
 #' structure, as `"<name>@<hash>"`. The hash is computed from the timeframe
 #' names and the members of every leaf row at each timeframe (the finest
-#' timeframe being the leaf column), not from shares or weights, so two
-#' calendars with the
+#' timeframe being the leaf column), not from the shares, widths and
+#' weights or the declared units, so two calendars with the
 #' same structure and different weights have the same hash, and a sampled
 #' calendar differs from the full one it was taken from.
 #'
@@ -39,8 +39,19 @@ calendar_id <- function(calendar) {
 #' @noRd
 .calendar_parts <- function(x, ...) {
   lt <- S7::prop(x, "leaftable")
-  notes <- c(share = "fraction of the year", weight = "hours represented",
-             width = "width on the time axis, in timeframe units")
+  finest <- S7::prop(x, "frames")
+  finest <- finest[length(finest)]
+  unit <- .calendar_units(S7::prop(x, "meta"), S7::prop(x, "frames"))[finest]
+  notes <- c(
+    share = if (is.na(unit)) {
+      "one unit: the timeslice's own length, as a fraction of the year"
+    } else {
+      sprintf("one unit of %s (%g h), as a fraction of the year", finest,
+              unit)
+    },
+    width = "length on the time axis, in units",
+    weight = "times the timeslice repeats; 0 leaves it out",
+    total = "share x width x weight: the part of the year it stands for")
   have <- intersect(names(notes), names(lt))
   if (length(have) == 0L) return(NULL)
   data.frame(

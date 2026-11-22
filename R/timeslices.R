@@ -26,7 +26,6 @@
   DAYTYPE  = "wk2",
   HOURTYPE = "hp3",
   HOUR     = "h24",
-  DAYHOUR  = "h24",
   WHOUR    = "h168",
   MINUTE   = "min60"
 )
@@ -84,19 +83,34 @@
 .resolve_timeframe <- function(x, cal, timeframe, year = NULL) {
   x <- as.character(x)
   own <- calendar_timeframes(cal)
-  # the hour of the day is read from HOUR or DAYHOUR, whichever is held
-  timeframe <- .own_hour_timeframe(own, timeframe)
+  # The timeframe HOUR holds single hours or blocks of hours. The hour of
+  # the day is read from single hours only; the block (asked for as
+  # "HOURTYPE", its earlier name) from blocks, or through a crosswalk.
+  blocks <- .calendar_hour_blocks(cal)
+  if (identical(timeframe, "HOUR") && blocks) {
+    .stop(paste0("HOUR is not available as an hour of the day for calendar ",
+                 "\"%s\": its timeslices of HOUR are blocks of several ",
+                 "hours, so there is no single answer"),
+          .calendar_name(cal, require = FALSE))
+  }
+  held <- if (identical(timeframe, "HOURTYPE")) {
+    if (blocks) "HOUR" else NA_character_
+  } else if (timeframe %in% own) {
+    timeframe
+  } else {
+    NA_character_
+  }
 
-  if (timeframe %in% own) {
-    row_labs <- .token_labels(cal, timeframe)
-    vocab <- .timeframe_vocab(cal, timeframe)
+  if (!is.na(held)) {
+    row_labs <- .token_labels(cal, held)
+    vocab <- .timeframe_vocab(cal, held)
     i <- match(x, .leaf_ids(cal))
     lab <- row_labs[i]
     # A member of the timeframe itself ("m01_h20" asked for HOUR in a
     # finer calendar) is not a leaf key; it carries its own label.
     unres <- is.na(i) & !is.na(x)
     if (any(unres)) {
-      j <- match(x[unres], calendar_leaftable(cal)[[timeframe]])
+      j <- match(x[unres], calendar_leaftable(cal)[[held]])
       lab[unres] <- row_labs[j]
     }
     # Labels already at this timeframe ("h20" asked for HOUR) are their
@@ -106,7 +120,7 @@
       direct <- x[unres] %in% vocab
       lab[unres][direct] <- x[unres][direct]
     }
-    return(list(label = lab, vocab = .valuation_vocab(cal, timeframe, vocab),
+    return(list(label = lab, vocab = .valuation_vocab(cal, held, vocab),
                 value = NULL))
   }
 
@@ -136,8 +150,7 @@
           timeframe, from_nm, timeframe, from_nm, paste(own, collapse = ", "))
   }
   i <- match(x, m[[from_nm]])
-  # the target holds the hour of the day under one of its two names
-  target_tf <- .own_hour_timeframe(calendar_timeframes(target), timeframe)
+  target_tf <- if (identical(timeframe, "HOURTYPE")) "HOUR" else timeframe
   list(label = m[[to_nm]][i],
        vocab = .valuation_vocab(target, target_tf,
                                 .timeframe_vocab(target, target_tf)),
@@ -182,8 +195,13 @@ as_timeframe.character <- function(x, timeframe,
 #' A timeframe is available when it is a function of the calendar's
 #' timeslices. `tsl2hour()` works on `"d365_h24"` because each timeslice is
 #' one hour, and fails on `"m12"` because a month spans 24 of them.
-#' `tsl2hour()` returns the hour of the day, read from the timeframe `HOUR`
-#' or `DAYHOUR`, whichever the calendar holds: 5 for `d100_h05` of
+#' `tsl2hour()` returns the hour of the day, read from the single hours of
+#' the timeframe `HOUR`; a calendar whose `HOUR` holds blocks of hours
+#' (`s4_hp3`) has no single hour to give and is an error, as a month is.
+#' `hour2HOUR()` gives the timeslice label of an hour of the day: the hour
+#' (`h05`) or, in such a calendar, the block it falls in (`NIGHT`; h06-h16
+#' are `DAY`, h17-h20 `PEAK`, h21-h05 `NIGHT`).
+#' 5 for `d100_h05` of
 #' `"d365_h24"` and for `m04_h05` of `"m12_h24"`.
 #'
 #' @param tsl Character vector of timeslice labels.
@@ -337,7 +355,7 @@ dtm2tsl <- function(dtm, calendar, alignment = NULL) {
           .calendar_name(cal, require = FALSE), timeframe)
   }
   list(label = NULL, vocab = NULL,
-       value = as_timeframe(dtm, timeframe, format = "numeric"))
+       value = .timeframe_number(dtm, timeframe))
 }
 
 #' The complete calendar to date a subset calendar's timeslices against

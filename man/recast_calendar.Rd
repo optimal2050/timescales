@@ -106,12 +106,15 @@ The public halves of the route are \code{\link[=recast_to_datetime]{recast_to_da
 
 Rules (see \code{\link{CALENDAR_RULES}}): \code{"sum"} splits each source value equally
 across its timeslice's grid points before summing up, so totals are
-conserved. \code{"weighted_mean"} weights by the declared \code{leaves$share} of
-each source timeslice; \code{"mean"} is the plain (time-weighted) mean over
-grid points -- the two differ exactly when declared shares differ from
-real-time coverage. \code{"copy"} requires a constant value per target
-timeslice; \code{"sd"} is aggregation-only. There is no \verb{weight=} argument: a
-calendar has exactly one weighting, its \code{leaves$share}.
+conserved. \code{"weighted_mean"} weights by the part of the year each source
+timeslice stands for (\code{leaves$total}, that is \verb{share x width x weight});
+\code{"mean"} is the plain (time-weighted) mean over grid points -- the two
+differ exactly when the declared parts differ from real-time coverage.
+\code{"copy"} requires a constant value per target timeslice; \code{"sd"} is
+aggregation-only. There is no \verb{weight=} argument: a calendar has exactly
+one weighting, its \code{leaves$total}. A source timeslice that is left out
+(weight 0) takes no part under any rule: a value given for it is not
+read, and none is expected.
 
 \code{"share"} inverts the output contract: the result stays keyed by
 \code{source}'s timeslices, and each value becomes that timeslice's share of

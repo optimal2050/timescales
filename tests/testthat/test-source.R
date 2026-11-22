@@ -207,7 +207,7 @@ test_that("prune_calendar() and upgrade_calendar() carry the record", {
   up <- upgrade_calendar(old)
   src <- calendar_source(up)
   expect_true(S7::S7_inherits(src, Calendar))
-  expect_identical(calendar_timeframes(src), c("MONTH", "DAYHOUR"))
+  expect_identical(calendar_timeframes(src), c("MONTH", "HOUR"))
   expect_identical(calendar_leaftable(src),
                    calendar_leaftable(calendar("m12_h24")))
   expect_identical(calendar_source(up, record = TRUE),

@@ -17,8 +17,9 @@
 #' extensive vs intensive quantities):
 #'
 #' \describe{
-#'   \item{`weighted_mean`}{Down: copy. Up: mean weighted by the declared
-#'     `leaves$share` of each source timeslice. For intensive quantities
+#'   \item{`weighted_mean`}{Down: copy. Up: mean weighted by the part of
+#'     the year each source timeslice stands for (`leaves$total`). For
+#'     intensive quantities
 #'     (load, price, efficiency). The default.}
 #'   \item{`sum`}{Down: split equally across the timeslice's grid instants.
 #'     Up: sum. Conserves totals; for extensive quantities (energy, cost).}

@@ -40,8 +40,13 @@ timeslices belong to -- the label text is never parsed.
 A timeframe is available when it is a function of the calendar's
 timeslices. \code{tsl2hour()} works on \code{"d365_h24"} because each timeslice is
 one hour, and fails on \code{"m12"} because a month spans 24 of them.
-\code{tsl2hour()} returns the hour of the day, read from the timeframe \code{HOUR}
-or \code{DAYHOUR}, whichever the calendar holds: 5 for \code{d100_h05} of
+\code{tsl2hour()} returns the hour of the day, read from the single hours of
+the timeframe \code{HOUR}; a calendar whose \code{HOUR} holds blocks of hours
+(\code{s4_hp3}) has no single hour to give and is an error, as a month is.
+\code{hour2HOUR()} gives the timeslice label of an hour of the day: the hour
+(\code{h05}) or, in such a calendar, the block it falls in (\code{NIGHT}; h06-h16
+are \code{DAY}, h17-h20 \code{PEAK}, h21-h05 \code{NIGHT}).
+5 for \code{d100_h05} of
 \code{"d365_h24"} and for \code{m04_h05} of \code{"m12_h24"}.
 }
 \examples{

@@ -11,35 +11,43 @@
 #'
 #' Declarative constructor: name the timeframe vocabulary tokens in coarsest-
 #' to-finest order. The Cartesian product of their labels becomes the leaf
-#' table; each leaf's share is the product of its tokens' shares, scaled to
-#' `year_fraction`. A later token is nested in the earlier ones: the members
+#' table; the part of the year a leaf stands for is the product of its
+#' tokens' shares, scaled to `year_fraction`, and is stated as `share`,
+#' `width` and `weight` (see the section below). A later token is nested in
+#' the earlier ones: the members
 #' of its timeframe are named by the path of labels down to it (`m01_h00`
 #' for hour `h00` of month `m01`), and those of the last token are the leaf
 #' timeslices.
 #'
-#' @section HOUR and DAYHOUR:
-#' A calendar holds hours of the day under one of two timeframe names. `HOUR`
-#' is a real hour: one dated hour of the year, 1/8760 of a 365-day year
-#' (1/8784, 1/8736 or 1/8640 for a year of 366, 364 or 360 days). `DAYHOUR`
-#' is the hour of an average day: a member that stands for that hour on every
-#' day of its parent, so `m01_h00` of `m12_h24` is the first hour of the 31
-#' days of January and holds 31/8760 of the year. A `HOUR` member has the
-#' `width` 1, and a `DAYHOUR` member is as wide as the hours it holds, 31 for
-#' `m01_h00` (see [`Calendar`]).
+#' @section Share, width and weight of the built calendar:
+#' The finest token decides how the length of a leaf timeslice is stated
+#' (see the section of the same name in [`Calendar`]).
 #'
-#' An hourly token (`h24`) gives `HOUR` when the tokens down to it enumerate
-#' the hours of a year, which is the case after a token of dated days
-#' (`d360`, `d364`, `d365`, `d366`), and `DAYHOUR` otherwise. The `m12_md*`
-#' designs of the catalog enumerate dated days by month and day and hold
-#' `HOUR` as well. Calendar names, member names and token labels are the same
-#' under both: only the timeframe name differs. A subset of a calendar keeps
-#' the timeframe of its source, so a few days taken from `d365_h24` hold
-#' `HOUR`.
+#' * An hourly token (`h24`) gives the timeframe `HOUR`, whose unit is one
+#'   hour: `share` is one hour of the year (1/8760 of a 365-day year;
+#'   1/8784, 1/8736 or 1/8640 for a year of 366, 364 or 360 dated days),
+#'   `width` is 1 and `weight` is the number of times the hour repeats. After
+#'   a token of dated days (`d365_h24`) that is 1. Otherwise the hour is one
+#'   of an average day and the weight is the days it stands for: 31 for
+#'   `m01_h00` of `m12_h24`, 90 for `WIN_h12` of `s4_h24`.
+#' * A token of hour types (`hp3`) gives the timeframe `HOUR` as well, with
+#'   timeslices that are blocks of hours, in their order within a day:
+#'   `DAY` (h06-h16) is 11 hours wide, `PEAK` (h17-h20) 4 and `NIGHT`
+#'   (h21-h05) 9. The share is one hour and the weight is the days the
+#'   block stands for (1 on `d365_hp3`, 90 on `s4_hp3`).
+#' * A token of weekdays or day types (`wd7`, `wk2`) has no unit: the share
+#'   of a timeslice is its own length within a week (one day for a weekday,
+#'   five days for `WORKDAY`), the width is 1 and the weight is the number
+#'   of weeks.
+#' * Any other finest token (`m12`, `q4`, `d365`, `w52`, ...) gives
+#'   timeslices that are their own unit: the share is the timeslice's own
+#'   length, width 1, weight 1.
 #'
-#' A timeframe named `HOUR` whose members are not each one hour of the year
-#' is rejected when the calendar is built; the hours of an average day are
-#' named `DAYHOUR`. The conversions that ask for the hour of the day
-#' ([`tsl2hour()`], [`as_timeframe()`]) read it from either timeframe.
+#' The units stated by tokens are recorded in `meta$units` (`HOUR = 1`).
+#' The share of a timeslice of `HOUR` is one hour in every calendar, and a
+#' calendar that gives it another share is rejected; the hours a timeslice
+#' spans are its width. The hour of the day is read from single hours
+#' ([`tsl2hour()`]); it is not defined for a block.
 #'
 #' @param ... Character token names (see [`list_calendar_tokens()`]) in
 #'   coarsest-first order, as positional arguments; each token's timeframe
@@ -106,13 +114,11 @@ calendar_build <- function(...,
   # Look up tokens
   defs <- lapply(tokens, get_calendar_token)
   tfs  <- vapply(defs, `[[`, character(1), "timeframe")
-  if (anyDuplicated(.canonical_timeframe(tfs))) {
+  if (anyDuplicated(tfs)) {
     stop("Duplicate timeframes among tokens: ",
          paste(tfs[duplicated(tfs)], collapse = ", "),
          call. = FALSE)
   }
-  # an hourly token is HOUR under dated days and DAYHOUR otherwise
-  tfs <- .chain_timeframes(defs)
 
   # Named extras in `...` are appended to `meta` (documented contract);
   # names colliding with construction arguments are user errors, not meta
@@ -149,16 +155,31 @@ calendar_build <- function(...,
                   c(label_lists,
                     list(stringsAsFactors = FALSE, KEEP.OUT.ATTRS = FALSE)))
 
-  # Compute share as product of per-token shares (a token-share lookup join)
-  share <- rep(year_fraction, nrow(grid))
+  # The part of the year of each leaf: the product of the per-token shares
+  total <- rep(year_fraction, nrow(grid))
+  piece <- NULL
   for (i in seq_along(expansions)) {
     e <- expansions[[i]]
-    map <- stats::setNames(e$share, e$label)
-    share <- share * map[grid[[tfs[i]]]]
+    piece <- unname(stats::setNames(e$share, e$label)[grid[[tfs[i]]]])
+    total <- total * piece
   }
-  grid$share  <- as.numeric(share)
-  # Default weight = share * 8760 hours
-  grid$weight <- grid$share * 8760
+  # stated as share, width and weight by the unit and the cycle of the
+  # finest token
+  last <- defs[[length(defs)]]
+  len <- .arrange_lengths(as.numeric(total), .chain_year_hours(defs),
+                          unit = last[["unit"]], cycle = last[["cycle"]],
+                          piece = piece)
+  # timeslices finer than single hours take the repetition of their hour
+  at_hour <- match("HOUR", tfs)
+  if (!is.na(at_hour) && at_hour < length(tfs) && is.null(last[["unit"]]) &&
+      is.null(last[["cycle"]]) && is.null(defs[[at_hour]][["cycle"]])) {
+    hour <- do.call(paste, c(unname(grid[tfs[seq_len(at_hour)]]), sep = "_"))
+    len <- .arrange_under_hour(as.numeric(total), hour,
+                               .chain_year_hours(defs))
+  }
+  grid$share  <- len$share
+  grid$width  <- len$width
+  grid$weight <- len$weight
 
   # Levels: the original ordered label set per timeframe (preserves order)
   levels_list <- stats::setNames(label_lists, tfs)
@@ -175,6 +196,10 @@ calendar_build <- function(...,
   cycle <- lapply(defs, `[[`, "cycle")
   names(cycle) <- tfs
   cycle <- cycle[!vapply(cycle, is.null, logical(1))]
+  # the unit a token states for its timeframe, in hours
+  units <- lapply(defs, `[[`, "unit")
+  names(units) <- tfs
+  units <- unlist(units[!vapply(units, is.null, logical(1))])
 
   do.call(calendar_from_leaftable, c(
     list(
@@ -189,7 +214,8 @@ calendar_build <- function(...,
       layout             = "bare",
       tokens             = tokens_by_tf,
       alignment          = if (length(alignment) > 0L) alignment else NULL,
-      cycle              = if (length(cycle) > 0L) cycle else NULL
+      cycle              = if (length(cycle) > 0L) cycle else NULL,
+      units              = units
     ),
     extra
   ))
@@ -198,7 +224,7 @@ calendar_build <- function(...,
 #' Rotate a year-cyclic token expansion to start at the fiscal anchor
 #'
 #' Only full-cardinality MONTH (12) and QUARTER (4) vocabularies rotate;
-#' everything else (YDAY is inherently anchored, HOUR and DAYHOUR are
+#' everything else (YDAY is inherently anchored, HOUR is
 #' sub-daily, SEASON
 #' straddles the year boundary by design) is returned unchanged.
 #' @noRd

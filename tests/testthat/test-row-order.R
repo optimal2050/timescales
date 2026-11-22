@@ -2,8 +2,8 @@
 
 test_that("built calendars run coarsest-first, in member order", {
   lt <- calendar_leaftable(calendar_build("q4", "h24"))
-  expect_identical(lt$DAYHOUR[1:3], c("Q1_h00", "Q1_h01", "Q1_h02"))
-  expect_identical(lt$DAYHOUR[25], "Q2_h00")
+  expect_identical(lt$HOUR[1:3], c("Q1_h00", "Q1_h01", "Q1_h02"))
+  expect_identical(lt$HOUR[25], "Q2_h00")
 })
 
 test_that("row_order = 'given' keeps the rows as supplied", {

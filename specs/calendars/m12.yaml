@@ -1,51 +1,64 @@
 name: spec_m12
 timeframes: MONTH
+year_fraction: 1.0
 leaftable:
 - MONTH: m01
-  share: 0.0849315
-  weight: 744.0
   timeslice: m01
+  share: 0.08493150684931507
+  width: 1.0
+  weight: 1.0
 - MONTH: m02
-  share: 0.0767123
-  weight: 672.0
   timeslice: m02
+  share: 0.07671232876712329
+  width: 1.0
+  weight: 1.0
 - MONTH: m03
-  share: 0.0849315
-  weight: 744.0
   timeslice: m03
+  share: 0.08493150684931507
+  width: 1.0
+  weight: 1.0
 - MONTH: m04
-  share: 0.0821918
-  weight: 720.0
   timeslice: m04
+  share: 0.0821917808219178
+  width: 1.0
+  weight: 1.0
 - MONTH: m05
-  share: 0.0849315
-  weight: 744.0
   timeslice: m05
+  share: 0.08493150684931507
+  width: 1.0
+  weight: 1.0
 - MONTH: m06
-  share: 0.0821918
-  weight: 720.0
   timeslice: m06
+  share: 0.0821917808219178
+  width: 1.0
+  weight: 1.0
 - MONTH: m07
-  share: 0.0849315
-  weight: 744.0
   timeslice: m07
+  share: 0.08493150684931507
+  width: 1.0
+  weight: 1.0
 - MONTH: m08
-  share: 0.0849315
-  weight: 744.0
   timeslice: m08
+  share: 0.08493150684931507
+  width: 1.0
+  weight: 1.0
 - MONTH: m09
-  share: 0.0821918
-  weight: 720.0
   timeslice: m09
+  share: 0.0821917808219178
+  width: 1.0
+  weight: 1.0
 - MONTH: m10
-  share: 0.0849315
-  weight: 744.0
   timeslice: m10
+  share: 0.08493150684931507
+  width: 1.0
+  weight: 1.0
 - MONTH: m11
-  share: 0.0821918
-  weight: 720.0
   timeslice: m11
+  share: 0.0821917808219178
+  width: 1.0
+  weight: 1.0
 - MONTH: m12
-  share: 0.0849315
-  weight: 744.0
   timeslice: m12
+  share: 0.08493150684931507
+  width: 1.0
+  weight: 1.0

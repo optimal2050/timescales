@@ -10,8 +10,7 @@
 .month_cal <- function() {
   days <- c(31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
   calendar_from_leaftable(
-    data.frame(MONTH = sprintf("m%02d", 1:12),
-               share = days / 365, weight = days),
+    data.frame(MONTH = sprintf("m%02d", 1:12), share = days / 365),
     timeframes = "MONTH", name = "m12"
   )
 }
@@ -19,8 +18,7 @@
 .quarter_cal <- function() {
   q_days <- c(90, 91, 92, 92)  # non-leap
   calendar_from_leaftable(
-    data.frame(QUARTER = sprintf("Q%d", 1:4),
-               share = q_days / 365, weight = q_days),
+    data.frame(QUARTER = sprintf("Q%d", 1:4), share = q_days / 365),
     timeframes = "QUARTER", name = "q4"
   )
 }
@@ -30,13 +28,14 @@
   names(days) <- sprintf("m%02d", 1:12)
   df <- expand.grid(
     MONTH = sprintf("m%02d", 1:12),
-    DAYHOUR  = sprintf("h%02d", 0:23),
+    HOUR  = sprintf("h%02d", 0:23),
     KEEP.OUT.ATTRS = FALSE,
     stringsAsFactors = FALSE
   )
-  df$share  <- days[df$MONTH] / 365 / 24
-  df$weight <- days[df$MONTH] / 24
-  calendar_from_leaftable(df, timeframes = c("MONTH", "DAYHOUR"),
+  # an hour of an average day: one hour, repeated on the days of the month
+  df$share  <- 1 / 8760
+  df$weight <- unname(days[df$MONTH])
+  calendar_from_leaftable(df, timeframes = c("MONTH", "HOUR"),
                           name = "m12_h24")
 }
 
@@ -66,7 +65,8 @@ fx_tbl <- function(cal, values = list(energy = NULL), ids = NULL) {
 }
 
 # The hand-built form of a calendar's leaftable: one bare token label per
-# timeframe and row, plus `timeslice`, `share`, `weight`. This is the table
+# timeframe and row, plus `timeslice`, `share`, `width`, `weight`. This is
+# the table
 # `calendar_from_leaftable()` composes nested members from.
 fx_bare_leaftable <- function(cal) {
   tfs <- calendar_timeframes(cal)
@@ -74,7 +74,7 @@ fx_bare_leaftable <- function(cal) {
   ids <- calendar_timeslices(cal)
   for (tf in tfs) out[[tf]] <- .token_labels(cal, tf)
   out$timeslice <- ids
-  out[, c(tfs, "timeslice", "share", "weight"), drop = FALSE]
+  out[, c(tfs, "timeslice", "share", "width", "weight"), drop = FALSE]
 }
 
 # A calendar saved under the earlier layout (bare columns + `timeslice`).
@@ -86,6 +86,15 @@ fx_old_form <- function(name) {
 # `HOUR` and a subset recorded no source: `s4_h24` from the shipped dataset,
 # `m12_h24-subset` (two months of m12_h24) and `d365_h24-subset` (days 15 and
 # 196 of d365_h24).
+# Calendars saved while the hours of an average day were the timeframe
+# `DAYHOUR`, `share` was the part of the year a timeslice stands for,
+# `weight` that part in hours and `width` its length in timeframe units: a
+# list of `s4_h24`, `s4_hp3`, `wk2`, `wd7`, `m12` and `d365_hp3` from the
+# shipped dataset of that time.
+fx_dayhour_form <- function(name) {
+  readRDS(test_path("fixtures", "dayhour-form.rds"))[[name]]
+}
+
 fx_hour_form <- function(name) {
   readRDS(test_path("fixtures", paste0("hour-form-", name, ".rds")))
 }

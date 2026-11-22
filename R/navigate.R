@@ -23,7 +23,7 @@
 #'   `NA` for unknown names.
 #' * `calendar_timeslices()` — with a `timeframe`, its members in
 #'   canonical order: the nodes of the hierarchy at that timeframe (`m01`
-#'   at `MONTH`, `m01_h00` at `DAYHOUR`), which are the leaf timeslices of
+#'   at `MONTH`, `m01_h00` at `HOUR`), which are the leaf timeslices of
 #'   `prune_calendar(x, timeframe)`. Without, the leaf timeslices.
 #' * `names()` on a Calendar returns the timeframe names (identical to
 #'   `calendar_timeframes()`), NOT the leaftable column names.
@@ -38,9 +38,9 @@
 #' @examples
 #' cal <- calendar("q4_h24")
 #' calendar_timeframes(cal)
-#' calendar_rank(cal, "DAYHOUR")
+#' calendar_rank(cal, "HOUR")
 #' calendar_timeslices(cal, "QUARTER")
-#' head(calendar_timeslices(cal, "DAYHOUR"))
+#' head(calendar_timeslices(cal, "HOUR"))
 #' @name calendar_queries
 NULL
 
@@ -85,9 +85,9 @@ calendar_timeslices <- function(x, timeframe = NULL) {
 #' @param data Ignored (S3 signature compatibility).
 #' @param ... Ignored.
 #' @return A `data.frame`: one row per timeslice, with the timeframe
-#'   columns plus `share`, `weight` and `width`. Each timeframe column holds
-#'   the member of the row at that timeframe; the finest one holds the leaf
-#'   timeslices.
+#'   columns plus `share`, `width`, `weight` and `total`. Each timeframe
+#'   column holds the member of the row at that timeframe; the finest one
+#'   holds the leaf timeslices.
 #' @examples
 #' head(calendar_leaftable(calendar("m12")))
 #' head(as.data.frame(calendar("m12")))
@@ -218,8 +218,8 @@ calendar_family <- function(x, parent = NULL, child = NULL) {
 #' Members related to the selected members across timeframes — the
 #' time-side mirror of `geoscales::geoscale_children()` and friends.
 #' Members are nodes of the hierarchy (`m01` at `MONTH`, `m01_h00` at
-#' `DAYHOUR`), so these are exact partitions: the parent of `m01_h00` at
-#' `MONTH` is `m01`, and the children of `m01` at `DAYHOUR` are its 24 hours.
+#' `HOUR`), so these are exact partitions: the parent of `m01_h00` at
+#' `MONTH` is `m01`, and the children of `m01` at `HOUR` are its 24 hours.
 #'
 #' * `calendar_children()` — one step finer (or at `target`).
 #' * `calendar_parents()` — one step coarser (or at `target`).
@@ -243,8 +243,8 @@ calendar_family <- function(x, parent = NULL, child = NULL) {
 #' @examples
 #' cal <- calendar("q4_h24")
 #' calendar_children(cal, "QUARTER", "Q1")
-#' calendar_parents(cal, "DAYHOUR", "Q1_h00")
-#' calendar_parents(cal, "DAYHOUR", token = "h00")
+#' calendar_parents(cal, "HOUR", "Q1_h00")
+#' calendar_parents(cal, "HOUR", token = "h00")
 #' @name calendar_navigate
 NULL
 
@@ -348,11 +348,13 @@ calendar_ancestors <- function(x, timeframe, timeslice = NULL,
 
 #' Duration shares at a timeframe
 #'
-#' Leaf shares summed to the members of a timeframe and normalized — the
-#' time-side mirror of `geoscales::geoscale_share()`. One row per member
-#' (`m01_h00` at `DAYHOUR`). Without `within`, shares sum to 1 over the whole
-#' calendar; with `within` (a coarser timeframe), they sum to 1 inside each
-#' parent member.
+#' The parts of the year the leaf timeslices stand for (`total`, that is
+#' `share x width x weight`) summed to the members of a timeframe and
+#' normalized — the time-side mirror of `geoscales::geoscale_share()`. One
+#' row per member (`m01_h00` at `HOUR`). Without `within`, shares sum to 1
+#' over the whole calendar; with `within` (a coarser timeframe), they sum to
+#' 1 inside each parent member. A timeslice left out (weight 0) has the
+#' share 0.
 #'
 #' @param x A [Calendar].
 #' @param timeframe Timeframe to aggregate the shares at.
@@ -361,13 +363,14 @@ calendar_ancestors <- function(x, timeframe, timeslice = NULL,
 #'   column when given) plus `share`.
 #' @examples
 #' calendar_share(calendar("m12"), "MONTH")
-#' calendar_share(calendar("q4_h24"), "DAYHOUR", within = "QUARTER")
+#' calendar_share(calendar("q4_h24"), "HOUR", within = "QUARTER")
 #' @export
 calendar_share <- function(x, timeframe, within = NULL) {
   x <- .check_calendar(x)
   .check_leaf_timeframe(x, timeframe)
   if (is.null(within)) {
-    return(nestedscales::scale_share(x, timeframe, weight = "share"))
+    out <- nestedscales::scale_share(x, timeframe, weight = "total")
+    return(out[c(timeframe, "share")])
   }
   .check_leaf_timeframe(x, within, arg = "within")
   tfs <- S7::prop(x, "timeframes")
@@ -375,7 +378,7 @@ calendar_share <- function(x, timeframe, within = NULL) {
     .stop("`within` ('%s') must be coarser than `timeframe` ('%s')",
           within, timeframe)
   }
-  out <- nestedscales::scale_share(x, timeframe, weight = "share",
+  out <- nestedscales::scale_share(x, timeframe, weight = "total",
                                   within = within)
   levels <- S7::prop(x, "members")
   out <- out[order(match(out[[within]], levels[[within]]),
@@ -385,32 +388,43 @@ calendar_share <- function(x, timeframe, within = NULL) {
   out
 }
 
-#' Width of the leaf timeslices
+#' Unit, width and weight of the leaf timeslices, in hours
 #'
-#' The `width` of a leaf timeslice is its length on the time axis, counted
-#' in units of its timeframe; `share` times the hours of the calendar's year
-#' is the time it holds. Their ratio is the length of one unit in hours: a
-#' `DAYHOUR` member of `s4_h24` holds 90 hours and is 90 wide, so its unit
-#' is one hour, as for a real hour; a month of `m12` is 1 wide and its unit
-#' is the whole month. See the section on share, weight and width in
-#' [`Calendar`].
+#' The length of every leaf timeslice as the leaftable states it, with the
+#' unit in hours: `unit_hours` is one unit of the timeslice's timeframe (the
+#' declared unit, or the timeslice's own length when the timeframe declares
+#' none; it is `share` times the hours of the calendar's year), `width` the
+#' number of units the timeslice spans and `weight` the number of times it
+#' repeats. Their product, `hours`, is the time the timeslice stands for in
+#' a year. An hour of `d365_h24` is 1 x 1 x 1; `WIN_h12` of `s4_h24` is one
+#' hour repeated on 90 days; the `DAY` block of winter in `s4_hp3` is 11
+#' hours wide on 90 days; a month of `m12` is its own unit, once. See the
+#' section on share, width and weight in [`Calendar`].
 #'
 #' @param x A [Calendar].
 #' @return A `data.frame` with one row per leaf timeslice: the leaf column
-#'   (named after the finest timeframe), `width` (timeframe units) and
-#'   `unit_hours` (`share x` hours of the year `/ width`).
+#'   (named after the finest timeframe), `unit_hours`, `width`, `weight`
+#'   and `hours` (`unit_hours x width x weight`).
 #' @examples
 #' head(calendar_width(calendar("s4_h24")))
+#' head(calendar_width(calendar("s4_hp3")))
 #' calendar_width(calendar("m12"))
 #' @export
 calendar_width <- function(x) {
   x <- .check_calendar(x)
   lt <- S7::prop(x, "leaftable")
   tfs <- S7::prop(x, "timeframes")
-  hours <- .leaf_hours(lt, tfs, .share_scale(S7::prop(x, "meta")))
-  out <- data.frame(.leaf_ids(x), lt$width, hours / lt$width,
+  finest <- tfs[length(tfs)]
+  units <- .calendar_units(S7::prop(x, "meta"), tfs)
+  yh <- .year_hours(lt, tfs, units)
+  unit <- if (finest %in% names(units)) {
+    rep(units[[finest]], nrow(lt))
+  } else {
+    lt$share * yh
+  }
+  out <- data.frame(.leaf_ids(x), unit, lt$width, lt$weight, lt$total * yh,
                     stringsAsFactors = FALSE)
-  names(out) <- c(tfs[length(tfs)], "width", "unit_hours")
+  names(out) <- c(finest, "unit_hours", "width", "weight", "hours")
   out
 }
 
@@ -419,20 +433,20 @@ calendar_width <- function(x) {
 #' Keep only the leaf timeslices under the selected members of `timeframe`
 #' — the time-side mirror of `geoscales::filter_geoscale()`. Members are
 #' selected by name (`timeslice = "m01_h00"`) or by token label
-#' (`token = "h00"`, hour 0 of every month). Shares are
-#' NOT renormalized: the result is a partial-year calendar whose
-#' `meta$year_fraction` is set to the surviving `sum(share)` (use
-#' [calendar_share()] when normalized shares are needed). The members of
-#' every timeframe are subset to the surviving ones, and each kept timeslice
-#' keeps its `width`.
+#' (`token = "h00"`, hour 0 of every month). The kept rows keep their
+#' `share`, `width` and `weight`, nothing is renormalized: the result is a
+#' partial-year calendar whose `meta$year_fraction` is the part of the year
+#' the kept timeslices stand for (use [calendar_share()] when normalized
+#' shares are needed). The members of every timeframe are subset to the
+#' surviving ones.
 #'
 #' A real sample (fewer leaves than the parent) is book-kept exactly like
 #' a geoscales sample: the result is renamed
 #' `"base[timeframe:selection-or-hash]"` (so two different samples of one
 #' parent never collide in registries or joins), the root parent's name
 #' and totals are recorded in `meta$parent_name`/`meta$parent_totals`,
-#' and `meta$coverage` holds the surviving fraction of `share` and
-#' `weight` (read it with [calendar_coverage()]). Filter-of-filter
+#' and `meta$coverage` holds the surviving fraction of the parent's part
+#' of the year (read it with [calendar_coverage()]). Filter-of-filter
 #' composes against the root parent. A filter that keeps everything is a
 #' true no-op: the calendar is returned unchanged.
 #'
@@ -444,7 +458,7 @@ calendar_width <- function(x) {
 #' `"sampled"`: the catalog classes (`complete`, `truncated`,
 #' `averaged`) describe a design, and a subset is none of them. The
 #' timeframes keep their names, so a subset of `d365_h24` holds `HOUR` and
-#' one of `m12_h24` holds `DAYHOUR`.
+#' one of `m12_h24` holds `HOUR` alike, with the weights of its rows.
 #'
 #' There is no `drop_empty_timeframes=` twin of the geoscales argument:
 #' a calendar leaftable is total (no `NA` memberships), so no timeframe
@@ -466,7 +480,7 @@ calendar_width <- function(x) {
 #' calendar_coverage(win)
 #'
 #' # by token label: the first hour of every season
-#' h00 <- filter_calendar(calendar("s4_h24"), "DAYHOUR", token = "h00")
+#' h00 <- filter_calendar(calendar("s4_h24"), "HOUR", token = "h00")
 #' calendar_timeslices(h00)
 #'
 #' # a subset of dated hours keeps HOUR and records its source
@@ -508,7 +522,7 @@ filter_calendar <- function(x, timeframe, timeslice = NULL, token = NULL) {
   }
   meta <- .calendar_sample_meta(x, kept = lf,
                                 tag = sprintf("[%s:%s]", timeframe, id))
-  meta$year_fraction <- sum(lf$share)
+  meta$year_fraction <- sum(lf$total)
   Calendar(leaftable = lf, timeframes = tfs, members = lv, meta = meta)
 }
 
@@ -516,10 +530,10 @@ filter_calendar <- function(x, timeframe, timeslice = NULL, token = NULL) {
 # Coverage is always a fraction of the ROOT parent (an existing
 # `parent_totals` is reused, so filter-of-filter composes), and the
 # mangled name is built from the root parent's name plus `tag`.
-# The calendar's "weights" are its two built-in numeric columns.
+# The one weight is `total`, the part of the year a timeslice stands for.
 #' @noRd
 .calendar_sample_meta <- function(x, kept, tag) {
-  wts <- c("share", "weight")
+  wts <- "total"
   leaves <- S7::prop(x, "leaftable")
   meta <- S7::prop(x, "meta")
   totals <- meta[["parent_totals"]]        # [[ ]]: `$` would partial-match
@@ -725,38 +739,42 @@ calendar_source <- function(calendar, record = FALSE) {
 
 #' Coverage of a sampled Calendar
 #'
-#' The fraction of the ROOT parent calendar that a [filter_calendar()]
-#' sample retains, per built-in weight column (`share`, `weight`) — the
-#' time-side mirror of `geoscales::geoscale_coverage()`. A calendar that
-#' was never sampled reports 1 for both.
+#' The part of the year the timeslices of a calendar stand for, as a
+#' fraction of the calendar it was taken from: for a [filter_calendar()]
+#' sample, the fraction of the ROOT parent it retains — the time-side mirror
+#' of `geoscales::geoscale_coverage()`. A calendar that was never sampled
+#' and leaves nothing out reports 1.
 #'
-#' A timeslice of weight 0 is kept in the calendar and left out of the
-#' sample, so it is not counted: the `share` coverage is the share of the
-#' timeslices of positive weight, as a fraction of the root parent. The
-#' `weight` coverage is the retained fraction of the parent's weight, to
-#' which a weight of 0 adds nothing; the weight such a timeslice had is not
-#' known, so a calendar that was never subset reports 1 there. The number of
-#' timeslices left out is given by [`summary()`][summary.Calendar].
+#' The figure is computed from `total`, that is `share x width x weight`. A
+#' timeslice of weight 0 is kept in the calendar and left out of the sample:
+#' it stands for nothing and is not counted. In a calendar that was never
+#' subset the coverage is then the part of `meta$year_fraction` the other
+#' timeslices stand for. The number of timeslices left out is given by
+#' [`summary()`][summary.Calendar].
 #'
 #' @param x A [Calendar].
-#' @param weight `"share"`, `"weight"`, or `NULL` (default) for the named
-#'   vector over both.
-#' @return A named numeric vector, or a single value with `weight=`.
+#' @param weight `NULL` (default) for the named value `c(total = )`, or
+#'   `"total"` for the bare number. `"share"` and `"weight"`, the names of
+#'   the two figures an earlier version reported, give the same number.
+#' @return A single number: named `total` by default, unnamed with
+#'   `weight=`.
 #' @examples
 #' calendar_coverage(filter_calendar(calendar("s4_h24"), "SEASON", "WIN"))
 #' @export
 calendar_coverage <- function(x, weight = NULL) {
   x <- .check_calendar(x)
-  if (!is.null(weight) && !weight %in% c("share", "weight")) {
-    .stop("unknown weight `%s`; use \"share\" or \"weight\"", weight)
+  if (!is.null(weight) && !weight %in% c("total", "share", "weight")) {
+    .stop("unknown weight `%s`; use \"total\"", weight)
   }
-  cov <- nestedscales::scale_coverage(x, NULL)
-  lt <- S7::prop(x, "leaftable")
-  kept <- lt$weight > 0
-  if (!all(kept) && "share" %in% names(cov)) {
-    cov[["share"]] <- cov[["share"]] * sum(lt$share[kept]) / sum(lt$share)
+  meta <- S7::prop(x, "meta")
+  cov <- if (is.null(meta[["coverage"]])) {
+    # never subset: what the timeslices stand for, of what they were built
+    # to stand for
+    sum(S7::prop(x, "leaftable")$total) / (meta[["year_fraction"]] %||% 1)
+  } else {
+    nestedscales::scale_coverage(x, "total")
   }
-  if (is.null(weight)) cov else unname(cov[[weight]])
+  if (is.null(weight)) c(total = cov) else cov
 }
 
 #' @rdname filter_calendar

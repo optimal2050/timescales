@@ -71,7 +71,7 @@ A few built-ins:
 | `m12a`  | MONTH     | `JAN..DEC`          | abbreviated month               |
 | `q4`    | QUARTER   | `Q1..Q4`            | day-weighted shares             |
 | `wd7`   | WDAY      | `MON..SUN`          | ISO weekday order               |
-| `h24`   | HOUR or DAYHOUR | `h00..h23`    | hour-of-day; `HOUR` under dated days, `DAYHOUR` otherwise |
+| `h24`   | HOUR      | `h00..h23`          | hour-of-day; one hour long, with the days it repeats on as its weight |
 | `h168`  | WHOUR     | `h000..h167`        | hour-of-week (Mon 00:00 = `h000`) |
 
 Custom tokens are added with `register_calendar_token()`, optionally declaring an
@@ -118,28 +118,28 @@ head(calendar_leaftable(cal), 3)
 cat(nrow(calendar_leaftable(cal)), "leaves, share sums to", sum(calendar_leaftable(cal)$share))
 ```
 
-Each timeframe column holds the **member** of its row at that timeframe. A member is a node of the hierarchy: `Q1` at `QUARTER`, `Q1_h00` at `DAYHOUR`. A later token is nested in the earlier ones, so `DAYHOUR` has 96 members, 24 under each quarter, and the finest timeframe identifies the rows: its members are the leaf timeslices.
+Each timeframe column holds the **member** of its row at that timeframe. A member is a node of the hierarchy: `Q1` at `QUARTER`, `Q1_h00` at `HOUR`. A later token is nested in the earlier ones, so `HOUR` has 96 members, 24 under each quarter, and the finest timeframe identifies the rows: its members are the leaf timeslices.
 
 ```{r}
 calendar_timeslices(cal, "QUARTER")
-head(calendar_timeslices(cal, "DAYHOUR"))
-calendar_parents(cal, "DAYHOUR", "Q3_h05")
+head(calendar_timeslices(cal, "HOUR"))
+calendar_parents(cal, "HOUR", "Q3_h05")
 ```
 
 The name a token gives a member inside its parent (`h00`, the hour of the day) is its **token label**. It is not stored; it is read off the member name where it is needed, and the functions that select members accept it through `token =`:
 
 ```{r}
-calendar_timeslices(filter_calendar(cal, "DAYHOUR", token = "h00"))
-calendar_parents(cal, "DAYHOUR", token = "h00")
+calendar_timeslices(filter_calendar(cal, "HOUR", token = "h00"))
+calendar_parents(cal, "HOUR", token = "h00")
 ```
 
 ### Two kinds of calendar: coarse and sampled
 
 A calendar with fewer timeslices than the year has hours is reduced in one of two ways, and the two are not the same object.
 
-A **coarse** calendar groups the year. Every hour of the year belongs to one of its timeslices, and a timeslice stands for all the hours grouped into it. `q4_h24` has 96 timeslices: `Q1_h00` is the first hour of the day on each of the 90 days of the first quarter, and its share is 90 hours out of 8760. The shares sum to 1, and nothing of the year is left out. The hourly timeframe of such a calendar is named `DAYHOUR`, the hour of an average day.
+A **coarse** calendar groups the year. Every hour of the year belongs to one of its timeslices, and a timeslice stands for all the hours grouped into it. `q4_h24` has 96 timeslices: `Q1_h00` is the first hour of the day on each of the 90 days of the first quarter: one hour (`share`) repeated 90 times (`weight`), 90 hours out of 8760 in all (`total`). The totals sum to 1, and nothing of the year is left out.
 
-A **sampled** calendar keeps real hours and leaves most of the year out. Twelve days taken from `d365_h24` hold 288 timeslices as well, but each is one dated hour, 1/8760 of the year, and the shares sum to 288/8760. The hourly timeframe keeps the name `HOUR`, which is reserved for a real hour: one hour of the year, in the full calendar and in every subset of it.
+A **sampled** calendar keeps real hours and leaves most of the year out. Twelve days taken from `d365_h24` hold 288 timeslices as well, but each is one dated hour, 1/8760 of the year, there once, and the totals sum to 288/8760. The timeframe is `HOUR` in both: a timeslice of it is one hour long in every calendar, and the weight tells an hour that repeats from one that is dated.
 
 ```{r}
 coarse <- calendar("m12_h24")
@@ -151,13 +151,15 @@ calendar_timeframes(coarse)
 calendar_timeframes(sampled)
 c(coarse = nrow(calendar_leaftable(coarse)),
   sampled = nrow(calendar_leaftable(sampled)))
-range(calendar_leaftable(coarse)$share) * 8760    # hours each timeslice holds
+range(calendar_leaftable(coarse)$share) * 8760    # one hour in both
 range(calendar_leaftable(sampled)$share) * 8760
-c(coarse = sum(calendar_leaftable(coarse)$share),
-  sampled = sum(calendar_leaftable(sampled)$share))
+range(calendar_leaftable(coarse)$weight)          # the days an hour repeats
+range(calendar_leaftable(sampled)$weight)
+c(coarse = sum(calendar_leaftable(coarse)$total),
+  sampled = sum(calendar_leaftable(sampled)$total))
 ```
 
-The token `h24` gives both timeframes: `HOUR` after a token of dated days (`d360`, `d364`, `d365`, `d366`), `DAYHOUR` after anything else. The `m12_md*` designs enumerate dated days by month and day and hold `HOUR` too. Calendar names, member names and token labels do not differ, and the hour of the day is read the same way from either timeframe:
+The token `h24` gives the timeframe `HOUR` in both: with weight 1 after a token of dated days (`d360`, `d364`, `d365`, `d366`) and in the `m12_md*` designs, which enumerate dated days by month and day, and with the days the hour stands for as its weight after anything else. The hour of the day is read the same way from either:
 
 ```{r}
 tsl2hour("m04_h20", coarse)
@@ -279,7 +281,7 @@ vocabulary; no word changes meaning between the packages.
 | token label | the name a token gives a member inside its parent (`"h00"`, the hour of the day). Derived from the member name, never stored; selected with `token =`, attached by `join_calendar(tokens = TRUE)` | derived | — | timetable columns |
 | leaftable | the leaf enumeration: one row per leaf — its member at every frame, plus weights; the finest frame column is the leaf column | `@leaftable` | `@leaftable` | `calendar@timetable` (legacy name; holds token labels per frame) |
 | nodes at frame f | the members of f, which are the leaves of the object pruned at f (`prune_calendar()` / `prune_geoscale()`) | `calendar_timeslices(x, f)` | derived | stored (cached view) |
-| share / weight | `share` = fraction of the whole; sums to coverage; aggregates by SUM (universal). Weight conventions are documented side by side; energyRt's share-weighted-mean parent rule is the solver-facing one | `share`, `weight` columns | named weight columns, share derived | `timeslice_share` |
+| share / width / weight | time: `share` = one unit of the timeframe as a fraction of the year, `width` = the length in units, `weight` = the times the timeslice repeats; their product `total` is the part of the whole, sums to coverage and aggregates by SUM (universal). energyRt's share-weighted-mean parent rule is the solver-facing one | `share`, `width`, `weight`, `total` columns | named weight columns, share derived | `timeslice_share` |
 | tokens / providers | domain-specific generators (grammar rules / data sources); deliberately separate concepts | token registry | provider registry | — |
 | year-qualified calendar | YEAR as an explicit timeframe (`y2020_m01_h00`). Deferred: year stays an external dimension — the pair `(year, timeslice)` — matching what the solver consumes; `meta$year_qualified` reserves the flag | flag only | — | year = model dimension |
 

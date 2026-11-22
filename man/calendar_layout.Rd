@@ -16,12 +16,13 @@ A \code{data.frame} with columns \code{timeframe}, \code{label} (the token label
 of the segment, e.g. \code{h00}), \code{timeslice} (the member of the timeframe
 the segment shows, e.g. \code{Q1_h00}), \code{rank} (0 for
 \code{ANNUAL}, then 1 = coarsest), \code{xmin}/\code{xmax} (in \verb{[0, 1]}),
-\code{ymin}/\code{ymax} (bands, top row highest), \code{share} (segment share of the
-year), \code{weight} (segment weight sum), \code{width} (a segment of the finest
-timeframe has the width of its leaf timeslice; a coarser segment and
-the root have the sum of their leaves' widths, hours, when the finest
-timeframe is \code{DAYHOUR}, and 1, one unit of their timeframe, otherwise),
-\code{order}
+\code{ymin}/\code{ymax} (bands, top row highest), \code{total} (the part of the year
+the segment stands for, which is what its extent shows), \code{share},
+\code{width} and \code{weight} (those of the leaf timeslice for a segment of the
+finest timeframe; for a coarser segment and the root, those of the
+timeslice merged from its leaves, as \code{\link[=prune_calendar]{prune_calendar()}} states them:
+its own unit, width 1 and weight 1 unless the timeframe declares a
+unit), \code{order}
 (index of the segment's first leaf in chronological order), and \code{within}
 (1-based position among its siblings, restarting per parent).
 }

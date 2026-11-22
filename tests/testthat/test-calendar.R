@@ -4,7 +4,6 @@
   data.frame(
     MONTH  = sprintf("m%02d", 1:12),
     share  = days / 365,
-    weight = days,
     stringsAsFactors = FALSE
   )
 }
@@ -75,14 +74,14 @@ test_that("calendar_from_leaftable reads members and bare labels alike", {
 test_that("a timeframe that cross-cuts the chain keeps its own codes", {
   cal <- calendar("s4_h24")
   lt <- calendar_leaftable(cal)
-  lt$DAYPART <- ifelse(tsl2hour(lt$DAYHOUR, cal) %in% 8:19, "DAY", "NIGHT")
-  x <- calendar_from_leaftable(lt, c("SEASON", "DAYPART", "DAYHOUR"),
+  lt$DAYPART <- ifelse(tsl2hour(lt$HOUR, cal) %in% 8:19, "DAY", "NIGHT")
+  x <- calendar_from_leaftable(lt, c("SEASON", "DAYPART", "HOUR"),
                                name = "s4_dn_h24")
   expect_setequal(calendar_timeslices(x), calendar_timeslices(cal))
   expect_identical(calendar_timeslices(x, "DAYPART"), c("NIGHT", "DAY"))
   expect_false(nestedscales::scale_nests(x, "SEASON", "DAYPART"))
   # the chain skips it: an hour is still read inside its season
-  expect_identical(.token_parent(x, "DAYHOUR"), "SEASON")
+  expect_identical(.token_parent(x, "HOUR"), "SEASON")
   expect_identical(tsl2hour(calendar_timeslices(cal), x),
                    tsl2hour(calendar_timeslices(cal), cal))
   expect_identical(expand_calendar(x, 2021), expand_calendar(cal, 2021))
@@ -93,33 +92,41 @@ test_that("a timeframe that cross-cuts the chain keeps its own codes", {
   # pruning to it drops the timeframe it does not nest in
   p <- prune_calendar(x, "DAYPART")
   expect_identical(calendar_timeframes(p), "DAYPART")
-  expect_equal(sum(calendar_leaftable(p)$share), 1)
+  expect_equal(sum(calendar_leaftable(p)$total), 1)
 })
 
 test_that("calendar_from_leaftable handles a 2-level hierarchy", {
   df <- expand.grid(
     MONTH = sprintf("m%02d", 1:12),
-    DAYHOUR  = sprintf("h%02d", 0:23),
+    HOUR  = sprintf("h%02d", 0:23),
     KEEP.OUT.ATTRS = FALSE,
     stringsAsFactors = FALSE
   )
   days <- c(31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
   names(days) <- sprintf("m%02d", 1:12)
-  df$share  <- days[df$MONTH] / 365 / 24
-  df$weight <- days[df$MONTH]
+  # an hour of an average day: one hour, repeated on the days of its month
+  df$share  <- 1 / 8760
+  df$weight <- unname(days[df$MONTH])
 
-  cal <- calendar_from_leaftable(df, timeframes = c("MONTH", "DAYHOUR"),
+  cal <- calendar_from_leaftable(df, timeframes = c("MONTH", "HOUR"),
                               name = "m12_h24")
+  expect_equal(sum(cal@leaftable$total), 1)
+  # the days put into the share are not an hour
+  old <- df
+  old$share <- days[old$MONTH] / 365 / 24
+  old$weight <- NULL
+  expect_error(calendar_from_leaftable(old, timeframes = c("MONTH", "HOUR")),
+               "must be one unit")
   expect_equal(nrow(cal@leaftable), 12 * 24)
-  expect_equal(cal@timeframes, c("MONTH", "DAYHOUR"))
-  # the members of DAYHOUR are the nodes: one per month and hour
-  expect_length(cal@members$DAYHOUR, 12 * 24)
-  expect_setequal(cal@members$DAYHOUR, calendar_timeslices(cal))
-  expect_identical(cal@leaftable$DAYHOUR, calendar_timeslices(cal))
+  expect_equal(cal@timeframes, c("MONTH", "HOUR"))
+  # the members of HOUR are the nodes: one per month and hour
+  expect_length(cal@members$HOUR, 12 * 24)
+  expect_setequal(cal@members$HOUR, calendar_timeslices(cal))
+  expect_identical(cal@leaftable$HOUR, calendar_timeslices(cal))
   expect_false("timeslice" %in% names(cal@leaftable))
-  expect_true(nestedscales::scale_nests(cal, "MONTH", "DAYHOUR"))
+  expect_true(nestedscales::scale_nests(cal, "MONTH", "HOUR"))
   # the bare labels are the token labels of the members
-  expect_setequal(.token_labels(cal, "DAYHOUR"), sprintf("h%02d", 0:23))
+  expect_setequal(.token_labels(cal, "HOUR"), sprintf("h%02d", 0:23))
   # composed member names
   expect_true(all(grepl("^m\\d{2}_h\\d{2}$", calendar_timeslices(cal))))
 })
@@ -136,7 +143,7 @@ test_that("calendar_from_leaftable enforces sum(share) == year_fraction", {
 test_that("calendar_from_leaftable rejects missing timeframe columns", {
   df <- .month_df()
   expect_error(
-    calendar_from_leaftable(df, timeframes = c("MONTH", "DAYHOUR")),
+    calendar_from_leaftable(df, timeframes = c("MONTH", "HOUR")),
     "missing timeframe columns"
   )
 })

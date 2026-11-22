@@ -19,7 +19,7 @@ test_that("members are fiscal-ordered while labels stay Gregorian", {
   lt <- S7::prop(cal, "leaftable")
   expect_equal(lt$MONTH[1], "m04")
   expect_equal(lt$share[lt$MONTH == "m02"], 28 / 365, tolerance = 1e-12)
-  expect_equal(sum(lt$share), 1, tolerance = 1e-12)
+  expect_equal(sum(lt$total), 1, tolerance = 1e-12)
 
   q <- calendar("fy04_q4")
   expect_equal(S7::prop(q, "members")$QUARTER, c("Q2", "Q3", "Q4", "Q1"))

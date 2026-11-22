@@ -11,9 +11,11 @@
 #'
 #' Standard timeframe names used for datetime component extraction.
 #' These correspond to hierarchical time divisions from years down to seconds,
-#' plus week-related axes. `HOUR` and `DAYHOUR` are both the hour of the day
-#' (0-23); as timeframes of a calendar, `HOUR` holds real hours of the year
-#' and `DAYHOUR` the hours of an average day (see [`calendar_build()`]).
+#' plus week-related axes. `HOUR` is the hour of the day (0-23); as a
+#' timeframe of a calendar the share of its timeslices is one hour, in a
+#' calendar of dated hours and in one of average days alike; a timeslice of
+#' it may be a block several hours wide, as the day, night and peak blocks
+#' of the token `hp3` are (see [`calendar_build()`]).
 #'
 #' @format Character vector of timeframe names.
 #' @returns A character vector of the core timeframe names.
@@ -26,8 +28,7 @@ CORE_TIMEFRAMES <- c(
   "MONTH",   # Month of year (1-12)
   "MDAY",    # Day of month (1-31)
   "YDAY",    # Day of year (1-366)
-  "HOUR",    # Hour of day (0-23); in a calendar, one real hour of the year
-  "DAYHOUR", # Hour of an average day (0-23); in a calendar, a group of hours
+  "HOUR",    # Hour of day (0-23); in a calendar, a timeslice one hour long
   "MINUTE",  # Minute of hour (0-59)
   "SECOND",  # Second of minute (0-59)
   "WDAY",    # Day of week (1-7; numbering depends on `week_start`)
@@ -35,8 +36,7 @@ CORE_TIMEFRAMES <- c(
   "MWEEK",   # Week of month (1-5, calendar-grid aligned to WDAY)
   "WEEK",    # Week of year (1-53)
   "SEASON",  # Meteorological season (1-4: WIN=Dec-Feb, SPR, SUM, FAL)
-  "DAYTYPE", # Day type (1-2: WORKDAY=Mon-Fri, WEEKEND)
-  "HOURTYPE" # Hour type (1-3: DAY, NIGHT=h22-h05, PEAK=h17-h20)
+  "DAYTYPE"  # Day type (1-2: WORKDAY=Mon-Fri, WEEKEND)
 )
 
 # Enum label sets for the derived type axes. The numeric codes returned by
@@ -44,7 +44,18 @@ CORE_TIMEFRAMES <- c(
 # work with the positional fallback in datetime_to_timeslice().
 .SEASON_LABELS   <- c("WIN", "SPR", "SUM", "FAL")
 .DAYTYPE_LABELS  <- c("WORKDAY", "WEEKEND")
-.HOURTYPE_LABELS <- c("DAY", "NIGHT", "PEAK")
+# The blocks of hours of the token `hp3`, timeslices of the timeframe HOUR
+# several hours wide, in their order within a day: DAY = h06-h16, PEAK =
+# h17-h20, NIGHT = h21-h05 (numbered 1-3). In the tables below their entry
+# is keyed "HOURTYPE": the key of an HOUR timeframe whose labels are these
+# blocks (`.tf_key()`), not a timeframe of its own.
+.HOUR_BLOCKS <- list(DAY = 6:16, PEAK = 17:20, NIGHT = c(21:23, 0:5))
+.HOURTYPE_LABELS <- names(.HOUR_BLOCKS)
+# The hours of the blocks as calendars built before held them: hour 21 was
+# part of DAY, and the blocks followed in the order DAY, NIGHT, PEAK. A
+# stored calendar of that time keeps this assignment in `meta$hour_blocks`.
+.HOUR_BLOCKS_EARLIER <- list(DAY = c(6:16, 21L), NIGHT = c(22:23, 0:5),
+                             PEAK = 17:20)
 
 # Internal: lubridate-based extractors -----------------------------------------
 .TIMEFRAME_EXTRACTORS <- list(
@@ -54,7 +65,6 @@ CORE_TIMEFRAMES <- c(
   MDAY    = lubridate::mday,
   YDAY    = lubridate::yday,
   HOUR    = lubridate::hour,
-  DAYHOUR = lubridate::hour,
   MINUTE  = lubridate::minute,
   SECOND  = lubridate::second,
   WDAY    = function(x, week_start = NULL, ...) {
@@ -74,9 +84,8 @@ CORE_TIMEFRAMES <- c(
     ifelse(lubridate::wday(x, week_start = 1) <= 5L, 1L, 2L)
   },
   HOURTYPE = function(x, ...) {
-    # DAY = 1 (default), NIGHT = 2 (h22-h05), PEAK = 3 (h17-h20)
-    h <- lubridate::hour(x)
-    ifelse(h >= 17L & h <= 20L, 3L, ifelse(h >= 22L | h <= 5L, 2L, 1L))
+    # DAY = 1 (h06-h16), PEAK = 2 (h17-h20), NIGHT = 3 (h21-h05)
+    match(.hour_block(lubridate::hour(x)), .HOURTYPE_LABELS)
   },
   MWEEK   = function(x, week_start = NULL, ...) {
     # Calendar-grid week-of-month, aligned to WDAY:
@@ -97,7 +106,6 @@ CORE_TIMEFRAMES <- c(
   MDAY    = function(x) sprintf("d%02d", x),
   YDAY    = function(x) sprintf("d%03d", x),
   HOUR    = function(x) sprintf("h%02d", x),
-  DAYHOUR = function(x) sprintf("h%02d", x),
   MINUTE  = function(x) sprintf("min%02d", x),
   SECOND  = function(x) sprintf("sec%02d", as.integer(x)),
   WDAY    = function(x) c("SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT")[x],
@@ -124,7 +132,6 @@ CORE_TIMEFRAMES <- c(
   MDAY     = 1L,
   YDAY     = 1L,
   HOUR     = 0L,
-  DAYHOUR  = 0L,
   MINUTE   = 0L,
   SECOND   = 0L,
   WDAY     = 1L,
@@ -140,8 +147,7 @@ CORE_TIMEFRAMES <- c(
 #'
 #' Extracts a single timeframe component (`YEAR`, `MONTH`, `HOUR`, ...) from a
 #' `Date`, `POSIXct`, or `POSIXlt` vector, optionally formatted as a token
-#' string. With a calendar, `HOUR` and `DAYHOUR` both ask for the hour of the
-#' day and are read from whichever of the two timeframes the calendar holds.
+#' string.
 #'
 #' @param x A datetime vector (`Date`, `POSIXct`, or `POSIXlt`).
 #' @param timeframe Character scalar naming the timeframe to extract;
@@ -160,8 +166,7 @@ CORE_TIMEFRAMES <- c(
 #' For datetime input (no calendar), `lubridate` defaults apply:
 #' * `WDAY` uses `getOption("lubridate.week.start", 7)` (1 = Sunday).
 #' * `MONTH`: 1 = January, 12 = December.
-#' * `HOUR` and `DAYHOUR`: 0-23, the hour of the day. The two names differ
-#'   only as timeframes of a calendar (see [`calendar_build()`]).
+#' * `HOUR`: 0-23, the hour of the day.
 #' * `MWEEK`: calendar-grid week-of-month aligned to `WDAY`.
 #'
 #' @examples
@@ -181,8 +186,9 @@ as_timeframe.POSIXt <- function(x, timeframe,
                                 format = c("numeric", "token"), ...) {
   format <- match.arg(format)
   timeframe <- toupper(timeframe)
+  if (identical(timeframe, "HOURTYPE")) .deprecate_hourtype()
 
-  if (!timeframe %in% CORE_TIMEFRAMES) {
+  if (!timeframe %in% c(CORE_TIMEFRAMES, "HOURTYPE")) {
     stop("Unsupported timeframe: '", timeframe, "'. Must be one of: ",
          paste(CORE_TIMEFRAMES, collapse = ", "), call. = FALSE)
   }
@@ -242,7 +248,11 @@ as_timeframe.numeric <- function(x, timeframe,
   na_mask <- is.na(x)
   # A calendar's own vocabulary wins over the canonical formatter: `m12a`
   # spells March "MAR", `wd7` is Monday-first, and the formatters are not.
-  tok <- if (!is.null(calendar)) {
+  tok <- if (!is.null(calendar) && identical(timeframe, "HOUR") &&
+             .calendar_hour_blocks(.check_calendar(calendar, "calendar"))) {
+    # an hour of the day falls in one of the calendar's blocks
+    .hour_block(as.integer(x), .calendar_block_hours(calendar))
+  } else if (!is.null(calendar)) {
     .value_vocab(x, .timeframe_vocab(calendar, timeframe), timeframe)
   } else {
     .TIMEFRAME_FORMATTERS[[timeframe]](x)
@@ -276,11 +286,90 @@ as_timeframe.default <- function(x, timeframe,
     .stop("`%s` must be a single character string", arg)
   }
   tf <- toupper(timeframe)
+  if (identical(tf, "HOURTYPE")) {
+    .deprecate_hourtype()
+    return(tf)
+  }
   if (!tf %in% CORE_TIMEFRAMES) {
     .stop("unsupported %s: \"%s\". Must be one of: %s",
           arg, timeframe, paste(CORE_TIMEFRAMES, collapse = ", "))
   }
   tf
+}
+
+#' Signal that `"HOURTYPE"` is asked for by its earlier name
+#'
+#' The hour types are timeslices of the timeframe `HOUR` now. As a request
+#' to `as_timeframe()` the name still gives the block (1-3, or its label).
+#' @noRd
+.deprecate_hourtype <- function() {
+  lifecycle::deprecate_soft(
+    "0.8.0", I("as_timeframe(timeframe = \"HOURTYPE\")"),
+    details = paste0("The hour types are timeslices of `HOUR`; the block of ",
+                     "a datetime is `dtm2tsl(x, \"hp3\")`."))
+}
+
+#' The label of the block an hour of the day (0-23) falls in
+#'
+#' `blocks` is a named list of the hours of each block (`.HOUR_BLOCKS`, or
+#' the assignment a calendar carries in `meta$hour_blocks`). `NA` for an
+#' hour no block holds.
+#' @noRd
+.hour_block <- function(h, blocks = .HOUR_BLOCKS) {
+  of_hour <- rep(NA_character_, 24L)
+  for (nm in names(blocks)) of_hour[as.integer(blocks[[nm]]) + 1L] <- nm
+  h <- as.integer(h)
+  h[!is.na(h) & (h < 0L | h > 23L)] <- NA_integer_
+  of_hour[h + 1L]
+}
+
+#' The hours of the blocks of a calendar whose `HOUR` holds blocks
+#'
+#' The assignment the calendar carries (`meta$hour_blocks`, kept by a
+#' calendar stored before the blocks were redrawn), or the present one.
+#' @noRd
+.calendar_block_hours <- function(calendar) {
+  own <- S7::prop(calendar, "meta")[["hour_blocks"]]
+  if (is.null(own)) return(.HOUR_BLOCKS)
+  lapply(own, function(v) as.integer(unlist(v)))
+}
+
+#' Whether the token labels of an `HOUR` timeframe are hour-type blocks
+#'
+#' A timeslice of `HOUR` is a single hour (`h00` ... `h23`) or a block of
+#' several hours (`DAY`, `NIGHT`, `PEAK`). The labels tell which.
+#' @noRd
+.is_hour_block <- function(labels) {
+  labels <- labels[!is.na(labels)]
+  length(labels) > 0L && all(labels %in% .HOURTYPE_LABELS)
+}
+
+#' The key of a timeframe in the extractor, formatter and origin tables
+#'
+#' `HOUR` whose labels are blocks is keyed `"HOURTYPE"`: its number is the
+#' block of the hour, not the hour.
+#' @noRd
+.tf_key <- function(timeframe, labels) {
+  if (identical(timeframe, "HOUR") && .is_hour_block(labels)) {
+    return("HOURTYPE")
+  }
+  timeframe
+}
+
+#' Whether the `HOUR` timeframe of a calendar holds blocks of hours
+#' @noRd
+.calendar_hour_blocks <- function(calendar) {
+  "HOUR" %in% S7::prop(calendar, "timeframes") &&
+    .is_hour_block(.token_labels(calendar, "HOUR"))
+}
+
+#' The number of a timeframe (by its key) for a datetime vector
+#' @noRd
+.timeframe_number <- function(x, key) {
+  if (identical(key, "HOURTYPE")) {
+    return(.TIMEFRAME_EXTRACTORS[["HOURTYPE"]](x))
+  }
+  as_timeframe(x, key, format = "numeric")
 }
 
 #' Ordinal position of labels within a vocabulary, as timeframe values
@@ -307,7 +396,10 @@ as_timeframe.default <- function(x, timeframe,
 .timeframe_vocab <- function(calendar, timeframe) {
   calendar <- .check_calendar(calendar, "calendar")
   tfs <- S7::prop(calendar, "timeframes")
-  timeframe <- .own_hour_timeframe(tfs, timeframe)
+  # the blocks of hours, asked for by their earlier name
+  if (identical(timeframe, "HOURTYPE") && .calendar_hour_blocks(calendar)) {
+    timeframe <- "HOUR"
+  }
   if (!timeframe %in% tfs) {
     .stop(paste0("calendar \"%s\" has no %s timeframe; it holds: %s"),
           .calendar_name(calendar, require = FALSE), timeframe,
@@ -330,238 +422,301 @@ as_timeframe.default <- function(x, timeframe,
 }
 
 # -----------------------------------------------------------------------------
-# HOUR and DAYHOUR
+# Share, width, weight: how a leaftable states the length of a timeslice
 # -----------------------------------------------------------------------------
-# Both are the hour of the day, labelled h00..h23. In a calendar `HOUR` is one
-# real hour of the year: its members are dated hours, each 1/8760 of a 365-day
-# year. `DAYHOUR` is the hour of an average day, a member that stands for that
-# hour on every day of its parent (a month, a season, a weekday).
-
-.HOUR_TIMEFRAMES <- c("HOUR", "DAYHOUR")
+# `share`  -- one unit of the timeslice's timeframe, as a fraction of the year
+# `width`  -- the length of the timeslice on the time axis, in those units
+# `weight` -- how many times the timeslice repeats; 0 leaves it out
+# `total`  -- share x width x weight, the part of the year the timeslice
+#             stands for; derived, and the weight the shared engine works with
+#
+# A timeframe may declare its unit in hours (`meta$units`): the share of its
+# timeslices is then that unit and `width` counts it. `HOUR` always has the
+# unit of one hour. A timeframe without a unit is its own unit: the share of
+# a timeslice is its own length.
 
 # Day counts of the year lengths a calendar of dated days can have
 .YEAR_DAYS <- 360:366
 
-#' The registry name of a timeframe: `DAYHOUR` is `HOUR` there
-#' @noRd
-.canonical_timeframe <- function(timeframe) {
-  timeframe[timeframe == "DAYHOUR"] <- "HOUR"
-  timeframe
-}
+# The columns of the leaftable that state the length of a timeslice
+.LENGTH_COLS <- c("share", "width", "weight", "total")
 
-#' The hour-of-day timeframe a calendar holds, for a request of either name
+# Relative tolerance of the checks on `share` and `total`
+.LENGTH_TOL <- 1e-9
+
+# Hours of the period the members of a typological timeframe tile
+.CYCLE_HOURS <- c(YDAY = 24, WEEK = 168)
+
+#' The day count of the year that equal values are one day or one hour of
 #'
-#' `timeframe` is returned unchanged unless it is one of the two hour-of-day
-#' names and `tfs` holds only the other one.
+#' `NA` unless all values of `share` are equal and one of them is `1 / D`
+#' (when `day`) or `1 / (24 * D)` for a year of `D` days (`.YEAR_DAYS`).
 #' @noRd
-.own_hour_timeframe <- function(tfs, timeframe) {
-  if (!timeframe %in% .HOUR_TIMEFRAMES || timeframe %in% tfs) {
-    return(timeframe)
-  }
-  other <- setdiff(.HOUR_TIMEFRAMES, timeframe)
-  if (other %in% tfs) other else timeframe
-}
-
-#' Whether shares are each one hour of a year
-#'
-#' `TRUE` when all `share` values are equal and one of them is `1 / (24 * D)`
-#' for a year of `D` days (`.YEAR_DAYS`). A calendar built with a
-#' `year_fraction` other than 1 scales its shares, so the share relative to
-#' `year_fraction` is accepted as well.
-#' @noRd
-.is_year_hour <- function(share, year_fraction = 1) {
-  if (!is.numeric(share) || length(share) == 0L || anyNA(share)) {
-    return(FALSE)
-  }
-  rng <- range(share)
-  if (rng[1L] <= 0 || rng[2L] - rng[1L] > 1e-9 * rng[2L]) return(FALSE)
-  one <- function(s) {
-    d <- 1 / (24 * s)
-    abs(d - round(d)) < 1e-6 && round(d) %in% .YEAR_DAYS
-  }
-  if (one(rng[1L])) return(TRUE)
-  yf <- year_fraction %||% 1
-  is.numeric(yf) && length(yf) == 1L && is.finite(yf) && yf > 0 &&
-    yf != 1 && one(rng[1L] / yf)
-}
-
-#' The shares of the members of a timeframe column of a leaftable
-#' @noRd
-.member_shares <- function(leaftable, timeframe, finest) {
-  if (identical(timeframe, finest)) return(leaftable$share)
-  as.numeric(rowsum(leaftable$share, as.character(leaftable[[timeframe]]),
-                    reorder = FALSE))
-}
-
-#' Whether a table holds a timeframe `HOUR` that is not one of real hours
-#'
-#' `TRUE` when `timeframes` holds `HOUR` and the shares of its members are
-#' not each one hour of a year: the hours of an average day, which belong to
-#' the timeframe `DAYHOUR`.
-#' @noRd
-.hour_is_dayhour <- function(leaftable, timeframes, year_fraction = 1) {
-  if (!"HOUR" %in% timeframes || !is.data.frame(leaftable) ||
-      !all(c("HOUR", "share") %in% names(leaftable)) ||
-      !is.numeric(leaftable$share)) {
-    return(FALSE)
-  }
-  sh <- .member_shares(leaftable, "HOUR", timeframes[length(timeframes)])
-  !.is_year_hour(sh, year_fraction)
-}
-
-#' Whether the tokens of a chain enumerate the hours of a year
-#'
-#' `defs` are the token definitions up to and including an hourly token.
-#' `TRUE` when every one of them has equal shares and their product has
-#' `24 * D` members for a year of `D` days: a token of dated days (`d365`)
-#' followed by `h24`.
-#' @noRd
-.tokens_enumerate_hours <- function(defs) {
-  n <- 1
-  for (d in defs) {
-    e <- d$expand()
-    if (diff(range(e$share)) > 1e-12) return(FALSE)
-    n <- n * nrow(e)
-  }
-  n %% 24 == 0 && (n / 24) %in% .YEAR_DAYS
-}
-
-#' The timeframes of a chain of tokens, coarse first
-#'
-#' Each token gives the timeframe it is registered with, except an hourly
-#' token (registered as `HOUR`): it gives `HOUR` when the chain down to it
-#' enumerates the hours of a year and `DAYHOUR` otherwise.
-#' @noRd
-.chain_timeframes <- function(defs) {
-  tfs <- vapply(defs, `[[`, character(1), "timeframe", USE.NAMES = FALSE)
-  i <- match("HOUR", tfs)
-  if (!is.na(i) && !.tokens_enumerate_hours(defs[seq_len(i)])) {
-    tfs[i] <- "DAYHOUR"
-  }
-  tfs
-}
-
-# -----------------------------------------------------------------------------
-# Width: the length of a timeslice on the time axis, in timeframe units
-# -----------------------------------------------------------------------------
-# `share` times the hours of the year is all the time a timeslice holds.
-# `width` counts that time in units of the timeslice's timeframe: a real hour
-# is 1 wide, and a `DAYHOUR` member of `s4_h24`, an average over 90 hours, is
-# 90 wide. One unit is `share x year hours / width` hours long.
-
-#' The day count of the year that equal shares are one day or one hour of
-#'
-#' `NA` unless all `share` values are equal and one of them is `1 / D` or
-#' `1 / (24 * D)` for a year of `D` days (`.YEAR_DAYS`). As in
-#' `.is_year_hour()`, the share relative to `year_fraction` is tried as well.
-#' @noRd
-.share_year_days <- function(share, year_fraction = 1) {
+.share_year_days <- function(share, day = TRUE) {
   if (!is.numeric(share) || length(share) == 0L || anyNA(share)) {
     return(NA_integer_)
   }
   rng <- range(share)
   if (rng[1L] <= 0 || rng[2L] - rng[1L] > 1e-9 * rng[2L]) return(NA_integer_)
-  yf <- year_fraction %||% 1
-  scaled <- is.numeric(yf) && length(yf) == 1L && is.finite(yf) && yf > 0 &&
-    yf != 1
-  for (k in c(1, if (scaled) yf)) {
-    for (per_day in c(24, 1)) {
-      d <- k / (per_day * rng[1L])
-      if (abs(d - round(d)) < 1e-6 && round(d) %in% .YEAR_DAYS) {
-        return(as.integer(round(d)))
-      }
+  for (per_day in c(24, if (day) 1)) {
+    d <- 1 / (per_day * rng[1L])
+    if (abs(d - round(d)) < 1e-6 && round(d) %in% .YEAR_DAYS) {
+      return(as.integer(round(d)))
     }
   }
   NA_integer_
 }
 
+#' The length of one cycle of each member of a timeframe: share x width
+#'
+#' For the finest timeframe, of each row; for a coarser one, summed over the
+#' rows of each member. The weight is left out: it repeats the cycle.
+#' @noRd
+.member_spans <- function(leaftable, timeframe, finest) {
+  span <- leaftable$share * (leaftable[["width"]] %||% 1)
+  if (identical(timeframe, finest)) return(span)
+  as.numeric(rowsum(span, as.character(leaftable[[timeframe]]),
+                    reorder = FALSE))
+}
+
+#' The declared units of a calendar, in hours, by timeframe
+#'
+#' `meta$units` as a named numeric vector, with `HOUR = 1` added when the
+#' calendar holds that timeframe: an hour is one hour, declared or not.
+#' @noRd
+.calendar_units <- function(meta, timeframes) {
+  u <- meta[["units"]]
+  u <- if (length(u) == 0L) numeric() else unlist(u)
+  if ("HOUR" %in% timeframes && !"HOUR" %in% names(u)) u[["HOUR"]] <- 1
+  u
+}
+
 #' The hours of the year a leaftable partitions
 #'
-#' `24 * D` when the members of a timeframe, finest first, are each one day
-#' or one hour of a year of `D` days (`d366_h24`: 8784, `m12_md360`: 8640,
-#' `w52_h168`: 8736); 8760 otherwise.
+#' `24 * D` for a year of `D` days, read from the shares: the finest
+#' timeframe with a unit gives `unit / share`; otherwise a timeframe, finest
+#' first, whose members are each one day or one hour of the year
+#' (`d366`: 8784, `m12_md360`: 8640, `w52_h168`: 8736). 8760 when the table
+#' does not tell.
 #' @noRd
-.year_hours <- function(leaftable, timeframes, year_fraction = 1) {
+.year_hours <- function(leaftable, timeframes, units = NULL) {
   finest <- timeframes[length(timeframes)]
+  u <- units[finest]
+  if (length(u) == 1L && !is.na(u)) {
+    d <- .share_year_days(leaftable$share / u, day = FALSE)
+    if (!is.na(d)) return(24 * d)
+  }
   for (tf in rev(timeframes)) {
-    d <- .share_year_days(.member_shares(leaftable, tf, finest),
-                          year_fraction)
+    d <- .share_year_days(.member_spans(leaftable, tf, finest))
     if (!is.na(d)) return(24 * d)
   }
   8760
 }
 
-#' Whether a leaftable and its timeframes can be given a width
+#' The timeframes of a chain of tokens, coarse first
 #' @noRd
-.width_ready <- function(leaftable, timeframes) {
+.chain_timeframes <- function(defs) {
+  vapply(defs, `[[`, character(1), "timeframe", USE.NAMES = FALSE)
+}
+
+#' The hours of the year a chain of tokens enumerates
+#'
+#' `24 * D` when the leading tokens have equal shares and their product
+#' counts the days or the hours of a year of `D` days (`d366` then `h24`:
+#' 8784; `w52` then `h168`: 8736); 8760 otherwise.
+#' @noRd
+.chain_year_hours <- function(defs) {
+  n <- 1
+  for (d in defs) {
+    e <- d$expand()
+    if (diff(range(e$share)) > 1e-12) break
+    n <- n * nrow(e)
+    if (n %in% .YEAR_DAYS) return(24 * n)
+    if (n %% 24 == 0 && (n / 24) %in% .YEAR_DAYS) return(n)
+  }
+  8760
+}
+
+#' Share, width and weight of timeslices of a given part of the year
+#'
+#' `total` is the part of the year each timeslice stands for and `year_hours`
+#' the hours of the year. Without `unit` and `cycle` a timeslice is its own
+#' unit: `share = total`, width 1, weight 1. With `unit` (hours) the share is
+#' the unit. With `cycle` (the period the members of the timeframe tile, see
+#' `.CYCLE_HOURS`) the timeslice is `piece` of every cycle (`piece` is the
+#' share of its label within the cycle): its length there is the width, in
+#' units, or the share itself when there is no unit. The weight is what
+#' remains: the times the unit, or the piece, repeats.
+#' @noRd
+.arrange_lengths <- function(total, year_hours, unit = NULL, cycle = NULL,
+                             piece = NULL) {
+  n <- length(total)
+  if (is.null(unit) && (is.null(cycle) || is.null(piece))) {
+    return(list(share = total, width = rep(1, n), weight = rep(1, n)))
+  }
+  len <- if (!is.null(cycle) && !is.null(piece)) {
+    piece * .CYCLE_HOURS[[cycle]]
+  } else {
+    rep(unit, n)
+  }
+  snap <- function(v) {
+    near <- abs(v - round(v)) < 1e-9
+    v[near] <- round(v[near])
+    v
+  }
+  if (is.null(unit)) {
+    share <- len / year_hours
+    width <- rep(1, n)
+  } else {
+    share <- rep(unit / year_hours, n)
+    width <- snap(len / unit)
+  }
+  list(share = share, width = width,
+       weight = snap(total / (share * width)))
+}
+
+#' Share, width and weight of timeslices finer than single hours
+#'
+#' `hour` is the member of the timeframe `HOUR` each timeslice belongs to.
+#' An hour is one hour long, so a timeslice is its part of that hour, as the
+#' share, and the times the hour repeats are its weight: a minute of an
+#' average day of a week (`wd7_h24_min60`) is one minute, 52.14 times. Under
+#' dated hours the weight is 1 and the share the whole of the timeslice.
+#' @noRd
+.arrange_under_hour <- function(total, hour, year_hours) {
+  per_hour <- as.numeric(stats::ave(total, hour, FUN = sum))
+  weight <- per_hour * year_hours
+  near <- abs(weight - round(weight)) < 1e-9
+  weight[near] <- round(weight[near])
+  list(share = total / weight, width = rep(1, length(total)),
+       weight = weight)
+}
+
+#' Whether a leaftable and its timeframes can be given the length columns
+#' @noRd
+.length_ready <- function(leaftable, timeframes) {
   is.data.frame(leaftable) && is.numeric(leaftable[["share"]]) &&
     is.character(timeframes) && length(timeframes) > 0L &&
     !anyNA(timeframes) && all(timeframes %in% names(leaftable))
 }
 
-#' The hours every leaf timeslice stands for: share times the year hours
-#' @noRd
-.leaf_hours <- function(leaftable, timeframes, year_fraction = 1) {
-  leaftable$share * .year_hours(leaftable, timeframes, year_fraction)
-}
-
-#' The width of a leaf timeslice when none is declared
+#' A leaftable with `width`, `weight` and `total`
 #'
-#' One unit of its timeframe. The hours of an average day (finest timeframe
-#' `DAYHOUR`) are as wide as the hours they hold, `share x year hours`, and
-#' never less than 1.
+#' `width` and `weight` are 1 where the table does not give them; `total` is
+#' always computed from the three. The four columns follow the timeframe
+#' columns in the order of `.LENGTH_COLS`. A table that cannot be given them
+#' (no numeric `share`, a timeframe column missing, a column that is not
+#' numeric) is returned as it is, for the validator to report.
 #' @noRd
-.default_width <- function(leaftable, timeframes, year_fraction = 1) {
-  if (identical(timeframes[length(timeframes)], "DAYHOUR")) {
-    return(pmax(1, .leaf_hours(leaftable, timeframes, year_fraction)))
+.with_lengths <- function(leaftable, timeframes) {
+  if (!.length_ready(leaftable, timeframes)) return(leaftable)
+  n <- nrow(leaftable)
+  for (nm in c("width", "weight")) {
+    if (!nm %in% names(leaftable)) leaftable[[nm]] <- rep(1, n)
+    if (!is.numeric(leaftable[[nm]])) return(leaftable)
   }
-  rep(1, nrow(leaftable))
+  leaftable$total <- leaftable$share * leaftable$width * leaftable$weight
+  rest <- setdiff(names(leaftable), c(timeframes, .LENGTH_COLS))
+  leaftable[c(timeframes, .LENGTH_COLS, rest)]
 }
 
-#' A leaftable with its `width` column, filled by the default when absent
-#'
-#' The column is placed after `weight`. A table that cannot be given a width
-#' (no numeric `share`, a timeframe column missing) is returned as it is.
+#' Timeslices to name in a message, by a logical index of the leaf rows
 #' @noRd
-.with_width <- function(leaftable, timeframes, year_fraction = 1) {
-  if (!.width_ready(leaftable, timeframes) ||
-      "width" %in% names(leaftable) || anyNA(leaftable$share)) {
-    return(leaftable)
+.leaf_preview <- function(leaftable, timeframes, hit) {
+  .preview(as.character(leaftable[[timeframes[length(timeframes)]]])[hit])
+}
+
+#' The validator's messages on `width`, `weight`, `total` and the units
+#'
+#' * `width` finite and above 0; `weight` finite and not below 0;
+#' * `total` equal to `share x width x weight`;
+#' * `meta$units`: positive hours, named by timeframes of the calendar;
+#' * the share of every timeslice of a finest timeframe with a unit is that
+#'   unit: equal over the rows and `unit / (24 * D)` hours of a year of `D`
+#'   days;
+#' * the members of a timeframe `HOUR` that is not the finest one are each
+#'   one hour long.
+#' @noRd
+.length_errors <- function(leaftable, timeframes, meta) {
+  errs <- character()
+  for (nm in c("width", "weight", "total")) {
+    v <- leaftable[[nm]]
+    if (!is.numeric(v) || any(!is.finite(v))) {
+      return(sprintf("`leaftable$%s` must be finite numeric values", nm))
+    }
   }
-  width <- .default_width(leaftable, timeframes, year_fraction)
-  at <- match("weight", names(leaftable))
-  if (is.na(at)) at <- match("share", names(leaftable))
-  cols <- names(leaftable)
-  leaftable$width <- width
-  leaftable[c(cols[seq_len(at)], "width", cols[-seq_len(at)])]
-}
-
-#' The validator's messages on the `width` column, or `character()`
-#'
-#' `width > 0`; there is no upper bound.
-#' @noRd
-.width_errors <- function(leaftable, timeframes) {
-  w <- leaftable$width
-  if (!is.numeric(w) || any(!is.finite(w))) {
-    return("`leaftable$width` must be finite numeric values")
+  bad <- leaftable$width <= 0
+  if (any(bad)) {
+    errs <- c(errs, sprintf(
+      paste0("`leaftable$width` must be > 0 (timeframe units); not so for ",
+             "timeslice(s): %s"), .leaf_preview(leaftable, timeframes, bad)))
   }
-  low <- w <= 0
-  if (!any(low)) return(character())
-  ids <- as.character(leaftable[[timeframes[length(timeframes)]]])
-  i <- which(low)[1L]
-  sprintf(
-    paste0("`leaftable$width` must be > 0 (timeframe units); not so for ",
-           "timeslice(s): %s (%s: width %g)"),
-    .preview(ids[low]), ids[i], w[i])
-}
+  bad <- leaftable$weight < 0
+  if (any(bad)) {
+    errs <- c(errs, sprintf(
+      paste0("`leaftable$weight` must be >= 0 (0 leaves a timeslice out); ",
+             "not so for timeslice(s): %s"),
+      .leaf_preview(leaftable, timeframes, bad)))
+  }
+  if (length(errs) > 0L) return(errs)
+  mass <- leaftable$share * leaftable$width * leaftable$weight
+  bad <- abs(leaftable$total - mass) > .LENGTH_TOL * pmax(mass, 1e-12)
+  if (any(bad)) {
+    errs <- c(errs, sprintf(
+      paste0("`leaftable$total` must equal share x width x weight; not so ",
+             "for timeslice(s): %s"),
+      .leaf_preview(leaftable, timeframes, bad)))
+  }
 
-#' The `year_fraction` the shares of a calendar may be scaled by
-#'
-#' A calendar built with `year_fraction` scales its shares; a subset keeps
-#' the shares of its source and only records their sum, so for a subset the
-#' shares are read as they are.
-#' @noRd
-.share_scale <- function(meta) {
-  if (!is.list(meta) || !is.null(meta[["coverage"]])) return(1)
-  meta[["year_fraction"]] %||% 1
+  u <- meta[["units"]]
+  if (length(u) > 0L) {
+    uv <- suppressWarnings(as.numeric(unlist(u)))
+    if (is.null(names(u)) || any(!nzchar(names(u))) || anyNA(uv) ||
+        any(!is.finite(uv)) || any(uv <= 0) || anyDuplicated(names(u))) {
+      return(c(errs, paste0("`meta$units` must be positive numbers (hours) ",
+                            "named by timeframe")))
+    }
+    stray <- setdiff(names(u), timeframes)
+    if (length(stray) > 0L) {
+      return(c(errs, sprintf(
+        "`meta$units` names timeframes the calendar does not hold: %s",
+        .preview(stray))))
+    }
+  }
+  units <- .calendar_units(meta, timeframes)
+  finest <- timeframes[length(timeframes)]
+  if (finest %in% names(units)) {
+    unit <- units[[finest]]
+    sh <- leaftable$share
+    ok <- !is.na(.share_year_days(sh / unit, day = FALSE))
+    if (!ok) {
+      # the rows that are not the unit of the year the others agree on
+      d <- unit / (24 * sh)
+      good <- abs(d - round(d)) < 1e-6 & round(d) %in% .YEAR_DAYS
+      if (any(good)) {
+        ref <- as.numeric(names(which.max(table(round(d[good])))))
+        good <- good & round(d) == ref
+      }
+      errs <- c(errs, sprintf(
+        paste0("the share of a timeslice of timeframe `%s` must be one unit ",
+               "of it: %g hour(s) of the year (%g/8760 in a 365-day year); ",
+               "the hours a timeslice spans are its width and the times it ",
+               "repeats its weight. Not so for timeslice(s): %s"),
+        finest, unit, unit, .leaf_preview(leaftable, timeframes, !good)))
+    }
+  }
+  if ("HOUR" %in% timeframes && !identical(finest, "HOUR") &&
+      "HOUR" %in% names(leaftable)) {
+    # single hours above a finer timeframe are one hour long together; a
+    # block of hours (`DAY`, `NIGHT`, `PEAK`) is as long as its hours
+    labs <- sub("^.*_", "", as.character(leaftable[["HOUR"]]))
+    span <- .member_spans(leaftable, "HOUR", finest)
+    if (!.is_hour_block(labs) &&
+        is.na(.share_year_days(span, day = FALSE))) {
+      errs <- c(errs, paste0(
+        "the members of timeframe `HOUR` must each be one hour long ",
+        "(share x width summed to 1/8760 of a 365-day year)"))
+    }
+  }
+  errs
 }

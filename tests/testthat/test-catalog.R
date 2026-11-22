@@ -11,14 +11,16 @@ test_that("calendar_catalog() lists 43 designs with consistent metadata", {
 })
 
 test_that("every catalog id builds with the advertised timeslice count and
-           shares summing to 1", {
+           stands for the whole year", {
   cat_df <- calendar_catalog()
   for (i in seq_len(nrow(cat_df))) {
     cal <- calendar(cat_df$id[i])
     leaves <- S7::prop(cal, "leaftable")
     expect_equal(nrow(leaves), cat_df$n_timeslices[i], info = cat_df$id[i])
-    expect_equal(sum(leaves$share), 1, tolerance = 1e-9,
+    expect_equal(sum(leaves$total), 1, tolerance = 1e-9,
                  info = cat_df$id[i])
+    expect_equal(leaves$total, leaves$share * leaves$width * leaves$weight,
+                 tolerance = 1e-12, info = cat_df$id[i])
   }
 })
 
@@ -42,15 +44,15 @@ test_that("catalog calendars carry coverage/regularity metadata", {
   expect_equal(meta2$regularity, "irregular")
 })
 
-test_that("shares are duration-proportional (the timeslices fix)", {
-  expect_equal(S7::prop(calendar("m12"), "leaftable")$share[1], 31 / 365,
+test_that("timeslices are duration-proportional (the timeslices fix)", {
+  expect_equal(S7::prop(calendar("m12"), "leaftable")$total[1], 31 / 365,
                tolerance = 1e-12)
   s4 <- S7::prop(calendar("s4"), "leaftable")
-  expect_equal(s4$share[s4$SEASON == "WIN"], 90 / 365, tolerance = 1e-12)
+  expect_equal(s4$total[s4$SEASON == "WIN"], 90 / 365, tolerance = 1e-12)
   wk2 <- S7::prop(calendar("wk2"), "leaftable")
-  expect_equal(wk2$share, c(5, 2) / 7, tolerance = 1e-12)
+  expect_equal(wk2$total, c(5, 2) / 7, tolerance = 1e-12)
   hp3 <- S7::prop(calendar("hp3"), "leaftable")
-  expect_equal(hp3$share, c(12, 8, 4) / 24, tolerance = 1e-12)
+  expect_equal(hp3$total, c(11, 4, 9) / 24, tolerance = 1e-12)
 })
 
 # The m12_md* family (non-Cartesian) -------------------------------------------
@@ -85,7 +87,7 @@ test_that("m12_md365_h24 nests hours inside ragged days", {
   expect_equal(datetime_to_timeslice(dtm, cal), "m02_d28_h13")
 })
 
-# SEASON / DAYTYPE / HOURTYPE axes ---------------------------------------------
+# SEASON / DAYTYPE axes and the hour types -------------------------------------
 
 test_that("new type axes extract from datetimes", {
   # 2021-01-15 = Friday, 2021-01-16 = Saturday
@@ -97,12 +99,20 @@ test_that("new type axes extract from datetimes", {
                             format = "token"), "WORKDAY")
   expect_equal(as_timeframe(lubridate::ymd("2021-01-16"), "DAYTYPE",
                             format = "token"), "WEEKEND")
-  expect_equal(as_timeframe(lubridate::ymd_h("2021-01-15 18", tz = "UTC"),
-                            "HOURTYPE", format = "token"), "PEAK")
-  expect_equal(as_timeframe(lubridate::ymd_h("2021-01-15 03", tz = "UTC"),
-                            "HOURTYPE", format = "token"), "NIGHT")
-  expect_equal(as_timeframe(lubridate::ymd_h("2021-01-15 12", tz = "UTC"),
-                            "HOURTYPE", format = "token"), "DAY")
+  # the hour types are timeslices of HOUR; a datetime falls in a block
+  hrs <- lubridate::ymd_h(c("2021-01-15 18", "2021-01-15 03",
+                            "2021-01-15 12"), tz = "UTC")
+  expect_identical(dtm2tsl(hrs, "hp3"), c("PEAK", "NIGHT", "DAY"))
+  # the earlier name of the request still answers
+  withr::local_options(lifecycle_verbosity = "quiet")
+  expect_equal(as_timeframe(hrs, "HOURTYPE", format = "token"),
+               c("PEAK", "NIGHT", "DAY"))
+  expect_equal(as_timeframe(hrs, "HOURTYPE"), c(2, 3, 1))
+  # hour 21 is night; the day block is one piece
+  h21 <- lubridate::ymd_h(c("2021-01-15 21", "2021-01-15 16",
+                            "2021-01-15 06", "2021-01-15 05"), tz = "UTC")
+  expect_identical(dtm2tsl(h21, "hp3"), c("NIGHT", "DAY", "DAY", "NIGHT"))
+  expect_false("HOURTYPE" %in% CORE_TIMEFRAMES)
 })
 
 test_that("type-axis calendars map instants to composite timeslices", {
@@ -147,7 +157,7 @@ test_that("a Calendar storing its leaf column as `key` is still read", {
   new <- calendar("m12_h24")
   old <- .old_form_calendar("m12_h24")
   expect_null(attr(old, "leaf", exact = TRUE))
-  expect_identical(nestedscales::scale_leaf_column(old), "DAYHOUR")
+  expect_identical(nestedscales::scale_leaf_column(old), "HOUR")
   expect_identical(calendar_timeslices(old), calendar_timeslices(new))
   expect_identical(calendar_leaftable(old), calendar_leaftable(new))
   expect_identical(calendar_id(old), calendar_id(new))
@@ -183,7 +193,7 @@ test_that("a calendar saved under an earlier class reads and rebuilds", {
   )
   # a write path swaps in the current class
   f <- filter_calendar(old, "MONTH", "m01")
-  expect_identical(S7::prop(f, "leaf"), "DAYHOUR")
+  expect_identical(S7::prop(f, "leaf"), "HOUR")
   expect_equal(calendar_leaftable(f),
                calendar_leaftable(filter_calendar(new, "MONTH", "m01")))
   expect_identical(calendar_tree(old)$part, calendar_tree(new)$part)

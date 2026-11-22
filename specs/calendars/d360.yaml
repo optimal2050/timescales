@@ -1,1443 +1,1804 @@
 name: spec_d360
 timeframes: YDAY
+year_fraction: 1.0
 leaftable:
 - YDAY: d001
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d001
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d002
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d002
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d003
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d003
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d004
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d004
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d005
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d005
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d006
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d006
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d007
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d007
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d008
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d008
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d009
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d009
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d010
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d010
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d011
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d011
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d012
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d012
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d013
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d013
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d014
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d014
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d015
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d015
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d016
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d016
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d017
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d017
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d018
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d018
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d019
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d019
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d020
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d020
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d021
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d021
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d022
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d022
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d023
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d023
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d024
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d024
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d025
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d025
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d026
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d026
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d027
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d027
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d028
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d028
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d029
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d029
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d030
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d030
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d031
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d031
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d032
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d032
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d033
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d033
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d034
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d034
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d035
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d035
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d036
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d036
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d037
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d037
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d038
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d038
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d039
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d039
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d040
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d040
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d041
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d041
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d042
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d042
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d043
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d043
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d044
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d044
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d045
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d045
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d046
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d046
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d047
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d047
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d048
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d048
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d049
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d049
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d050
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d050
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d051
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d051
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d052
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d052
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d053
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d053
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d054
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d054
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d055
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d055
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d056
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d056
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d057
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d057
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d058
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d058
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d059
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d059
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d060
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d060
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d061
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d061
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d062
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d062
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d063
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d063
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d064
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d064
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d065
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d065
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d066
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d066
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d067
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d067
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d068
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d068
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d069
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d069
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d070
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d070
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d071
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d071
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d072
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d072
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d073
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d073
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d074
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d074
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d075
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d075
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d076
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d076
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d077
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d077
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d078
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d078
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d079
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d079
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d080
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d080
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d081
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d081
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d082
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d082
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d083
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d083
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d084
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d084
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d085
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d085
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d086
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d086
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d087
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d087
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d088
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d088
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d089
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d089
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d090
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d090
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d091
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d091
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d092
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d092
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d093
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d093
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d094
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d094
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d095
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d095
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d096
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d096
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d097
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d097
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d098
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d098
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d099
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d099
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d100
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d100
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d101
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d101
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d102
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d102
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d103
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d103
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d104
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d104
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d105
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d105
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d106
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d106
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d107
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d107
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d108
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d108
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d109
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d109
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d110
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d110
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d111
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d111
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d112
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d112
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d113
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d113
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d114
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d114
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d115
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d115
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d116
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d116
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d117
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d117
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d118
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d118
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d119
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d119
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d120
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d120
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d121
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d121
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d122
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d122
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d123
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d123
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d124
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d124
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d125
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d125
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d126
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d126
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d127
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d127
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d128
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d128
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d129
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d129
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d130
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d130
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d131
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d131
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d132
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d132
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d133
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d133
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d134
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d134
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d135
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d135
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d136
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d136
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d137
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d137
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d138
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d138
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d139
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d139
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d140
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d140
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d141
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d141
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d142
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d142
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d143
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d143
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d144
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d144
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d145
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d145
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d146
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d146
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d147
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d147
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d148
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d148
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d149
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d149
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d150
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d150
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d151
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d151
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d152
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d152
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d153
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d153
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d154
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d154
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d155
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d155
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d156
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d156
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d157
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d157
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d158
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d158
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d159
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d159
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d160
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d160
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d161
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d161
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d162
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d162
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d163
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d163
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d164
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d164
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d165
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d165
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d166
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d166
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d167
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d167
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d168
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d168
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d169
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d169
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d170
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d170
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d171
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d171
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d172
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d172
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d173
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d173
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d174
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d174
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d175
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d175
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d176
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d176
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d177
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d177
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d178
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d178
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d179
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d179
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d180
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d180
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d181
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d181
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d182
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d182
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d183
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d183
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d184
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d184
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d185
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d185
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d186
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d186
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d187
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d187
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d188
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d188
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d189
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d189
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d190
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d190
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d191
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d191
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d192
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d192
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d193
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d193
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d194
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d194
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d195
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d195
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d196
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d196
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d197
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d197
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d198
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d198
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d199
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d199
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d200
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d200
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d201
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d201
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d202
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d202
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d203
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d203
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d204
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d204
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d205
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d205
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d206
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d206
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d207
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d207
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d208
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d208
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d209
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d209
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d210
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d210
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d211
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d211
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d212
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d212
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d213
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d213
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d214
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d214
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d215
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d215
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d216
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d216
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d217
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d217
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d218
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d218
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d219
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d219
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d220
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d220
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d221
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d221
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d222
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d222
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d223
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d223
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d224
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d224
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d225
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d225
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d226
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d226
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d227
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d227
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d228
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d228
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d229
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d229
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d230
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d230
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d231
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d231
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d232
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d232
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d233
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d233
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d234
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d234
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d235
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d235
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d236
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d236
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d237
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d237
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d238
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d238
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d239
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d239
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d240
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d240
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d241
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d241
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d242
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d242
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d243
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d243
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d244
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d244
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d245
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d245
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d246
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d246
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d247
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d247
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d248
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d248
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d249
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d249
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d250
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d250
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d251
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d251
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d252
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d252
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d253
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d253
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d254
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d254
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d255
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d255
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d256
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d256
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d257
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d257
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d258
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d258
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d259
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d259
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d260
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d260
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d261
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d261
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d262
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d262
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d263
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d263
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d264
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d264
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d265
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d265
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d266
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d266
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d267
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d267
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d268
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d268
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d269
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d269
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d270
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d270
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d271
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d271
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d272
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d272
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d273
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d273
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d274
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d274
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d275
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d275
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d276
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d276
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d277
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d277
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d278
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d278
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d279
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d279
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d280
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d280
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d281
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d281
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d282
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d282
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d283
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d283
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d284
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d284
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d285
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d285
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d286
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d286
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d287
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d287
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d288
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d288
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d289
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d289
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d290
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d290
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d291
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d291
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d292
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d292
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d293
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d293
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d294
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d294
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d295
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d295
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d296
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d296
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d297
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d297
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d298
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d298
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d299
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d299
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d300
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d300
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d301
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d301
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d302
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d302
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d303
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d303
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d304
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d304
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d305
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d305
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d306
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d306
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d307
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d307
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d308
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d308
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d309
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d309
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d310
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d310
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d311
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d311
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d312
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d312
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d313
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d313
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d314
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d314
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d315
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d315
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d316
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d316
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d317
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d317
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d318
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d318
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d319
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d319
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d320
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d320
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d321
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d321
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d322
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d322
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d323
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d323
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d324
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d324
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d325
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d325
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d326
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d326
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d327
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d327
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d328
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d328
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d329
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d329
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d330
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d330
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d331
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d331
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d332
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d332
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d333
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d333
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d334
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d334
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d335
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d335
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d336
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d336
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d337
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d337
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d338
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d338
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d339
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d339
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d340
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d340
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d341
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d341
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d342
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d342
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d343
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d343
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d344
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d344
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d345
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d345
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d346
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d346
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d347
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d347
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d348
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d348
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d349
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d349
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d350
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d350
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d351
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d351
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d352
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d352
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d353
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d353
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d354
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d354
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d355
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d355
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d356
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d356
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d357
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d357
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d358
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d358
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d359
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d359
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0
 - YDAY: d360
-  share: 0.0027778
-  weight: 24.3333333
   timeslice: d360
+  share: 0.00277777777777778
+  width: 1.0
+  weight: 1.0

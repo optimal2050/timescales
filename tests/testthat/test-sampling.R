@@ -12,19 +12,29 @@ test_that("filter_calendar records coverage against the root parent", {
   m <- S7::prop(win, "meta")
   expect_equal(m$name, "s4_h24[SEASON:WIN]")
   expect_equal(m$parent_name, "s4_h24")
-  expect_equal(m$parent_totals,
-               c(share = sum(lt$share), weight = sum(lt$weight)))
+  expect_equal(m$parent_totals, c(total = sum(lt$total)))
   keep <- lt$SEASON == "WIN"
-  expect_equal(unname(m[["coverage"]]["share"]),
-               sum(lt$share[keep]) / sum(lt$share))
+  expect_equal(unname(m[["coverage"]]["total"]),
+               sum(lt$total[keep]) / sum(lt$total))
   # year_fraction invariant untouched
-  expect_equal(m$year_fraction, sum(calendar_leaftable(win)$share))
-  # the accessor: named over both built-in weights; scalar with weight=
-  expect_equal(names(calendar_coverage(win)), c("share", "weight"))
-  expect_equal(calendar_coverage(win, "share"),
-               unname(m[["coverage"]]["share"]))
+  expect_equal(m$year_fraction, sum(calendar_leaftable(win)$total))
+  # the kept rows are those of the calendar, column for column
+  expect_identical(calendar_leaftable(win), {
+    k <- lt[keep, , drop = FALSE]
+    rownames(k) <- NULL
+    k
+  })
+  # the accessor: one figure, named; a bare number with weight=
+  expect_equal(names(calendar_coverage(win)), "total")
+  expect_equal(calendar_coverage(win, "total"),
+               unname(m[["coverage"]]["total"]))
+  # the names of the two figures an earlier version reported give it too
+  expect_identical(calendar_coverage(win, "share"),
+                   calendar_coverage(win, "total"))
+  expect_identical(calendar_coverage(win, "weight"),
+                   calendar_coverage(win, "total"))
   # an unsampled calendar reports 1
-  expect_equal(calendar_coverage(cal), c(share = 1, weight = 1))
+  expect_equal(calendar_coverage(cal), c(total = 1))
 })
 
 test_that("filter-of-filter composes against the root, not the step", {
@@ -52,7 +62,7 @@ test_that("a filter that keeps everything is a true no-op", {
 test_that("tampered coverage is rejected by the validator", {
   win <- filter_calendar(calendar("s4_h24"), "SEASON", "WIN")
   m <- S7::prop(win, "meta")
-  m$coverage <- c(share = 0.5, weight = 0.5)   # a lie
+  m$coverage <- c(total = 0.5)   # a lie
   expect_error(
     Calendar(leaftable  = S7::prop(win, "leaftable"),
              timeframes = S7::prop(win, "timeframes"),
@@ -75,7 +85,7 @@ test_that("the catalog's coverage_class never collides with sampling", {
   cal <- calendar("m12_md365")
   expect_equal(S7::prop(cal, "meta")$coverage_class, "truncated")
   expect_null(S7::prop(cal, "meta")[["coverage"]])
-  expect_equal(calendar_coverage(cal), c(share = 1, weight = 1))
+  expect_equal(calendar_coverage(cal), c(total = 1))
 })
 
 test_that("prune of a filtered calendar keeps the bookkeeping consistent", {
@@ -102,12 +112,12 @@ test_that("calendar_ancestry enumerates every ordered timeframe pair", {
   expect_named(anc, c("parent_timeframe", "parent",
                       "child_timeframe", "child"))
   expect_setequal(unique(anc$parent_timeframe), "QUARTER")
-  expect_equal(nrow(anc[anc$child_timeframe == "DAYHOUR", ]), 4 * 24)
+  expect_equal(nrow(anc[anc$child_timeframe == "HOUR", ]), 4 * 24)
   # single-frame calendars have no pairs
   expect_equal(nrow(calendar_ancestry(calendar("m12"))), 0L)
 })
 
 test_that("calendar_timeframes(finest = TRUE) returns the leaf layer", {
   expect_equal(calendar_timeframes(calendar("q4_h24"), finest = TRUE),
-               "DAYHOUR")
+               "HOUR")
 })

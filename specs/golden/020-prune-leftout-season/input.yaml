@@ -1,0 +1,5 @@
+structure: s4_h24_win
+op: prune
+params:
+  timeframe: SEASON
+input: []

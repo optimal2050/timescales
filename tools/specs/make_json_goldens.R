@@ -46,15 +46,26 @@ tab <- function(df) list(
   })
 )
 
-# A calendar spec: list(name = , args = list(...), filter = list(tf, labels),
-# prune = tf) -- rebuilt identically by every binding.
-cal <- function(name, ..., filter = NULL, prune = NULL) {
-  list(name = name, args = list(...), filter = filter, prune = prune)
+# A calendar spec: list(name = , args = list(...), filter = list(tf, members),
+# leave_out = list(tf, members), prune = tf) -- rebuilt identically by every
+# binding. `filter` keeps the leaf timeslices under the named members of a
+# timeframe; `leave_out` keeps every row and sets the weight of the leaf
+# timeslices OUTSIDE the named members to 0; `prune` comes last.
+cal <- function(name, ..., filter = NULL, leave_out = NULL, prune = NULL) {
+  list(name = name, args = list(...), filter = filter,
+       leave_out = leave_out, prune = prune)
 }
 build_cal <- function(spec) {
   x <- do.call(calendar, c(list(spec$name), spec$args))
   if (!is.null(spec$filter)) {
-    x <- filter_calendar(x, spec$filter[[1]], unlist(spec$filter[[2]]))
+    x <- filter_calendar(x, spec$filter[[1]],
+                         timeslice = unlist(spec$filter[[2]]))
+  }
+  if (!is.null(spec$leave_out)) {
+    lt <- calendar_leaftable(x)
+    lt$weight[!lt[[spec$leave_out[[1]]]] %in% unlist(spec$leave_out[[2]])] <- 0
+    x <- Calendar(leaftable = lt, timeframes = S7::prop(x, "timeframes"),
+                  members = S7::prop(x, "members"), meta = S7::prop(x, "meta"))
   }
   if (!is.null(spec$prune)) x <- prune_calendar(x, spec$prune)
   x
@@ -67,10 +78,15 @@ describe <- function(x) {
   list(
     frames = vec(calendar_timeframes(x)),
     members = lapply(S7::prop(x, "members"), vec),
-    n = nrow(lt), share_sum = sum(lt$share), weight_sum = sum(lt$weight),
+    leaf = S7::prop(x, "leaf"),
+    n = nrow(lt), share_sum = sum(lt$share), width_sum = sum(lt$width),
+    weight_sum = sum(lt$weight), total_sum = sum(lt$total),
     name = m[["name"]], parent_name = m[["parent_name"]],
     year_fraction = m[["year_fraction"]] %||% 1,
     tokens = if (!is.null(m$tokens)) as.list(m$tokens),
+    units = if (!is.null(m$units)) as.list(m$units),
+    id = calendar_id(x),
+    sampled_from = calendar_source(x, record = TRUE),
     alignment = if (!is.null(m$alignment)) as.list(m$alignment),
     year_start = m$year_start, utc_offset_minutes = m$utc_offset_minutes,
     coverage_class = m[["coverage_class"]], regularity = m[["regularity"]],
@@ -81,6 +97,7 @@ describe <- function(x) {
 }
 
 encode <- function(v) {
+  if (is.null(v)) return(list(kind = "null"))
   if (S7::S7_inherits(v, Calendar)) return(list(kind = "calendar", value = describe(v)))
   if (is.data.frame(v)) return(list(kind = "table", value = rows(v)))
   if (inherits(v, "POSIXct")) return(list(kind = "datetime", value = iso(v)))
@@ -143,12 +160,29 @@ call("construct", "filter_calendar", cal("m12_h24"), "MONTH", c("m01", "m07"))
 call("construct", "filter_calendar", cal("d365_h24"), "YDAY",
      sprintf("d%03d", c(15, 105, 196, 288)))
 call("construct", "filter_calendar", cal("m12_h24", filter = list("MONTH", "m01")),
-     "HOUR", c("h00", "h12"))
+     "HOUR", token = c("h00", "h12"))
+call("construct", "filter_calendar", cal("m12_h24"), "HOUR", c("m01_h00", "m07_h12"))
+call("construct", "filter_calendar", cal("m12_h24"), "HOUR", c("h00", "h12"))
+call("construct", "filter_calendar", cal("s4_hp3"), "HOUR", token = "PEAK")
+call("construct", "calendar_build", "hp3", "h24")
+call("construct", "upgrade_calendar", cal("s4_h24", leave_out = list("SEASON", "WIN")))
 call("construct", "filter_calendar", cal("m12"), "MONTH", "m13")
 for (tf in c("ANNUAL", "MONTH", "MDAY")) {
   call("construct", "prune_calendar", cal("m12_md365_h24"), tf)
 }
 call("construct", "prune_calendar", cal("fy04_q4_h24"), "QUARTER")
+call("construct", "prune_calendar", cal("s4_hp3"), "SEASON")
+call("construct", "prune_calendar",
+     cal("s4_h24", leave_out = list("SEASON", "WIN")), "SEASON")
+for (id in c("d365_h24", "s4_h24", "s4_hp3", "d365_hp3", "wd7", "wk2", "m12",
+             "w52_h168")) {
+  call("construct", "calendar_width", cal(id))
+}
+call("construct", "calendar_width",
+     cal("d365_h24", filter = list("YDAY", c("d015", "d196"))))
+call("construct", "calendar_source",
+     cal("d365_h24", filter = list("YDAY", c("d015", "d196"))), record = TRUE)
+call("construct", "calendar_source", cal("m12"), record = TRUE)
 
 # ---- datetimes --------------------------------------------------------------- #
 
@@ -185,6 +219,11 @@ call("datetime", "as_timeframe", c(0, 5, 23, NA), "HOUR", format = "token")
 call("datetime", "as_timeframe", c(1, 3, 12), "MONTH", format = "token",
      calendar = cal("m12a"))
 call("datetime", "as_timeframe", dts, "FORTNIGHT")
+call("datetime", "as_timeframe", dts, "DAYHOUR")
+call("datetime", "datetime_to_timeslice", utc(sprintf("2021-01-15 %02d:00:00", 0:23)),
+     cal("s4_hp3"))
+call("datetime", "datetime_to_timeslice", dts,
+     cal("s4_h24", leave_out = list("SEASON", "WIN")))
 
 # ---- grids and maps -------------------------------------------------------- #
 
@@ -195,6 +234,14 @@ call("grid", "expand_calendar", cal("q4"), 2020L, by = "day")
 call("grid", "expand_calendar", cal("fy04_m12"), 2021L, by = "day")
 call("grid", "expand_calendar", cal("m12_h24", utc_offset_minutes = 120L), 2021L)
 call("grid", "expand_calendar", cal("s4"), c(2020L, 2021L), by = "week")
+call("grid", "expand_calendar", cal("hp3"), 2021L)
+call("grid", "calendar_map_between",
+     cal("s4_h24", leave_out = list("SEASON", "WIN")), cal("q4"), 2021L,
+     ordered = FALSE)
+call("grid", "calendar_map", cal("s4_hp3"), "HOUR", "SEASON", ordered = FALSE)
+call("grid", "calendar_layout", cal("s4_hp3"))
+call("grid", "calendar_layout", cal("m12_h24"))
+call("grid", "calendar_layout", cal("s4_h24", leave_out = list("SEASON", "WIN")))
 pairs <- list(c("m12", "q4"), c("q4", "m12"), c("d365_h24", "m12_h24"),
               c("w52", "m12"), c("w53", "m12"), c("d360", "m12"), c("m12", "d360"),
               c("fy04_q4", "q4"), c("s4", "m12"), c("wd7_h24", "hp3"),
@@ -207,20 +254,24 @@ for (p in pairs) {
 call("grid", "calendar_map_between", cal("m12"), cal("q4"), c(2020L, 2021L),
      by = "day", ordered = FALSE)
 call("grid", "calendar_map", cal("m12_h24"), "MONTH", "HOUR", ordered = FALSE)
+call("grid", "calendar_map", cal("m12_h24"), "MONTH", "DAYHOUR")
 call("grid", "calendar_map", cal("m12_md365_h24"), "MDAY", "MONTH", ordered = FALSE)
 call("grid", "calendar_map", cal("m12"), cal("q4"), "MONTH")
 
 # ---- recast ------------------------------------------------------------------- #
 
-lt_of <- function(id) calendar_leaftable(calendar(id))
-d_m12 <- data.frame(timeslice = lt_of("m12")$timeslice, v = 1:12,
+ts_of <- function(id) calendar_timeslices(calendar(id))
+d_m12 <- data.frame(timeslice = ts_of("m12"), v = 1:12,
                     p = c(5, 5, 5, 6, 6, 6, 7, 7, 7, 8, 8, 8))
 d_m12_ids <- rbind(cbind(d_m12, id = "A"), cbind(transform(d_m12, v = v * 2), id = "B"))
 d_m12_na <- d_m12; d_m12_na$v[2] <- NA
 d_q4 <- data.frame(timeslice = c("Q1", "Q2", "Q3", "Q4"), v = c(90, 91, 92, 92),
                    p = c(1, 2, 3, 4))
-d_m12h <- data.frame(timeslice = lt_of("m12_h24")$timeslice,
+d_m12h <- data.frame(timeslice = ts_of("m12_h24"),
                      v = seq_len(288) / 10)
+d_hp3 <- data.frame(timeslice = ts_of("s4_hp3"), v = c(11, 4, 9) * 1:12)
+d_s4h <- data.frame(timeslice = ts_of("s4_h24"), v = seq_len(96))
+left <- cal("s4_h24", leave_out = list("SEASON", "WIN"))
 RULES <- c("sum", "mean", "weighted_mean", "copy", "sd")
 for (r in RULES) {
   call("recast", "recast_calendar", d_m12, cal("m12"), cal("q4"), 2021L, rule = r,
@@ -258,35 +309,70 @@ call("recast", "recast_calendar", d_m12, cal("m12"), cal("q4"), 2021L,
      rule = "sum", values = "v", parent = "MONTH")
 d_tb <- data.frame(timeslice = c("Q1", "Q2", "Q3", "Q4"), v = c(9, 18, 27, 36),
                    year = 2021)
-call("recast", "recast_to_timebase", d_tb, cal("q4"), rule = "sum", by = "day",
+call("recast", "recast_to_datetime", d_tb, cal("q4"), rule = "sum", by = "day",
      ordered = FALSE)
-call("recast", "recast_to_timebase", d_tb[, 1:2], cal("q4"), year = 2020L,
+call("recast", "recast_to_datetime", d_tb[, 1:2], cal("q4"), year = 2020L,
      rule = "mean", by = "month", ordered = FALSE)
+call("recast", "recast_to_datetime", d_hp3[1:3, ], cal("s4_hp3"), year = 2021L,
+     rule = "sum", by = "month", ordered = FALSE)
+for (r in c("sum", "mean", "weighted_mean")) {
+  # blocks of hours, on the default (hourly) grid
+  call("recast", "recast_calendar", d_hp3, cal("s4_hp3"), cal("q4"), 2021L, rule = r)
+  call("recast", "recast_calendar", d_hp3, cal("s4_hp3"), "SEASON", 2021L, rule = r)
+  call("recast", "recast_calendar", d_m12h, cal("m12_h24"), cal("s4_hp3"), 2021L,
+       rule = r)
+  # timeslices left out: with values given for them, and without
+  call("recast", "recast_calendar", d_s4h, left, cal("q4"), 2021L, rule = r,
+       na_action = "keep")
+  call("recast", "recast_calendar", d_s4h[1:24, ], left, "ANNUAL", 2021L, rule = r)
+}
 dt_rows <- data.frame(datetime = base_calendar(2021L, by = "day")$datetime[1:120],
                       v = 1:120, weight = rep(c(1, 2), 60))
-call("recast", "recast_from_timebase", dt_rows, cal("m12"), rule = "sum")
-call("recast", "recast_from_timebase", dt_rows, cal("m12"), rule = "weighted_mean")
-call("recast", "recast_from_timebase", dt_rows, cal("q4"), year = 2021L, rule = "sd")
-call("recast", "recast_from_timebase", dt_rows, cal("d360", filter = list(
+call("recast", "recast_from_datetime", dt_rows, cal("m12"), rule = "sum")
+call("recast", "recast_from_datetime", dt_rows, cal("m12"), rule = "weighted_mean")
+call("recast", "recast_from_datetime", dt_rows, cal("q4"), year = 2021L, rule = "sd")
+call("recast", "recast_from_datetime", dt_rows, cal("d360", filter = list(
   "YDAY", sprintf("d%03d", 1:60))), year = 2021L, rule = "sum")
-call("recast", "recast_from_timebase", dt_rows, cal("d360", filter = list(
+call("recast", "recast_from_datetime", dt_rows, cal("d360", filter = list(
   "YDAY", sprintf("d%03d", 1:60))), year = 2021L, rule = "sum", na_action = "keep")
+hr_rows <- data.frame(datetime = base_calendar(2021L, by = "hour")$datetime[1:240],
+                      v = 1:240)
+call("recast", "recast_from_datetime", hr_rows, cal("s4_hp3"), year = 2021L,
+     rule = "sum")
+call("recast", "recast_from_datetime", hr_rows, cal("m12_h24"), year = 2021L,
+     rule = "mean")
 
 # ---- navigation, join, conversions ------------------------------------------- #
 
 m <- cal("m12_h24")
 call("navigate", "calendar_children", m, "MONTH", "m02")
+call("navigate", "calendar_parents", m, "HOUR", "m02_h05")
+call("navigate", "calendar_parents", m, "HOUR", token = "h05")
 call("navigate", "calendar_parents", m, "HOUR", "h05")
 call("navigate", "calendar_descendants", cal("m12_md365_h24"), "MONTH", "m02")
-call("navigate", "calendar_ancestors", cal("m12_md365_h24"), "HOUR", "h05")
-call("navigate", "calendar_children", m, "HOUR", "h05")
+call("navigate", "calendar_ancestors", cal("m12_md365_h24"), "HOUR", token = "h05")
+call("navigate", "calendar_children", m, "HOUR", token = "h05")
+call("navigate", "calendar_next", cal("s4_hp3"), within = "SEASON")
+call("navigate", "calendar_next", cal("q4_h24"), "QUARTER")
 call("navigate", "calendar_children", m, "MONTH", "m99")
 call("navigate", "calendar_family", cal("m12_md365"), ordered = TRUE)
 call("navigate", "calendar_ancestry", cal("q4_h24"), ordered = FALSE)
 call("navigate", "calendar_share", cal("m12_md365"), "MONTH")
 call("navigate", "calendar_share", cal("m12_md365"), "MDAY", within = "MONTH")
-call("navigate", "calendar_timeslices", m, "MONTH", qualified = TRUE)
+call("navigate", "calendar_timeslices", m, "MONTH")
+call("navigate", "calendar_timeslices", m, "HOUR")
+call("navigate", "calendar_timeslices", cal("s4_hp3"))
+call("navigate", "calendar_share", cal("s4_hp3"), "HOUR", within = "SEASON")
+call("navigate", "calendar_share", left, "SEASON")
 call("navigate", "calendar_coverage", cal("m12", filter = list("MONTH", c("m01", "m02"))))
+call("navigate", "calendar_coverage", cal("m12"))
+call("navigate", "calendar_coverage", left)
+call("navigate", "calendar_coverage", left, weight = "total")
+call("navigate", "calendar_coverage",
+     cal("s4_hp3", filter = list("SEASON", "WIN")), weight = "share")
+call("navigate", "join_calendar", d_hp3, cal("s4_hp3"), timeframes = TRUE,
+     meta = TRUE, tokens = TRUE, as_factor = FALSE)
+call("navigate", "join_calendar", d_s4h[c(1, 30), ], left, meta = TRUE)
 call("navigate", "join_calendar", d_m12, cal("m12"), timeframes = TRUE, meta = TRUE,
      as_factor = FALSE)
 call("navigate", "join_calendar", d_m12[c(3, 1, 2), ], cal("m12"))
@@ -310,6 +396,12 @@ call("convert", "tsl2hour", c("d001_h05", "d200_h23"), cal("d365_h24"))
 call("convert", "tsl2yday", c("d001_h05", "d200_h23"), "d365_h24")
 call("convert", "tsl2month", c("d032_h00", "d365_h23"), cal("d365_h24"))
 call("convert", "hour2HOUR", c(0, 13, 23))
+call("convert", "hour2HOUR", c(0, 6, 16, 17, 20, 21, 23, NA), cal("s4_hp3"))
+call("convert", "tsl2hour", c("WIN_DAY", "SUM_NIGHT"), cal("s4_hp3"))
+call("convert", "tsl2hour", c("WIN_h07", "SUM_h21"), cal("s4_h24"))
+call("convert", "tsl2month", c("d015_DAY", "d015_PEAK", "d196_NIGHT"), cal("d365_hp3"))
+call("convert", "as_timeframe", c("WIN_DAY", "WIN_PEAK"), "SEASON", format = "token",
+     calendar = cal("s4_hp3"))
 call("convert", "yday2YDAY", c(1, 59, 366), calendar = cal("d365"))
 call("convert", "tsl2dtm", c("m03", "m12", "zz"), cal("m12"), 2021L)
 call("convert", "tsl2dtm", c("Q1", "Q4"), cal("fy04_q4"), 2021L)

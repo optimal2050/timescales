@@ -72,7 +72,7 @@ test_that("a registered token's alignment is inherited by calendars", {
 test_that("calendar_build records token provenance in meta$tokens", {
   cal <- calendar_build("m12", "h24")
   expect_equal(S7::prop(cal, "meta")$tokens,
-               c(MONTH = "m12", DAYHOUR = "h24"))
+               c(MONTH = "m12", HOUR = "h24"))
 })
 
 test_that("register_calendar_token() rejects bad expand functions", {
@@ -104,8 +104,8 @@ test_that("calendar_build('d365', 'h24') yields the expected leaf count", {
 test_that("calendar_build('m12', 'h24') uses day-weighted month shares", {
   cal <- calendar_build("m12", "h24")
   expect_equal(nrow(cal@leaftable), 12 * 24)
-  # Sum of share over m01 leaves = 31 / 365
-  jan_share <- sum(cal@leaftable$share[cal@leaftable$MONTH == "m01"])
+  # the part of the year of the m01 leaves = 31 / 365
+  jan_share <- sum(cal@leaftable$total[cal@leaftable$MONTH == "m01"])
   expect_equal(jan_share, 31 / 365, tolerance = 1e-10)
 })
 

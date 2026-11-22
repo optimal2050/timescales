@@ -80,8 +80,8 @@ list_calendar_maps()
 register_calendar_map_between("m12", "q4", NULL)   # remove again
 
 cal <- calendar("m12_h24")
-within <- calendar_map(cal, "MONTH", "DAYHOUR")
-register_calendar_map(cal, "MONTH", "DAYHOUR", within)
-identical(get_calendar_map(cal, "MONTH", "DAYHOUR"), within)
+within <- calendar_map(cal, "MONTH", "HOUR")
+register_calendar_map(cal, "MONTH", "HOUR", within)
+identical(get_calendar_map(cal, "MONTH", "HOUR"), within)
 clear_calendar_maps(registry = TRUE)
 }

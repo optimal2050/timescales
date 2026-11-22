@@ -19,8 +19,8 @@ calendar_map(
 
 \item{source, target}{Timeframe names of \code{x}.}
 
-\item{weight}{Weight column for \code{w}. \code{NULL} uses the calendar's default
-weight; when it declares none, every timeslice gets weight 1.}
+\item{weight}{Weight column for \code{w}. \code{NULL} uses the calendar's weight,
+\code{total}: the part of the year a timeslice stands for (\verb{share x width x weight}).}
 
 \item{...}{Passed to the shared core, e.g. \verb{by =} for extra identifier
 columns.}
@@ -44,7 +44,7 @@ derived.
 }
 \examples{
 cal <- calendar("m12_h24")
-head(calendar_map(cal, "MONTH", "DAYHOUR"))
+head(calendar_map(cal, "MONTH", "HOUR"))
 }
 \seealso{
 \code{\link[=calendar_map_between]{calendar_map_between()}} for the map between two calendars.

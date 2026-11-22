@@ -35,12 +35,12 @@ A \link{Calendar} covering the selected part of the year.
 Keep only the leaf timeslices under the selected members of \code{timeframe}
 — the time-side mirror of \code{geoscales::filter_geoscale()}. Members are
 selected by name (\code{timeslice = "m01_h00"}) or by token label
-(\code{token = "h00"}, hour 0 of every month). Shares are
-NOT renormalized: the result is a partial-year calendar whose
-\code{meta$year_fraction} is set to the surviving \code{sum(share)} (use
-\code{\link[=calendar_share]{calendar_share()}} when normalized shares are needed). The members of
-every timeframe are subset to the surviving ones, and each kept timeslice
-keeps its \code{width}.
+(\code{token = "h00"}, hour 0 of every month). The kept rows keep their
+\code{share}, \code{width} and \code{weight}, nothing is renormalized: the result is a
+partial-year calendar whose \code{meta$year_fraction} is the part of the year
+the kept timeslices stand for (use \code{\link[=calendar_share]{calendar_share()}} when normalized
+shares are needed). The members of every timeframe are subset to the
+surviving ones.
 }
 \details{
 A real sample (fewer leaves than the parent) is book-kept exactly like
@@ -48,8 +48,8 @@ a geoscales sample: the result is renamed
 \code{"base[timeframe:selection-or-hash]"} (so two different samples of one
 parent never collide in registries or joins), the root parent's name
 and totals are recorded in \code{meta$parent_name}/\code{meta$parent_totals},
-and \code{meta$coverage} holds the surviving fraction of \code{share} and
-\code{weight} (read it with \code{\link[=calendar_coverage]{calendar_coverage()}}). Filter-of-filter
+and \code{meta$coverage} holds the surviving fraction of the parent's part
+of the year (read it with \code{\link[=calendar_coverage]{calendar_coverage()}}). Filter-of-filter
 composes against the root parent. A filter that keeps everything is a
 true no-op: the calendar is returned unchanged.
 
@@ -61,7 +61,7 @@ when the catalog does not reproduce it (read the source with
 \code{"sampled"}: the catalog classes (\code{complete}, \code{truncated},
 \code{averaged}) describe a design, and a subset is none of them. The
 timeframes keep their names, so a subset of \code{d365_h24} holds \code{HOUR} and
-one of \code{m12_h24} holds \code{DAYHOUR}.
+one of \code{m12_h24} holds \code{HOUR} alike, with the weights of its rows.
 
 There is no \verb{drop_empty_timeframes=} twin of the geoscales argument:
 a calendar leaftable is total (no \code{NA} memberships), so no timeframe
@@ -76,7 +76,7 @@ win <- calendar("s4_h24")["SEASON", "WIN"]   # same
 calendar_coverage(win)
 
 # by token label: the first hour of every season
-h00 <- filter_calendar(calendar("s4_h24"), "DAYHOUR", token = "h00")
+h00 <- filter_calendar(calendar("s4_h24"), "HOUR", token = "h00")
 calendar_timeslices(h00)
 
 # a subset of dated hours keeps HOUR and records its source

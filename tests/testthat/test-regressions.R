@@ -54,7 +54,9 @@ test_that("the energyRt bridge contract holds end to end", {
   # the timetable energyRt takes: one bare label per timeframe and row
   lv <- fx_bare_leaftable(cal)[ord, , drop = FALSE]
   lv$ANNUAL <- "ANNUAL"
-  # contract: timeframes coarsest-first, then `timeslice`, then `share` LAST
+  # contract: timeframes coarsest-first, then `timeslice`, then `share` LAST;
+  # the share that contract reads is the part of the year of the timeslice
+  lv$share <- calendar_leaftable(cal)$total[ord]
   tt <- data.table::as.data.table(lv[, c("ANNUAL", tfs, "timeslice",
                                          "share")])
   ec <- energyRt::newCalendar(name = "q4_h24", timetable = tt,

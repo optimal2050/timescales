@@ -19,9 +19,16 @@ is dropped.
 }
 \description{
 Aggregates a calendar to one of its own timeframes: leaves are
-grouped by their member at \code{timeframe}, and their \code{share}/\code{weight} are
-summed. The members of \code{timeframe} become the leaf timeslices of the
-result, each with the default \code{width} (see \code{\link{Calendar}}).
+grouped by their member at \code{timeframe}, and the parts of the year they
+stand for (\code{total}) are summed. The members of \code{timeframe} become the
+leaf timeslices of the result. A merged timeslice is its own unit: its
+\code{share} is the part of the year it stands for, with \code{width} 1 and
+\code{weight} 1 (a month of \code{m12_h24} is 31 days long, once). Where the
+timeframe has a declared unit (see \code{\link{Calendar}}) the share is that unit,
+the width the length of one cycle of the merged timeslices in units and
+the weight the number of times it repeats. A member whose timeslices are
+all left out (weight 0) keeps weight 0; timeslices left out take no part
+in the sums.
 \code{timeframe = "ANNUAL"} returns the implicit
 whole-year root — a one-timeslice calendar (the root is named \code{ANNUAL}, never
 \code{YEAR}, which is reserved for the Gregorian-year axis).

@@ -1,0 +1,31 @@
+structure: s4_hp3
+op: recast
+params:
+  to: m12_h24
+  year: 2021
+  rule: weighted_mean
+input:
+- timeslice: WIN_DAY
+  energy: 1.0
+- timeslice: WIN_PEAK
+  energy: 2.0
+- timeslice: WIN_NIGHT
+  energy: 3.0
+- timeslice: SPR_DAY
+  energy: 4.0
+- timeslice: SPR_PEAK
+  energy: 5.0
+- timeslice: SPR_NIGHT
+  energy: 6.0
+- timeslice: SUM_DAY
+  energy: 7.0
+- timeslice: SUM_PEAK
+  energy: 8.0
+- timeslice: SUM_NIGHT
+  energy: 9.0
+- timeslice: FAL_DAY
+  energy: 10.0
+- timeslice: FAL_PEAK
+  energy: 11.0
+- timeslice: FAL_NIGHT
+  energy: 12.0

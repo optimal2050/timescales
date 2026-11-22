@@ -5,11 +5,12 @@ test_that("join_calendar attaches the calendar-named label + prefixed cols", {
   x <- data.frame(timeslice = calendar_timeslices(cal), v = 1)
   j <- join_calendar(x, cal, timeframes = TRUE, meta = TRUE)
   expect_named(j, c("timeslice", "v", "m12_h24",
-                    "m12_h24.MONTH", "m12_h24.DAYHOUR",
-                    "m12_h24.share", "m12_h24.weight"))
+                    "m12_h24.MONTH", "m12_h24.HOUR",
+                    "m12_h24.share", "m12_h24.width", "m12_h24.weight",
+                    "m12_h24.total"))
   expect_true(is.factor(j$m12_h24.MONTH))
   expect_equal(levels(j$m12_h24.MONTH), sprintf("m%02d", 1:12))
-  expect_equal(sum(j$m12_h24.share), 1, tolerance = 1e-9)
+  expect_equal(sum(j$m12_h24.total), 1, tolerance = 1e-9)
 })
 
 test_that("join_calendar warns on unknown keys and errors on no match", {
@@ -26,7 +27,7 @@ test_that("join_calendar subsets timeframes and validates names", {
   cal <- calendar("m12_h24")
   x <- data.frame(timeslice = calendar_timeslices(cal), v = 1)
   j <- join_calendar(x, cal, timeframes = "MONTH")
-  expect_false("m12_h24.DAYHOUR" %in% names(j))
+  expect_false("m12_h24.HOUR" %in% names(j))
   expect_error(join_calendar(x, cal, timeframes = "YDAY"),
                "not timeframes")
 })

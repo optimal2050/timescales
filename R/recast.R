@@ -26,8 +26,9 @@
 # Fixed cardinalities used by the positional vocabulary fallback. WDAY is
 # deliberately absent: lubridate's default week start would misalign
 # Monday-first vocabularies, and the label match already covers `wd7`.
+# `HOURTYPE` keys an HOUR timeframe of blocks (see `.tf_key()`).
 .FULL_CARDINALITY <- c(QUARTER = 4L, MONTH = 12L, HOUR = 24L,
-                       DAYHOUR = 24L, WHOUR = 168L, MINUTE = 60L, SECOND = 60L,
+                       WHOUR = 168L, MINUTE = 60L, SECOND = 60L,
                        SEASON = 4L, DAYTYPE = 2L, HOURTYPE = 3L)
 
 # Internal working columns; user columns may not collide with these
@@ -101,7 +102,10 @@ datetime_to_timeslice <- function(dtm, calendar, alignment = NULL) {
     .tf_labels(local, tf,
                vocab = .valuation_vocab(calendar, tf, leaf_labs[[tf]]),
                align = .resolve_alignment(alignment, meta$alignment, tf),
-               ys    = meta$year_start)
+               ys    = meta$year_start,
+               blocks = if (identical(tf, "HOUR")) {
+                 .calendar_block_hours(calendar)
+               })
   })
 
   # Rows with any NA component are NA timeslices
@@ -134,11 +138,18 @@ datetime_to_timeslice <- function(dtm, calendar, alignment = NULL) {
 
 #' Labels of one timeframe for a local datetime vector
 #' @noRd
-.tf_labels <- function(local, tf, vocab, align, ys) {
+.tf_labels <- function(local, tf, vocab, align, ys, blocks = NULL) {
   n <- length(local)
   if (tf == "ANNUAL") return(rep("ANNUAL", n))
+  # an HOUR timeframe of blocks takes the block the hour falls in, by the
+  # hours of the calendar's blocks
+  tf <- .tf_key(tf, vocab)
+  if (identical(tf, "HOURTYPE")) {
+    lab <- .hour_block(lubridate::hour(local), blocks %||% .HOUR_BLOCKS)
+    return(ifelse(!is.na(lab) & lab %in% vocab, lab, NA_character_))
+  }
   K <- length(vocab)
-  zero_based <- tf %in% c(.HOUR_TIMEFRAMES, "MINUTE", "SECOND", "WHOUR")
+  zero_based <- tf %in% c("HOUR", "MINUTE", "SECOND", "WHOUR")
 
   # Numeric component, year_start-aware for the year axes
   if (tf %in% c("YDAY", "YEAR") && .nontrivial_year_start(ys)) {
@@ -146,7 +157,7 @@ datetime_to_timeslice <- function(dtm, calendar, alignment = NULL) {
     v <- if (tf == "YEAR") as.integer(format(anchor, "%Y"))
          else as.integer(as.Date(local) - anchor) + 1L
   } else {
-    v <- as.integer(as_timeframe(local, tf, format = "numeric"))
+    v <- as.integer(.timeframe_number(local, tf))
   }
 
   # YEAR is an open axis, not an ordinal into a vocabulary -- label match only
@@ -303,11 +314,14 @@ expand_calendar <- function(x, year, by = NULL, tz = "UTC",
 }
 
 #' Finest seq.POSIXt step implied by a set of timeframes
+#'
+#' `HOUR` gives the hourly step, for single hours and for blocks of hours
+#' alike: a block is matched by the hour of the datetime.
 #' @noRd
 .default_step <- function(tfs) {
   if ("SECOND" %in% tfs) "sec"
   else if ("MINUTE" %in% tfs) "min"
-  else if (any(c(.HOUR_TIMEFRAMES, "WHOUR") %in% tfs)) "hour"
+  else if (any(c("HOUR", "WHOUR") %in% tfs)) "hour"
   else "day"
 }
 
@@ -528,12 +542,15 @@ expand_calendar <- function(x, year, by = NULL, tz = "UTC",
 #' @details
 #' Rules (see [`CALENDAR_RULES`]): `"sum"` splits each source value equally
 #' across its timeslice's grid points before summing up, so totals are
-#' conserved. `"weighted_mean"` weights by the declared `leaves$share` of
-#' each source timeslice; `"mean"` is the plain (time-weighted) mean over
-#' grid points -- the two differ exactly when declared shares differ from
-#' real-time coverage. `"copy"` requires a constant value per target
-#' timeslice; `"sd"` is aggregation-only. There is no `weight=` argument: a
-#' calendar has exactly one weighting, its `leaves$share`.
+#' conserved. `"weighted_mean"` weights by the part of the year each source
+#' timeslice stands for (`leaves$total`, that is `share x width x weight`);
+#' `"mean"` is the plain (time-weighted) mean over grid points -- the two
+#' differ exactly when the declared parts differ from real-time coverage.
+#' `"copy"` requires a constant value per target timeslice; `"sd"` is
+#' aggregation-only. There is no `weight=` argument: a calendar has exactly
+#' one weighting, its `leaves$total`. A source timeslice that is left out
+#' (weight 0) takes no part under any rule: a value given for it is not
+#' read, and none is expected.
 #'
 #' `"share"` inverts the output contract: the result stays keyed by
 #' `source`'s timeslices, and each value becomes that timeslice's share of
@@ -871,8 +888,9 @@ recast_calendar <- function(data, source, target, year,
 #'
 #' Going down, extensive columns (rule `"sum"`) are split equally across a
 #' timeslice's grid points so totals conserve; intensive columns are
-#' repeated. A `weight` column (the source timeslice's `share` divided by
-#' its grid-point count) is attached by default so that the return trip's
+#' repeated. A `weight` column (the part of the year the source timeslice
+#' stands for, its `total`, divided by its grid-point count) is attached by
+#' default so that the return trip's
 #' `"weighted_mean"` reproduces the source calendar's weighting exactly;
 #' pass `attach_weight = FALSE` to omit it.
 #'
@@ -979,7 +997,7 @@ recast_to_datetime <- function(data, calendar, year = NULL,
   # The in-memory grid, with per-(year, timeslice) point counts and weights
   grid <- expand_calendar(calendar, year, by = by, tz = tz)
   grid <- grid[!is.na(grid$timeslice), , drop = FALSE]
-  share_map <- stats::setNames(leaves$share, .leaf_ids(calendar))
+  share_map <- stats::setNames(leaves$total, .leaf_ids(calendar))
   grid <- grid |>
     dplyr::group_by(.data$year, .data$timeslice) |>
     dplyr::mutate(.ts_n_from = dplyr::n()) |>

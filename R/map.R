@@ -40,8 +40,9 @@
 #' @param x The [`Calendar`] the timeframes belong to.
 #' @param source,target Timeframe names of `x`.
 #' @param from,to Deprecated names of `source` and `target`.
-#' @param weight Weight column for `w`. `NULL` uses the calendar's default
-#'   weight; when it declares none, every timeslice gets weight 1.
+#' @param weight Weight column for `w`. `NULL` uses the calendar's weight,
+#'   `total`: the part of the year a timeslice stands for (`share x width x
+#'   weight`).
 #' @param ... Passed to the shared core, e.g. `by =` for extra identifier
 #'   columns.
 #'
@@ -51,7 +52,7 @@
 #' @seealso [`calendar_map_between()`] for the map between two calendars.
 #' @examples
 #' cal <- calendar("m12_h24")
-#' head(calendar_map(cal, "MONTH", "DAYHOUR"))
+#' head(calendar_map(cal, "MONTH", "HOUR"))
 #' @export
 calendar_map <- function(x, source, target, weight = NULL, ...,
                          from = lifecycle::deprecated(),
@@ -84,9 +85,13 @@ calendar_map <- function(x, source, target, weight = NULL, ...,
 #' * `n_from` -- grid points in the `source` timeslice (its full set, before
 #'   any target coverage is considered),
 #' * `n_overlap` -- grid points the pair shares,
-#' * `w` -- the share weight of the overlap
-#'   (`leaves$share[from] * n_overlap / n_from`), the quantity
+#' * `w` -- the weight of the overlap
+#'   (`leaves$total[from] * n_overlap / n_from`, with `total` the part of
+#'   the year the source timeslice stands for), the quantity
 #'   `"weighted_mean"` aggregation uses.
+#'
+#' A timeslice of the source that is left out (weight 0) stands for nothing
+#' and has no row: its grid points are no part of the crosswalk.
 #'
 #' The two label columns are named by the calendars' names (so the map
 #' joins directly onto datasets labelled by [`join_calendar()`]); rows with
@@ -149,21 +154,26 @@ calendar_map_between <- function(source, target, year, by = NULL, tz = "UTC",
     return(reg)
   }
 
+  # the weights of the map are the parts of the year the source's timeslices
+  # stand for; they enter the key, since a calendar with timeslices left out
+  # (weight 0) carries the name of the full one
+  from_leaves <- S7::prop(from, "leaftable")
+  share_map <- stats::setNames(from_leaves$total, .leaf_ids(from))
   ck <- paste(from_nm, to_nm, paste(year, collapse = ","), by, tz,
-              sep = "\r")
+              rlang::hash(share_map), sep = "\r")
   hit <- .MAP_CACHE[[ck]]
   if (!is.null(hit)) {
     return(hit)
   }
 
-  from_leaves <- S7::prop(from, "leaftable")
-  share_map <- stats::setNames(from_leaves$share, .leaf_ids(from))
-
+  # a timeslice of the source that is left out (weight 0) stands for
+  # nothing: its grid points are no part of the crosswalk
+  left_out <- names(share_map)[share_map <= 0]
   chunks <- lapply(year, function(y) {
     dtm <- .model_year_datetimes(from, y, by, tz)
     s_from <- datetime_to_timeslice(dtm, from)
     s_to   <- datetime_to_timeslice(dtm, to)
-    ok <- !is.na(s_from)
+    ok <- !is.na(s_from) & !s_from %in% left_out
     s_from <- s_from[ok]
     s_to   <- s_to[ok]
     if (length(s_from) == 0L) {
@@ -234,9 +244,9 @@ calendar_map_between <- function(source, target, year, by = NULL, tz = "UTC",
 #' register_calendar_map_between("m12", "q4", NULL)   # remove again
 #'
 #' cal <- calendar("m12_h24")
-#' within <- calendar_map(cal, "MONTH", "DAYHOUR")
-#' register_calendar_map(cal, "MONTH", "DAYHOUR", within)
-#' identical(get_calendar_map(cal, "MONTH", "DAYHOUR"), within)
+#' within <- calendar_map(cal, "MONTH", "HOUR")
+#' register_calendar_map(cal, "MONTH", "HOUR", within)
+#' identical(get_calendar_map(cal, "MONTH", "HOUR"), within)
 #' clear_calendar_maps(registry = TRUE)
 #' @export
 register_calendar_map <- function(x, source, target, map,

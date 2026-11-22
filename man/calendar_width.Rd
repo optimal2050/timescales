@@ -2,7 +2,7 @@
 % Please edit documentation in R/navigate.R
 \name{calendar_width}
 \alias{calendar_width}
-\title{Width of the leaf timeslices}
+\title{Unit, width and weight of the leaf timeslices, in hours}
 \usage{
 calendar_width(x)
 }
@@ -11,19 +11,23 @@ calendar_width(x)
 }
 \value{
 A \code{data.frame} with one row per leaf timeslice: the leaf column
-(named after the finest timeframe), \code{width} (timeframe units) and
-\code{unit_hours} (\verb{share x} hours of the year \verb{/ width}).
+(named after the finest timeframe), \code{unit_hours}, \code{width}, \code{weight}
+and \code{hours} (\verb{unit_hours x width x weight}).
 }
 \description{
-The \code{width} of a leaf timeslice is its length on the time axis, counted
-in units of its timeframe; \code{share} times the hours of the calendar's year
-is the time it holds. Their ratio is the length of one unit in hours: a
-\code{DAYHOUR} member of \code{s4_h24} holds 90 hours and is 90 wide, so its unit
-is one hour, as for a real hour; a month of \code{m12} is 1 wide and its unit
-is the whole month. See the section on share, weight and width in
-\code{\link{Calendar}}.
+The length of every leaf timeslice as the leaftable states it, with the
+unit in hours: \code{unit_hours} is one unit of the timeslice's timeframe (the
+declared unit, or the timeslice's own length when the timeframe declares
+none; it is \code{share} times the hours of the calendar's year), \code{width} the
+number of units the timeslice spans and \code{weight} the number of times it
+repeats. Their product, \code{hours}, is the time the timeslice stands for in
+a year. An hour of \code{d365_h24} is 1 x 1 x 1; \code{WIN_h12} of \code{s4_h24} is one
+hour repeated on 90 days; the \code{DAY} block of winter in \code{s4_hp3} is 11
+hours wide on 90 days; a month of \code{m12} is its own unit, once. See the
+section on share, width and weight in \code{\link{Calendar}}.
 }
 \examples{
 head(calendar_width(calendar("s4_h24")))
+head(calendar_width(calendar("s4_hp3")))
 calendar_width(calendar("m12"))
 }

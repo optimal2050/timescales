@@ -21,11 +21,14 @@ test_that("the tree names the parts of a Calendar in its own words", {
   expect_setequal(cols$part, names(calendar_leaftable(cal)))
   # the finest timeframe is the leaf column; there is no `timeslice` column
   expect_false("timeslice" %in% cols$part)
-  expect_identical(tr$note[tr$part == "leaf"], "DAYHOUR")
+  expect_identical(tr$note[tr$part == "leaf"], "HOUR")
   expect_true(all(cols$mark[cols$part %in% calendar_timeframes(cal)] ==
                     "fixed"))
   expect_identical(cols$mark[cols$part == "share"], "mutable")
-  expect_identical(cols$note[cols$part == "share"], "fraction of the year")
+  expect_match(cols$note[cols$part == "share"], "one unit of HOUR (1 h)",
+               fixed = TRUE)
+  expect_match(cols$note[cols$part == "total"], "share x width x weight",
+               fixed = TRUE)
   expect_output(print(tr, ascii = TRUE), "^<Calendar> ")
   expect_output(str(cal), "timeframes")
 })
@@ -35,9 +38,19 @@ test_that("the weight columns of a Calendar are outside its identity", {
   cal <- calendar("m12_h24")
   lt <- calendar_leaftable(cal)
   lt$weight <- lt$weight / 2
-  other <- cal
-  S7::prop(other, "leaftable") <- lt
+  meta <- S7::prop(cal, "meta")
+  meta$year_fraction <- 0.5
+  other <- Calendar(leaftable = lt, timeframes = S7::prop(cal, "timeframes"),
+                    members = S7::prop(cal, "members"), meta = meta)
+  expect_equal(sum(calendar_leaftable(other)$total), 0.5)
   expect_identical(calendar_id(other), calendar_id(cal))
+  # nor are the declared units
+  lt <- calendar_leaftable(calendar("m12"))
+  lt$width <- lt$share * 8760
+  lt$share <- 1 / 8760
+  hours <- calendar_from_leaftable(lt, "MONTH", name = "m12",
+                                   units = c(MONTH = 1))
+  expect_identical(calendar_id(hours), calendar_id(calendar("m12")))
 })
 
 test_that("calendar_tree() refuses anything but a Calendar", {

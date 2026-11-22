@@ -2,7 +2,7 @@
 # Members of a timeframe, their token labels, and the earlier layout
 # =============================================================================
 # A member of a timeframe is a NODE of the hierarchy: `m01` at MONTH,
-# `m01_h00` at DAYHOUR. Each timeframe column of the leaftable holds the node of
+# `m01_h00` at HOUR. Each timeframe column of the leaftable holds the node of
 # its row, so the finest column identifies the rows and is the leaf column.
 #
 # A token label (`h00`, `d015`, `m01`) is the name a token gives a member
@@ -247,157 +247,234 @@
   out
 }
 
-#' Bring a calendar to the current form (identity for a current one)
-#'
-#' Four conversions, in this order: the earlier layout (bare labels and a
-#' `timeslice` column) to nested members, a timeframe `HOUR` that holds the
-#' hours of an average day to `DAYHOUR`, a leaftable without `width` to
-#' one with the default, and the coverage class `representative` to
-#' `averaged`.
-#' @noRd
-.upgrade_calendar <- function(x) {
-  if (.is_old_layout(x)) x <- .upgrade_layout(x)
-  if (.has_typical_hour(x)) x <- .rename_hour_timeframe(x)
-  if (.lacks_width(x)) x <- .add_width(x)
-  if (identical(attr(x, "meta", exact = TRUE)[["coverage_class"]],
-                "representative")) {
-    meta <- attr(x, "meta", exact = TRUE)
-    meta$coverage_class <- "averaged"
-    attr(x, "meta") <- meta
-  }
-  x
-}
-
-#' Whether a stored calendar has no `width` column
+#' The parts of a stored calendar, read without its class
 #'
 #' Read with `attr()`: the object may carry an earlier class definition.
+#' The member tables are kept as stored.
 #' @noRd
-.lacks_width <- function(x) {
-  lt <- attr(x, "leaftable", exact = TRUE)
-  is.data.frame(lt) && !"width" %in% names(lt)
-}
-
-#' Give a stored calendar its `width` column, by the default rule
-#'
-#' The object is rebuilt, since the constructor fills the column; the member
-#' tables are carried over.
-#' @noRd
-.add_width <- function(x) {
-  out <- Calendar(leaftable = as.data.frame(attr(x, "leaftable", exact = TRUE)),
-                  timeframes = attr(x, "frames", exact = TRUE),
-                  members = attr(x, "members", exact = TRUE),
-                  meta = attr(x, "meta", exact = TRUE))
+.calendar_raw <- function(x) {
   tabs <- list()
   for (nm in c("attributes", "aliases", "labels")) {
     tab <- attr(x, nm, exact = TRUE)
     if (is.data.frame(tab) && nrow(tab) > 0L) tabs[[nm]] <- tab
   }
-  if (length(tabs) > 0L) out <- do.call(S7::set_props, c(list(out), tabs))
+  list(lt = as.data.frame(attr(x, "leaftable", exact = TRUE)),
+       tfs = attr(x, "frames", exact = TRUE),
+       members = attr(x, "members", exact = TRUE),
+       meta = attr(x, "meta", exact = TRUE),
+       tabs = tabs)
+}
+
+#' A Calendar from its parts
+#' @noRd
+.calendar_from_raw <- function(p) {
+  out <- Calendar(leaftable = p$lt, timeframes = p$tfs, members = p$members,
+                  meta = p$meta)
+  if (length(p$tabs) > 0L) out <- do.call(S7::set_props, c(list(out), p$tabs))
   out
 }
 
-#' Whether a stored calendar names the hours of an average day `HOUR`
+#' Whether a stored calendar is in an earlier form
+#' @noRd
+.needs_upgrade <- function(x) {
+  lt <- attr(x, "leaftable", exact = TRUE)
+  .is_old_layout(x) ||
+    any(c("DAYHOUR", "HOURTYPE") %in% attr(x, "frames", exact = TRUE)) ||
+    (is.data.frame(lt) && !"total" %in% names(lt)) ||
+    identical(attr(x, "meta", exact = TRUE)[["coverage_class"]],
+              "representative")
+}
+
+#' Bring a calendar to the current form (identity for a current one)
 #'
-#' Read with `attr()`: the object may carry an earlier class definition.
+#' Four conversions, in this order, made on the parts of the object, which
+#' is built once at the end: the earlier layout (bare labels and a
+#' `timeslice` column) to nested members; the timeframes `DAYHOUR` and
+#' `HOURTYPE` to `HOUR`;
+#' a leaftable of the earlier arrangement (no `total`: `share` held the part
+#' of the year a timeslice stands for) to share, width and weight; and the
+#' coverage class `representative` to `averaged`.
 #' @noRd
-.has_typical_hour <- function(x) {
-  tfs <- attr(x, "frames", exact = TRUE)
-  if (!"HOUR" %in% tfs || "DAYHOUR" %in% tfs) return(FALSE)
-  .hour_is_dayhour(attr(x, "leaftable", exact = TRUE), tfs,
-                   attr(x, "meta", exact = TRUE)[["year_fraction"]])
-}
-
-#' `HOUR` to `DAYHOUR` in a vector of timeframe names
-#' @noRd
-.hour_to_dayhour <- function(v) {
-  v[v == "HOUR"] <- "DAYHOUR"
-  v
-}
-
-#' `HOUR` to `DAYHOUR` in the per-timeframe entries of `meta`
-#' @noRd
-.rename_meta_hour <- function(meta) {
-  for (nm in c("tokens", "alignment", "cycle", "member_labels")) {
-    if (!is.null(names(meta[[nm]]))) {
-      names(meta[[nm]]) <- .hour_to_dayhour(names(meta[[nm]]))
-    }
+.upgrade_calendar <- function(x) {
+  if (!.needs_upgrade(x)) return(x)
+  p <- .calendar_raw(x)
+  if (.is_old_layout(x)) p <- .raw_nested(p)
+  p <- .raw_rename_frame(p, "DAYHOUR", "HOUR")
+  p <- .raw_rename_frame(p, "HOURTYPE", "HOUR")
+  if (!"total" %in% names(p$lt)) p <- .raw_arrange(p)
+  if (identical(p$meta[["coverage_class"]], "representative")) {
+    p$meta$coverage_class <- "averaged"
   }
-  meta
+  .calendar_from_raw(p)
 }
 
-#' Rename the timeframe `HOUR` of a calendar to `DAYHOUR`
+#' Rename a timeframe in the parts of a calendar
 #'
 #' The column of the leaftable, the timeframe, the member list, the
 #' per-timeframe metadata and the `frame` column of the member tables are
-#' renamed; members, shares, weights and the rest of `meta` are kept.
+#' renamed; members and the rest of `meta` are kept.
 #' @noRd
-.rename_hour_timeframe <- function(x) {
-  ren <- .hour_to_dayhour
-  lt <- as.data.frame(attr(x, "leaftable", exact = TRUE))
-  names(lt) <- ren(names(lt))
-  members <- attr(x, "members", exact = TRUE)
-  names(members) <- ren(names(members))
-  meta <- .rename_meta_hour(attr(x, "meta", exact = TRUE))
-  out <- Calendar(leaftable = lt,
-                  timeframes = ren(attr(x, "frames", exact = TRUE)),
-                  members = members, meta = meta)
-  tabs <- list()
-  for (nm in c("attributes", "aliases", "labels")) {
-    tab <- attr(x, nm, exact = TRUE)
-    if (!is.data.frame(tab) || nrow(tab) == 0L ||
-        !"frame" %in% names(tab)) {
-      next
-    }
-    tab$frame <- ren(as.character(tab$frame))
-    tabs[[nm]] <- tab
+.raw_rename_frame <- function(p, from, to) {
+  if (!from %in% p$tfs || to %in% p$tfs) return(p)
+  ren <- function(v) {
+    v[v == from] <- to
+    v
   }
-  if (length(tabs) > 0L) out <- do.call(S7::set_props, c(list(out), tabs))
-  out
+  names(p$lt) <- ren(names(p$lt))
+  p$tfs <- ren(p$tfs)
+  names(p$members) <- ren(names(p$members))
+  for (nm in c("tokens", "alignment", "cycle", "member_labels", "units")) {
+    if (!is.null(names(p$meta[[nm]]))) {
+      names(p$meta[[nm]]) <- ren(names(p$meta[[nm]]))
+    }
+  }
+  p$tabs <- lapply(p$tabs, function(tab) {
+    if ("frame" %in% names(tab)) tab$frame <- ren(as.character(tab$frame))
+    tab
+  })
+  p
 }
 
-#' Bring a calendar of the earlier layout to nested members
+#' The parts of a calendar of the earlier layout, with nested members
 #' @noRd
-.upgrade_layout <- function(x) {
-  lt <- as.data.frame(attr(x, "leaftable", exact = TRUE))
-  tfs <- attr(x, "frames", exact = TRUE)
-  meta <- attr(x, "meta", exact = TRUE)
+.raw_nested <- function(p) {
+  lt <- p$lt
+  tfs <- p$tfs
   bare <- lapply(stats::setNames(tfs, tfs),
                  function(tf) as.character(lt[[tf]]))
-  res <- .nested_from_bare(lt, tfs, attr(x, "members", exact = TRUE),
-                           leaf_ids = lt$timeslice)
-  if (!is.null(res$member_labels)) meta$member_labels <- res$member_labels
+  res <- .nested_from_bare(lt, tfs, p$members, leaf_ids = lt$timeslice)
+  if (!is.null(res$member_labels)) {
+    p$meta$member_labels <- res$member_labels
+  }
   nested <- lapply(stats::setNames(tfs, tfs),
                    function(tf) res$leaftable[[tf]])
   tabs <- list()
-  for (nm in c("attributes", "aliases", "labels")) {
-    tab <- .rekey_member_table(attr(x, nm, exact = TRUE), bare, nested)
+  for (nm in names(p$tabs)) {
+    tab <- .rekey_member_table(p$tabs[[nm]], bare, nested)
     if (!is.null(tab)) tabs[[nm]] <- tab
   }
-  # the hours of an average day are DAYHOUR: renamed before the object is
-  # built, since the class rejects them under the name HOUR
-  ren <- identity
-  if (!"DAYHOUR" %in% tfs &&
-      .hour_is_dayhour(res$leaftable, tfs, meta[["year_fraction"]])) {
-    ren <- .hour_to_dayhour
-    meta <- .rename_meta_hour(meta)
-    tabs <- lapply(tabs, function(tab) {
-      tab$frame <- ren(as.character(tab$frame))
-      tab
-    })
+  p$lt <- res$leaftable
+  p$members <- res$members
+  p$tabs <- tabs
+  p
+}
+
+#' The hours of the year, read from the part of the year of each member
+#'
+#' For a table of the earlier arrangement, where `share` is that part.
+#' @noRd
+.mass_year_hours <- function(lt, tfs, mass) {
+  for (tf in rev(tfs)) {
+    m <- if (identical(tf, tfs[length(tfs)])) {
+      mass
+    } else {
+      as.numeric(rowsum(mass, as.character(lt[[tf]]), reorder = FALSE))
+    }
+    d <- .share_year_days(m)
+    if (!is.na(d)) return(24 * d)
   }
-  lt <- res$leaftable
-  names(lt) <- ren(names(lt))
-  out <- Calendar(leaftable = lt, timeframes = ren(tfs),
-                  members = stats::setNames(res$members,
-                                            ren(names(res$members))),
-                  meta = meta)
-  if (length(tabs) > 0L) out <- do.call(S7::set_props, c(list(out), tabs))
-  out
+  8760
+}
+
+#' The parts of a calendar of the earlier arrangement, in the present one
+#'
+#' There `share` was the part of the year a timeslice stands for, `weight`
+#' that part in hours (0 for a timeslice left out) and `width`, when stored,
+#' a length whose meaning changed between versions; it is not read. The part
+#' of the year is kept and stated anew: by the unit and the cycle of the
+#' token of the finest timeframe when the calendar records one, with one
+#' hour as the unit of `HOUR`. The coverage of a subset is re-keyed to
+#' `total`, and the units used are recorded.
+#' @noRd
+.raw_arrange <- function(p) {
+  lt <- p$lt
+  tfs <- p$tfs
+  meta <- p$meta
+  finest <- tfs[length(tfs)]
+  mass <- as.numeric(lt$share)
+  left_out <- is.numeric(lt[["weight"]]) & (lt[["weight"]] %||% 1) <= 0
+
+  tok <- meta[["tokens"]]
+  tok <- if (finest %in% names(tok)) tok[[finest]] else NULL
+  def <- if (!is.null(tok) && tok %in% list_calendar_tokens()) {
+    get_calendar_token(tok)
+  } else if (identical(finest, "HOUR") &&
+             .is_hour_block(sub("^.*_", "", as.character(lt[[finest]])))) {
+    # blocks of hours without a recorded token are those of `hp3`
+    get_calendar_token("hp3")
+  }
+  units <- unlist(meta[["units"]]) %||% numeric()
+  unit <- if (finest %in% names(units)) units[[finest]] else def[["unit"]]
+  if (identical(finest, "HOUR")) unit <- 1
+  cycle <- def[["cycle"]]
+  piece <- NULL
+  if (!is.null(cycle)) {
+    ids <- as.character(lt[[finest]])
+    lab <- sub("^.*_", "", ids)
+    stored <- meta[["member_labels"]][[finest]]
+    if (!is.null(stored)) {
+      hit <- match(ids, names(stored))
+      lab[!is.na(hit)] <- unname(unlist(stored))[hit[!is.na(hit)]]
+    }
+    e <- def$expand()
+    piece <- e$share[match(lab, e$label)]
+    if (identical(finest, "HOUR") && .is_hour_block(lab)) {
+      # blocks of hours keep the hours they were stored with: the part of
+      # its parent each block stands for, and the assignment of that time
+      parent <- if (length(tfs) > 1L) {
+        do.call(paste, c(unname(lt[tfs[-length(tfs)]]), sep = "\r"))
+      } else {
+        rep("", nrow(lt))
+      }
+      piece <- mass / stats::ave(mass, parent, FUN = sum)
+      if (is.null(meta[["hour_blocks"]])) {
+        meta$hour_blocks <- .HOUR_BLOCKS_EARLIER
+      }
+    }
+    if (anyNA(piece)) {
+      cycle <- piece <- NULL
+      if (!identical(finest, "HOUR")) unit <- NULL
+    }
+  }
+  len <- .arrange_lengths(mass, .mass_year_hours(lt, tfs, mass), unit = unit,
+                          cycle = cycle, piece = piece)
+  # timeslices finer than single hours take the repetition of their hour
+  if ("HOUR" %in% tfs && !identical(finest, "HOUR") && is.null(unit) &&
+      is.null(cycle) &&
+      !.is_hour_block(sub("^.*_", "", as.character(lt[["HOUR"]])))) {
+    len <- .arrange_under_hour(mass, as.character(lt[["HOUR"]]),
+                               .mass_year_hours(lt, tfs, mass))
+  }
+  lt$share <- len$share
+  lt$width <- len$width
+  lt$weight <- len$weight
+  lt$weight[left_out] <- 0
+  lt$total <- lt$share * lt$width * lt$weight
+
+  if (!is.null(unit)) units[finest] <- unit
+  if ("HOUR" %in% tfs) units["HOUR"] <- 1
+  if (length(units) > 0L) meta$units <- units
+
+  # a subset: the coverage and the parent's total are those of the part of
+  # the year, which the earlier form kept under `share`
+  pt <- meta[["parent_totals"]]
+  if (!is.null(meta[["coverage"]]) && !"total" %in% names(meta[["coverage"]])) {
+    if (!is.null(pt) && "share" %in% names(pt)) {
+      meta$parent_totals <- c(total = pt[["share"]])
+      meta$coverage <- c(total = sum(lt$total) / pt[["share"]])
+    } else {
+      meta$coverage <- c(total = unname(meta[["coverage"]])[[1L]])
+      meta$parent_totals <- NULL
+    }
+  }
+  p$lt <- lt
+  p$meta <- meta
+  p
 }
 
 #' Bring a Calendar to the current form
 #'
-#' Converts a calendar saved by an earlier version of the package. Three
+#' Converts a calendar saved by an earlier version of the package. Four
 #' things are converted; a calendar that needs none is returned as is.
 #'
 #' * **The earlier layout.** Such a calendar stores bare labels in its
@@ -405,19 +482,31 @@
 #'   `timeslice` column. The result holds the members of each timeframe in
 #'   its column (`m01_h00`), with the finest timeframe as the leaf column.
 #'   The leaf ids are the former `timeslice` values, row for row.
-#' * **The hours of an average day.** A timeframe named `HOUR` whose members
-#'   are not each one hour of the year (`m12_h24`, `s4_h24`, a subset of
-#'   one) is renamed `DAYHOUR`, in the leaftable, the members, the tokens
-#'   and the other per-timeframe metadata. Member names stay as they are. A
-#'   calendar of dated hours (`d365_h24`, or a subset of it) keeps `HOUR`.
-#'   See the section on the two names in [`calendar_build()`].
-#' * **The width.** A calendar stored without the `width` column of the
-#'   leaftable gets it by the default rule: 1, and the hours each timeslice
-#'   holds where the finest timeframe is `DAYHOUR` (see [`Calendar`]).
+#' * **The timeframes `DAYHOUR` and `HOURTYPE`.** The hours of an average
+#'   day were held as `DAYHOUR` for a time, and the hour-type blocks of
+#'   `hp3` as `HOURTYPE`; both are `HOUR`, in the leaftable, the members,
+#'   the tokens and the other per-timeframe metadata. Member names stay as
+#'   they are. A calendar of hour-type blocks stored in an earlier form
+#'   keeps the hours its blocks had then (`DAY` h06-h16 and h21, `NIGHT`
+#'   h22-h05, `PEAK` h17-h20: 12, 8 and 4 hours) and their order; the
+#'   assignment is recorded in `meta$hour_blocks`, and datetimes are matched
+#'   by it. Only a freshly built design has the present blocks.
+#' * **Share, width and weight.** A leaftable without the column `total` is
+#'   in the earlier arrangement, where `share` was the part of the year a
+#'   timeslice stands for and `weight` that part in hours. The part of the
+#'   year is kept and stated as `share` (one unit), `width` and `weight`
+#'   (see [`Calendar`]): an hour of an average day becomes one hour with the
+#'   days it stands for as its weight, a block of `hp3` one hour times its
+#'   hours per day times its days, and any other timeslice its own unit. A
+#'   timeslice stored with weight 0 keeps it. A stored `width` is not read:
+#'   its meaning changed between versions. The units used are recorded in
+#'   `meta$units`, and the coverage of a subset is re-keyed to `total`.
+#' * **The coverage class.** `representative` is `averaged`.
 #'
-#' Shares, weights and the rest of the metadata are unchanged. A stored
-#' subset that carries no record of its source (see [`calendar_source()`])
-#' is left without one; the record it has is carried over.
+#' The time every timeslice stands for and the rest of the metadata are
+#' unchanged. A stored subset that carries no record of its source (see
+#' [`calendar_source()`]) is left without one; the record it has is carried
+#' over.
 #'
 #' The functions of the package apply the same conversion to their calendar
 #' argument, so an old object keeps working without an explicit call;
@@ -444,17 +533,40 @@ upgrade_calendar <- function(calendar) {
 # The shared engine's subset and collapse
 # -----------------------------------------------------------------------------
 
-#' Keep `year_fraction` on the surviving share after a row subset
+#' Keep `year_fraction` on the surviving part of the year after a row subset
 #'
 #' `nestedscales::filter_scale()` keeps a subset of the leaves; a calendar's
-#' `meta$year_fraction` is the sum of the shares it holds.
+#' `meta$year_fraction` is the part of the year its timeslices stand for.
 #' @noRd
 .calendar_slice <- function(x, i, ...) {
   meta <- S7::prop(x, "meta")
-  meta$year_fraction <- sum(S7::prop(x, "leaftable")$share)
+  meta$year_fraction <- sum(S7::prop(x, "leaftable")$total)
   # a subset is classed as one, whatever the class of the design it is from
   if (!is.null(meta[["coverage"]])) meta$coverage_class <- "sampled"
   S7::set_props(x, meta = meta, .check = FALSE)
+}
+
+#' Share, width and weight of timeslices merged from finer ones
+#'
+#' `total` is the part of the year of each merged timeslice, `span` the
+#' length of one cycle of its finer timeslices (the sum of their
+#' `share x width`), `unit` the declared unit of the timeframe in hours (or
+#' `NULL`) and `year_hours` the hours of the year. Without a unit a merged
+#' timeslice is its own unit: its share is its part of the year, width 1,
+#' weight 1; one whose finer timeslices are all left out keeps its span as
+#' the share, with weight 0. With a unit the share is the unit, the width
+#' the span in units and the weight what repeats the span.
+#' @noRd
+.merged_lengths <- function(total, span, unit, year_hours) {
+  n <- length(total)
+  kept <- total > 0
+  if (is.null(unit)) {
+    return(list(share = ifelse(kept, total, span), width = rep(1, n),
+                weight = as.numeric(kept)))
+  }
+  share <- rep(unit / year_hours, n)
+  width <- span / share
+  list(share = share, width = width, weight = total / (share * width))
 }
 
 #' Keep the leaf column on the finest timeframe after a collapse
@@ -463,27 +575,39 @@ upgrade_calendar <- function(calendar) {
 #' fills the former leaf column with its codes. For a calendar the leaf
 #' column IS the finest timeframe, so the leaf moves to the new finest
 #' timeframe, the former column goes, and the per-timeframe metadata is cut
-#' to the timeframes that remain.
+#' to the timeframes that remain. The engine sums `total` and drops the
+#' other columns: the merged timeslices get share, width and weight anew.
+#' The finer rows are not at hand here, so the cycle of a merged timeslice
+#' is taken to be its whole part of the year (weight 1).
 #' @noRd
 .calendar_collapse <- function(x, map, ...) {
   frames <- S7::prop(x, "frames")
   finest <- frames[length(frames)]
   leaf <- S7::prop(x, "leaf")
-  # the engine sums the weight columns and drops the rest: the merged rows
-  # get the default width
-  if (identical(leaf, finest)) {
-    lt <- .with_width(S7::prop(x, "leaftable"), frames,
-                      .share_scale(S7::prop(x, "meta")))
-    return(S7::set_props(x, leaftable = lt, .check = FALSE))
-  }
   lt <- S7::prop(x, "leaftable")
-  lt[[leaf]] <- NULL
-  lt <- .with_width(lt, frames, .share_scale(S7::prop(x, "meta")))
+  if (!identical(leaf, finest)) lt[[leaf]] <- NULL
   meta <- S7::prop(x, "meta")
-  for (nm in c("tokens", "alignment", "cycle", "member_labels")) {
+  for (nm in c("tokens", "alignment", "cycle", "member_labels", "units")) {
     if (is.null(meta[[nm]])) next
     kept <- meta[[nm]][intersect(names(meta[[nm]]), frames)]
     meta[[nm]] <- if (length(kept) > 0L) kept else NULL
+  }
+  if (!"HOUR" %in% frames) meta$hour_blocks <- NULL
+  if (!all(c("share", "width", "weight") %in% names(lt))) {
+    if (any(lt$total <= 0)) {
+      .stop(paste0("a timeslice merged from timeslices that are all left ",
+                   "out (weight 0) has no length here; use prune_calendar()"))
+    }
+    units <- .calendar_units(meta, frames)
+    unit <- if (finest %in% names(units)) units[[finest]]
+    lt$share <- lt$total
+    lt$width <- 1
+    len <- .merged_lengths(lt$total, lt$total, unit,
+                           .year_hours(lt, frames))
+    lt$share <- len$share
+    lt$width <- len$width
+    lt$weight <- len$weight
+    lt <- .with_lengths(lt, frames)
   }
   S7::set_props(x, leaftable = lt, leaf = finest, meta = meta,
                 .check = FALSE)
@@ -507,7 +631,11 @@ upgrade_calendar <- function(calendar) {
 #'
 #' The class is registered with `nestedscales`, so a definition written from
 #' a calendar reads back as one. A header carries a nested named vector as a
-#' list, so `meta$member_labels` is restored to named character vectors.
+#' list, so `meta$member_labels` is restored to named character vectors and
+#' `meta$units` to a named numeric vector. A definition written in an
+#' earlier form (the timeframes `DAYHOUR` or `HOURTYPE`, a leaftable without
+#' `total`) is
+#' converted as `upgrade_calendar()` converts a stored object.
 #' The record of a subset's source (`meta$sampled_from`, a name and an
 #' identity) is plain text and comes back as it was written. A calendar held
 #' in the record is written by `nestedscales` as a reference, not as an
@@ -515,11 +643,23 @@ upgrade_calendar <- function(calendar) {
 #' name and identity are kept, and the record is marked `rebuild = FALSE`.
 #' @noRd
 .calendar_read_payload <- function(x, dir, header, ...) {
-  meta <- S7::prop(x, "meta")
+  p <- .calendar_raw(x)
+  meta <- p$meta
   if (is.list(meta[["member_labels"]])) {
     meta$member_labels <- lapply(meta[["member_labels"]], function(v) {
       if (is.list(v)) unlist(v) else v
     })
+  }
+  if (!is.null(meta[["units"]])) {
+    u <- unlist(meta[["units"]])
+    meta$units <- stats::setNames(as.numeric(u), names(u))
+  }
+  for (nm in c("coverage", "parent_totals")) {
+    if (is.list(meta[[nm]])) meta[[nm]] <- unlist(meta[[nm]])
+  }
+  if (!is.null(meta[["hour_blocks"]])) {
+    meta$hour_blocks <- lapply(meta[["hour_blocks"]],
+                               function(v) as.integer(unlist(v)))
   }
   rec <- meta[["sampled_from"]]
   if (is.list(rec) && !.is_calendar(rec) && !is.null(rec[["calendar"]]) &&
@@ -532,16 +672,11 @@ upgrade_calendar <- function(calendar) {
     rec$rebuild <- FALSE
     meta$sampled_from <- rec
   }
-  out <- Calendar(leaftable = S7::prop(x, "leaftable"),
-                  timeframes = S7::prop(x, "frames"),
-                  members = S7::prop(x, "members"), meta = meta)
-  tabs <- list()
-  for (nm in c("attributes", "aliases", "labels")) {
-    tab <- attr(x, nm, exact = TRUE)
-    if (is.data.frame(tab) && nrow(tab) > 0L) tabs[[nm]] <- tab
-  }
-  if (length(tabs) > 0L) out <- do.call(S7::set_props, c(list(out), tabs))
-  out
+  p$meta <- meta
+  p <- .raw_rename_frame(p, "DAYHOUR", "HOUR")
+  p <- .raw_rename_frame(p, "HOURTYPE", "HOUR")
+  if (!"total" %in% names(p$lt)) p <- .raw_arrange(p)
+  .calendar_from_raw(p)
 }
 
 #' Register the class and its reader with `nestedscales`

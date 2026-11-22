@@ -6,7 +6,7 @@
 \alias{list_calendar_tokens}
 \title{Register or look up a calendar token}
 \usage{
-register_calendar_token(name, timeframe, expand, alignment = NULL)
+register_calendar_token(name, timeframe, expand, alignment = NULL, unit = NULL)
 
 get_calendar_token(name)
 
@@ -25,11 +25,15 @@ to 1).}
 \code{\link{ALIGNMENT_RULES}}) declaring how real instants beyond this token's
 vocabulary map onto it (e.g. \code{"drop_feb29"} for \code{d365}). Calendars built
 from the token inherit it in \code{meta$alignment}.}
+
+\item{unit}{Optional length of one unit of the timeframe, in hours (a
+single positive number). Calendars whose finest timeframe comes from
+the token record it in \code{meta$units}.}
 }
 \value{
 \code{register_calendar_token()} invisibly returns the token name.
 \code{get_calendar_token()} returns the token definition (a list with
-\code{timeframe}, \code{expand}, and optionally \code{alignment}).
+\code{timeframe}, \code{expand}, and optionally \code{alignment} and \code{unit}).
 \code{list_calendar_tokens()} returns a character vector of all registered
 token names.
 }
@@ -44,10 +48,12 @@ common cases (\code{d365}, \code{m12}, \code{m12a}, \code{q4}, \code{w52}, \code
 \code{\link[=register_calendar_token]{register_calendar_token()}}.
 }
 \details{
-An hourly token is registered with the timeframe \code{HOUR}. The timeframe it
-gives a calendar depends on the tokens before it: \code{HOUR} when the chain
-enumerates the hours of a year, \code{DAYHOUR} otherwise (see
-\code{\link[=calendar_build]{calendar_build()}}).
+A token may state the unit of its timeframe, in hours. The \code{share} of a
+leaf timeslice of that timeframe is then one unit, and the calendar
+records the unit in \code{meta$units}. The built-in \code{h24} and \code{hp3} state one
+hour; a token of quarter-hours would state 0.25. A token without a unit
+leaves each timeslice its own unit (see the section on share, width and
+weight in \code{\link{Calendar}}).
 }
 \examples{
 # Register a custom 4-period day-of-year partition

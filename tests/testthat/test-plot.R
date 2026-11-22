@@ -3,39 +3,44 @@
 test_that("calendar_layout returns the contracted columns and geometry", {
   d <- calendar_layout(calendar("m12_h24"))
   expect_named(d, c("timeframe", "label", "timeslice", "rank", "xmin", "xmax",
-                    "ymin", "ymax", "share", "weight", "width", "order",
-                    "within"))
-  # an hour of an average day is as wide as the hours it holds; widths in
-  # hours add up, so a month and the year are as wide as they are long
-  hr <- d[d$timeframe == "DAYHOUR", ]
-  expect_equal(range(hr$width), c(28, 31))
+                    "ymin", "ymax", "total", "share", "width", "weight",
+                    "order", "within"))
+  days <- c(31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+  # a segment is as long as the part of the year it stands for
+  expect_equal(d$xmax - d$xmin, d$total)
+  # the finest band shows its leaves: one hour, repeated on the days of the
+  # month
+  hr <- d[d$timeframe == "HOUR", ]
+  expect_equal(hr$share, rep(1 / 8760, 288))
+  expect_identical(hr$width, rep(1, 288))
+  expect_equal(hr$weight, rep(days, each = 24))
+  expect_equal(hr$total, hr$share * hr$width * hr$weight)
+  # a coarser segment is the timeslice merged from its leaves: its own unit
   mo <- d[d$timeframe == "MONTH", ]
-  expect_equal(mo$width,
-               24 * c(31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31))
-  expect_equal(mo$xmax - mo$xmin, mo$width / 8760)
-  expect_equal(d$width[d$timeframe == "ANNUAL"], 8760)
-  # elsewhere a segment is one unit of its timeframe; the finest band shows
-  # the width of its leaves
-  dd <- calendar_layout(calendar("d365_h24"))
-  expect_identical(unique(dd$width), 1)
-  pk <- calendar_from_leaftable(
-    data.frame(SEASON = c("WIN", "WIN", "SUM"), PART = c("PEAK", "REST", "ALL"),
-               share = c(22.5, 4357.5, 4380) / 8760, width = c(90, 1, 1)),
-    c("SEASON", "PART"), name = "peak", layout = "bare")
-  dp <- calendar_layout(pk)
-  expect_identical(dp$width[dp$timeframe == "PART"], c(90, 1, 1))
-  expect_identical(dp$width[dp$timeframe != "PART"], c(1, 1, 1))
+  expect_equal(mo$share, days / 365)
+  expect_identical(mo$width, rep(1, 12))
+  expect_identical(mo$weight, rep(1, 12))
+  expect_equal(mo$total, days / 365)
+  ann <- d[d$timeframe == "ANNUAL", ]
+  expect_equal(c(ann$total, ann$share, ann$width, ann$weight), c(1, 1, 1, 1))
+  # hour-type blocks: an hour, the hours of the block in a day, the days
+  dp <- calendar_layout(calendar("s4_hp3"))
+  bl <- dp[dp$timeframe == "HOUR", ]
+  expect_identical(bl$width[1:3], c(11, 4, 9))
+  expect_identical(bl$timeslice[1:3], c("WIN_DAY", "WIN_PEAK", "WIN_NIGHT"))
+  expect_identical(bl$weight[1:3], c(90, 90, 90))
+  expect_equal(bl$xmax - bl$xmin, bl$share * bl$width * bl$weight)
   expect_true(all(d$xmin >= 0 - 1e-12 & d$xmax <= 1 + 1e-12))
   expect_true(all(d$xmax > d$xmin))
 
-  # Bands: ANNUAL rank 0 on top, then MONTH, DAYHOUR
-  expect_equal(unique(d$timeframe), c("ANNUAL", "MONTH", "DAYHOUR"))
+  # Bands: ANNUAL rank 0 on top, then MONTH, HOUR
+  expect_equal(unique(d$timeframe), c("ANNUAL", "MONTH", "HOUR"))
   expect_equal(unique(d$rank), 0:2)
   ann <- d[d$timeframe == "ANNUAL", ]
-  expect_gt(ann$ymin, max(d$ymin[d$timeframe == "DAYHOUR"]))
+  expect_gt(ann$ymin, max(d$ymin[d$timeframe == "HOUR"]))
 
   # Segment counts: 1 / 12 / 288
-  expect_equal(as.vector(table(d$timeframe)[c("ANNUAL", "MONTH", "DAYHOUR")]),
+  expect_equal(as.vector(table(d$timeframe)[c("ANNUAL", "MONTH", "HOUR")]),
                c(1L, 12L, 288L))
 
   # Every full-coverage row spans 0 -> 1 and its shares sum to 1
@@ -43,13 +48,13 @@ test_that("calendar_layout returns the contracted columns and geometry", {
     r <- d[d$timeframe == tf, ]
     expect_equal(min(r$xmin), 0, tolerance = 1e-12, info = tf)
     expect_equal(max(r$xmax), 1, tolerance = 1e-9, info = tf)
-    expect_equal(sum(r$share), 1, tolerance = 1e-9, info = tf)
+    expect_equal(sum(r$total), 1, tolerance = 1e-9, info = tf)
   }
 })
 
 test_that("calendar_layout `within` restarts per parent", {
   d <- calendar_layout(calendar("q4_h24"))
-  hr <- d[d$timeframe == "DAYHOUR", ]
+  hr <- d[d$timeframe == "HOUR", ]
   expect_equal(nrow(hr), 96L)
   expect_equal(hr$within, rep(1:24, 4))
   # month widths are day-weighted, not uniform
@@ -74,8 +79,7 @@ test_that("calendar_layout orders rows chronologically regardless of input
            row order", {
   df <- data.frame(
     MONTH = c("m03", "m01", "m02"),
-    share = c(31, 31, 28) / 90,
-    weight = c(31, 31, 28)
+    share = c(31, 31, 28) / 90
   )
   cal <- calendar_from_leaftable(df, timeframes = "MONTH",
                               members = list(MONTH = c("m01", "m02", "m03")))
@@ -149,18 +153,22 @@ test_that("a sample is drawn with its gaps by default, an average day fills", {
   # a calendar that covers the year has no source and is drawn as before
   full <- gg_calendar(cal)$data
   expect_false(anyNA(full$.fill))
-  expect_equal(sum(full$xmax[full$timeframe == "DAYHOUR"] -
-                     full$xmin[full$timeframe == "DAYHOUR"]), 1)
-  # width as a fill
+  expect_equal(sum(full$xmax[full$timeframe == "HOUR"] -
+                     full$xmin[full$timeframe == "HOUR"]), 1)
+  # the columns of the layout as fills
+  w <- gg_calendar(cal, fill = "weight")$data
+  expect_equal(range(w$.fill[w$timeframe == "HOUR"]), c(90, 92))
   w <- gg_calendar(cal, fill = "width")$data
-  expect_equal(range(w$.fill[w$timeframe == "DAYHOUR"]), c(90, 92))
+  expect_identical(unique(w$.fill), 1)
+  w <- gg_calendar(cal, fill = "total")$data
+  expect_equal(w$.fill, w$xmax - w$xmin)
   expect_error(gg_calendar(cal, fill = "occurrences"), "should be one of")
 })
 
 test_that("gg_calendar fill styles and binning work", {
   skip_if_not_installed("ggplot2")
   cal <- calendar("m12_h24")
-  for (f in c("order", "share", "weight")) {
+  for (f in c("order", "total", "share", "width", "weight")) {
     expect_s3_class(gg_calendar(cal, fill = f), "ggplot")
   }
   expect_s3_class(gg_calendar(cal, color_pattern = "global"), "ggplot")
@@ -208,7 +216,7 @@ test_that("the stack view returns a ggplot with one plane per timeframe", {
   skip_if_not_installed("ggplot2")
   p <- gg_calendar(calendar("s4_hp3"), type = "stack")
   expect_s3_class(p, "ggplot")
-  # ANNUAL + SEASON + HOURTYPE planes; 1 + 4 + 12 segments
+  # ANNUAL + SEASON + HOUR planes; 1 + 4 + 12 segments
   expect_equal(length(unique(p$data$tf)), 3L)
   expect_equal(length(unique(p$data$id)), 1L + 4L + 12L)
   # annual = FALSE drops the root plane
@@ -265,7 +273,7 @@ test_that("stack frames, connectors and border styling render", {
 test_that("stack value fill recasts data onto every plane", {
   skip_if_not_installed("ggplot2")
   cal <- calendar("s4_hp3")
-  ts <- calendar_timeslices(cal, "HOURTYPE")
+  ts <- calendar_timeslices(cal, "HOUR")
   x <- data.frame(timeslice = ts, v = 1)    # one unit per leaf timeslice
   p <- gg_calendar(cal, type = "stack", data = x, z = "v",
                          rule = "sum", year = 2019)
@@ -313,7 +321,7 @@ test_that("stack palette = NA leaves the fill scale to the caller", {
 test_that("icicle data fill recasts values onto every band", {
   skip_if_not_installed("ggplot2")
   cal <- calendar("s4_hp3")
-  ts <- calendar_timeslices(cal, "HOURTYPE")
+  ts <- calendar_timeslices(cal, "HOUR")
   x <- data.frame(timeslice = ts, v = 1)
   p <- gg_calendar(cal, data = x, z = "v", rule = "sum", year = 2019)
   expect_s3_class(p, "ggplot")
@@ -341,8 +349,8 @@ test_that("the heatmap axes are token labels: months by hours of the day", {
   expect_identical(length(unique(b$y)), 24L)
   # the layout labels are token labels, the timeslices members
   lay <- calendar_layout(cal)
-  hr <- lay[lay$timeframe == "DAYHOUR", ]
-  expect_identical(hr$timeslice, calendar_timeslices(cal, "DAYHOUR"))
+  hr <- lay[lay$timeframe == "HOUR", ]
+  expect_identical(hr$timeslice, calendar_timeslices(cal, "HOUR"))
   expect_identical(hr$label, rep(sprintf("h%02d", 0:23), 12))
   expect_identical(max(hr$within), 24L)
 })

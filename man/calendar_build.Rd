@@ -45,8 +45,10 @@ A \code{\link{Calendar}}.
 \description{
 Declarative constructor: name the timeframe vocabulary tokens in coarsest-
 to-finest order. The Cartesian product of their labels becomes the leaf
-table; each leaf's share is the product of its tokens' shares, scaled to
-\code{year_fraction}. A later token is nested in the earlier ones: the members
+table; the part of the year a leaf stands for is the product of its
+tokens' shares, scaled to \code{year_fraction}, and is stated as \code{share},
+\code{width} and \code{weight} (see the section below). A later token is nested in
+the earlier ones: the members
 of its timeframe are named by the path of labels down to it (\code{m01_h00}
 for hour \code{h00} of month \code{m01}), and those of the last token are the leaf
 timeslices.
@@ -58,30 +60,37 @@ name is parsed as \verb{_}-joined tokens and dispatched to
 \code{\link[=calendar_build]{calendar_build()}}. The leading \code{y_} prefix (year-qualified) is
 stripped and recorded in \code{meta$year_qualified}.
 }
-\section{HOUR and DAYHOUR}{
+\section{Share, width and weight of the built calendar}{
 
-A calendar holds hours of the day under one of two timeframe names. \code{HOUR}
-is a real hour: one dated hour of the year, 1/8760 of a 365-day year
-(1/8784, 1/8736 or 1/8640 for a year of 366, 364 or 360 days). \code{DAYHOUR}
-is the hour of an average day: a member that stands for that hour on every
-day of its parent, so \code{m01_h00} of \code{m12_h24} is the first hour of the 31
-days of January and holds 31/8760 of the year. A \code{HOUR} member has the
-\code{width} 1, and a \code{DAYHOUR} member is as wide as the hours it holds, 31 for
-\code{m01_h00} (see \code{\link{Calendar}}).
+The finest token decides how the length of a leaf timeslice is stated
+(see the section of the same name in \code{\link{Calendar}}).
+\itemize{
+\item An hourly token (\code{h24}) gives the timeframe \code{HOUR}, whose unit is one
+hour: \code{share} is one hour of the year (1/8760 of a 365-day year;
+1/8784, 1/8736 or 1/8640 for a year of 366, 364 or 360 dated days),
+\code{width} is 1 and \code{weight} is the number of times the hour repeats. After
+a token of dated days (\code{d365_h24}) that is 1. Otherwise the hour is one
+of an average day and the weight is the days it stands for: 31 for
+\code{m01_h00} of \code{m12_h24}, 90 for \code{WIN_h12} of \code{s4_h24}.
+\item A token of hour types (\code{hp3}) gives the timeframe \code{HOUR} as well, with
+timeslices that are blocks of hours, in their order within a day:
+\code{DAY} (h06-h16) is 11 hours wide, \code{PEAK} (h17-h20) 4 and \code{NIGHT}
+(h21-h05) 9. The share is one hour and the weight is the days the
+block stands for (1 on \code{d365_hp3}, 90 on \code{s4_hp3}).
+\item A token of weekdays or day types (\code{wd7}, \code{wk2}) has no unit: the share
+of a timeslice is its own length within a week (one day for a weekday,
+five days for \code{WORKDAY}), the width is 1 and the weight is the number
+of weeks.
+\item Any other finest token (\code{m12}, \code{q4}, \code{d365}, \code{w52}, ...) gives
+timeslices that are their own unit: the share is the timeslice's own
+length, width 1, weight 1.
+}
 
-An hourly token (\code{h24}) gives \code{HOUR} when the tokens down to it enumerate
-the hours of a year, which is the case after a token of dated days
-(\code{d360}, \code{d364}, \code{d365}, \code{d366}), and \code{DAYHOUR} otherwise. The \verb{m12_md*}
-designs of the catalog enumerate dated days by month and day and hold
-\code{HOUR} as well. Calendar names, member names and token labels are the same
-under both: only the timeframe name differs. A subset of a calendar keeps
-the timeframe of its source, so a few days taken from \code{d365_h24} hold
-\code{HOUR}.
-
-A timeframe named \code{HOUR} whose members are not each one hour of the year
-is rejected when the calendar is built; the hours of an average day are
-named \code{DAYHOUR}. The conversions that ask for the hour of the day
-(\code{\link[=tsl2hour]{tsl2hour()}}, \code{\link[=as_timeframe]{as_timeframe()}}) read it from either timeframe.
+The units stated by tokens are recorded in \code{meta$units} (\code{HOUR = 1}).
+The share of a timeslice of \code{HOUR} is one hour in every calendar, and a
+calendar that gives it another share is rejected; the hours a timeslice
+spans are its width. The hour of the day is read from single hours
+(\code{\link[=tsl2hour]{tsl2hour()}}); it is not defined for a block.
 }
 
 \section{Fiscal calendars}{

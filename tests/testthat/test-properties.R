@@ -151,11 +151,12 @@ test_that("join contract holds across key modes and options", {
   x <- fx_tbl(m12)
   names(x)[1] <- "m12"                       # existing <name> column mode
   j1 <- expect_join_contract(x, join_calendar(x, m12, meta = TRUE), "m12")
-  expect_true(all(c("m12.share", "m12.weight") %in% names(j1)))
+  expect_true(all(c("m12.share", "m12.width", "m12.weight",
+                    "m12.total") %in% names(j1)))
 
   x2 <- fx_tbl(m12)                          # inferred label-key mode
   j2 <- join_calendar(x2, m12, meta = TRUE)
-  expect_equal(sum(j2$m12.share), 1, tolerance = 1e-9)
+  expect_equal(sum(j2$m12.total), 1, tolerance = 1e-9)
 
   # explicit key that is neither `timeslice` nor `datetime`
   x3 <- data.frame(slice_id = calendar_timeslices(m12), v = 1:12)

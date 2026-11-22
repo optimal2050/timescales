@@ -5,7 +5,9 @@
 #   Rscript tools/specs/make_goldens.R
 #
 # Writes, per specs/README.md:
-#   specs/calendars/<name>.yaml            named structures (leaftable form)
+#   specs/calendars/<name>.yaml            named structures (leaftable form:
+#                                          bare token labels, `timeslice`,
+#                                          share / width / weight)
 #   specs/golden/NNN-<case>/input.yaml     structure ref + op + params + input
 #   specs/golden/NNN-<case>/expected.csv   the R implementation's result
 #
@@ -35,7 +37,15 @@ GOLDEN_DIR <- file.path("specs", "golden")
 # ---- structures ----------------------------------------------------------- #
 
 # The spec files describe a calendar by one bare token label per timeframe
-# and row plus the `timeslice` id, whatever layout the R object stores.
+# and row plus the `timeslice` id, whatever layout the R object stores, and
+# state the length of a timeslice as the package does (?timescales::Calendar):
+# `share` is one unit of the timeslice's timeframe as a fraction of the year,
+# `width` its length in units and `weight` the times it repeats (0 leaves the
+# timeslice out). `total = share x width x weight`, the part of the year the
+# timeslice stands for, is derived: it is left out of a structure file and
+# written in the results.
+LENGTH_COLS <- c("share", "width", "weight", "total")
+
 spec_leaftable <- function(cal) {
   token_labels <- get(".token_labels", envir = asNamespace("timescales"))
   out <- timescales::calendar_leaftable(cal)
@@ -43,34 +53,36 @@ spec_leaftable <- function(cal) {
     out[[tf]] <- token_labels(cal, tf)
   }
   out$timeslice <- timescales::calendar_timeslices(cal)
-  # a structure file names every hourly timeframe `HOUR` (see
-  # `load_structure()`)
-  names(out)[names(out) == "DAYHOUR"] <- "HOUR"
-  out
+  out[c(timescales::calendar_timeframes(cal), "timeslice", LENGTH_COLS)]
 }
 
-# A structure file names every hourly timeframe `HOUR`. The package holds the
-# hours of a typical day as `DAYHOUR` and keeps `HOUR` for real hours, each
-# one hour of the year, so the name is mapped when a structure is loaded:
-# `HOUR` whose members (the label paths down to it) are not each one hour of
-# the year becomes `DAYHOUR`.
-spec_hour_timeframe <- function(lt, timeframes) {
-  i <- match("HOUR", timeframes)
-  if (is.na(i)) return("HOUR")
-  is_year_hour <- get(".is_year_hour", envir = asNamespace("timescales"))
-  path <- do.call(paste, c(lt[timeframes[seq_len(i)]], sep = "_"))
-  member_share <- as.numeric(rowsum(lt$share, path, reorder = FALSE))
-  if (is_year_hour(member_share, sum(lt$share))) "HOUR" else "DAYHOUR"
+# A catalog calendar with the timeslices outside `keep` (members of
+# `timeframe`) left out: weight 0, the rows kept
+spec_left_out <- function(id, timeframe, keep) {
+  cal <- timescales::calendar(id)
+  lt <- timescales::calendar_leaftable(cal)
+  lt$weight[!lt[[timeframe]] %in% keep] <- 0
+  timescales::Calendar(leaftable = lt,
+                       timeframes = S7::prop(cal, "timeframes"),
+                       members = S7::prop(cal, "members"),
+                       meta = S7::prop(cal, "meta"))
 }
 
-spec_structures <- function() {
+# name -> the calendar a structure file describes
+spec_calendars <- function() {
   list(
-    m12     = spec_leaftable(timescales::calendar("m12")),
-    q4      = spec_leaftable(timescales::calendar("q4")),
-    m12_h24 = spec_leaftable(timescales::calendar("m12_h24")),
-    d360    = spec_leaftable(timescales::calendar("d360"))
+    m12        = timescales::calendar("m12"),
+    q4         = timescales::calendar("q4"),
+    m12_h24    = timescales::calendar("m12_h24"),
+    d360       = timescales::calendar("d360"),
+    # blocks of hours: one hour as the share, width and weight together
+    s4_hp3     = timescales::calendar("s4_hp3"),
+    # an average-day calendar with every season but winter left out
+    s4_h24_win = spec_left_out("s4_h24", "SEASON", "WIN")
   )
 }
+
+spec_structures <- function() lapply(spec_calendars(), spec_leaftable)
 
 # The timeframe columns a join attaches, as bare labels: the token column
 # takes the place of the member column.
@@ -87,20 +99,33 @@ spec_join <- function(x, from, timeframes, meta) {
 }
 
 struct_timeframes <- function(lt) {
-  setdiff(names(lt), c("timeslice", "share", "weight"))
+  setdiff(names(lt), c("timeslice", LENGTH_COLS))
+}
+
+# A structure file: `name`, `timeframes`, `year_fraction` (the part of the
+# year the calendar was built for; with timeslices left out the totals sum
+# to less), `units` (hours of one unit, by timeframe, when declared) and the
+# `leaftable` rows.
+write_structure <- function(nm, cal, dir = STRUCT_DIR) {
+  lt <- spec_leaftable(cal)
+  meta <- S7::prop(cal, "meta")
+  rows <- lt[setdiff(names(lt), "total")]
+  yaml::write_yaml(
+    c(list(name = paste0("spec_", nm), timeframes = struct_timeframes(lt),
+           year_fraction = meta$year_fraction),
+      if (!is.null(meta$units)) list(units = as.list(meta$units)),
+      list(leaftable = .df_records(rows))),
+    file.path(dir, paste0(nm, ".yaml")), precision = 17)
 }
 
 load_structure <- function(name, dir = STRUCT_DIR) {
   y <- yaml::read_yaml(file.path(dir, paste0(name, ".yaml")))
   lt <- as.data.frame(do.call(rbind, lapply(y$leaftable, as.data.frame)))
-  for (cc in c("share", "weight")) lt[[cc]] <- as.numeric(lt[[cc]])
-  tfs <- unlist(y$timeframes)
-  hour <- spec_hour_timeframe(lt, tfs)
-  names(lt)[names(lt) == "HOUR"] <- hour
-  tfs[tfs == "HOUR"] <- hour
+  for (cc in c("share", "width", "weight")) lt[[cc]] <- as.numeric(lt[[cc]])
   timescales::calendar_from_leaftable(
-    lt, timeframes = tfs, name = y$name,
-    year_fraction = sum(lt$share))
+    lt, timeframes = unlist(y$timeframes), name = y$name,
+    year_fraction = as.numeric(y$year_fraction), layout = "bare",
+    units = unlist(y$units))
 }
 
 # ---- the op runner (shared by generator and test) ------------------------- #
@@ -188,7 +213,39 @@ spec_cases <- function() {
                        labels = list("m01", "m02", "m03"))),
     list(id = "011-prune-month", structure = "m12_h24",
          op = "prune", input = data.frame(),
-         params = list(timeframe = "MONTH"))
+         params = list(timeframe = "MONTH")),
+    # blocks of hours: share one hour, width the hours, weight the days
+    list(id = "012-prune-s4hp3-season", structure = "s4_hp3",
+         op = "prune", input = data.frame(),
+         params = list(timeframe = "SEASON")),
+    list(id = "013-join-meta-s4hp3", structure = "s4_hp3",
+         op = "join", input = .in_tbl("s4_hp3"),
+         params = list(timeframes = list("SEASON", "HOUR"), meta = TRUE)),
+    list(id = "014-recast-s4hp3-q4-sum", structure = "s4_hp3",
+         op = "recast", input = .in_tbl("s4_hp3"),
+         params = list(to = "q4", year = 2021L, rule = "sum")),
+    list(id = "015-recast-s4hp3-m12h24-weighted-mean", structure = "s4_hp3",
+         op = "recast", input = .in_tbl("s4_hp3"),
+         params = list(to = "m12_h24", year = 2021L,
+                       rule = "weighted_mean")),
+    list(id = "016-filter-s4hp3-peak", structure = "s4_hp3",
+         op = "filter", input = data.frame(),
+         params = list(timeframe = "HOUR", labels = list("PEAK"))),
+    # timeslices left out (weight 0) stand for nothing and are passed by
+    list(id = "017-recast-leftout-q4-weighted-mean",
+         structure = "s4_h24_win", op = "recast",
+         input = .in_tbl("s4_h24_win"),
+         params = list(to = "q4", year = 2021L, rule = "weighted_mean",
+                       na_action = "keep")),
+    list(id = "018-recast-leftout-annual-sum", structure = "s4_h24_win",
+         op = "recast_to_frame", input = .in_tbl("s4_h24_win"),
+         params = list(to_timeframe = "ANNUAL", year = 2021L, rule = "sum")),
+    list(id = "019-join-meta-leftout", structure = "s4_h24_win",
+         op = "join", input = .in_tbl("s4_h24_win"),
+         params = list(meta = TRUE)),
+    list(id = "020-prune-leftout-season", structure = "s4_h24_win",
+         op = "prune", input = data.frame(),
+         params = list(timeframe = "SEASON"))
   )
 }
 
@@ -213,15 +270,10 @@ write_expected_csv <- function(out, path) {
 
 make_goldens <- function() {
   dir.create(STRUCT_DIR, recursive = TRUE, showWarnings = FALSE)
-  for (nm in names(spec_structures())) {
-    lt <- spec_structures()[[nm]]
-    # "spec_" prefix: registry caches are keyed by NAME, and a rebuilt
-    # structure must never collide with the catalog object it mirrors
-    yaml::write_yaml(
-      list(name = paste0("spec_", nm), timeframes = struct_timeframes(lt),
-           leaftable = .df_records(lt)),
-      file.path(STRUCT_DIR, paste0(nm, ".yaml")))
-  }
+  cals <- spec_calendars()
+  # "spec_" prefix: registry caches are keyed by NAME, and a rebuilt
+  # structure must never collide with the catalog object it mirrors
+  for (nm in names(cals)) write_structure(nm, cals[[nm]])
   for (case in spec_cases()) {
     d <- file.path(GOLDEN_DIR, case$id)
     dir.create(d, recursive = TRUE, showWarnings = FALSE)

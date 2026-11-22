@@ -40,7 +40,7 @@ the time-side mirror of \code{geoscales::geoscale_geoframes()} and friends.
 \code{NA} for unknown names.
 \item \code{calendar_timeslices()} — with a \code{timeframe}, its members in
 canonical order: the nodes of the hierarchy at that timeframe (\code{m01}
-at \code{MONTH}, \code{m01_h00} at \code{DAYHOUR}), which are the leaf timeslices of
+at \code{MONTH}, \code{m01_h00} at \code{HOUR}), which are the leaf timeslices of
 \code{prune_calendar(x, timeframe)}. Without, the leaf timeslices.
 \item \code{names()} on a Calendar returns the timeframe names (identical to
 \code{calendar_timeframes()}), NOT the leaftable column names.
@@ -49,7 +49,7 @@ at \code{MONTH}, \code{m01_h00} at \code{DAYHOUR}), which are the leaf timeslice
 \examples{
 cal <- calendar("q4_h24")
 calendar_timeframes(cal)
-calendar_rank(cal, "DAYHOUR")
+calendar_rank(cal, "HOUR")
 calendar_timeslices(cal, "QUARTER")
-head(calendar_timeslices(cal, "DAYHOUR"))
+head(calendar_timeslices(cal, "HOUR"))
 }

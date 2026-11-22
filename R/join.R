@@ -19,9 +19,10 @@
 #'
 #' Adds a timeslice column named after the calendar (its
 #' `meta$name`), plus optionally the calendar's timeframe columns, their
-#' token labels and share/weight, all prefixed `"<name>."`. A timeframe
+#' token labels and the four length columns, all prefixed `"<name>."`. A
+#' timeframe
 #' column holds the member of the row at that timeframe (`m01_h00` at
-#' `DAYHOUR`); `tokens = TRUE` adds the token label (`h00`) beside it, which is
+#' `HOUR`); `tokens = TRUE` adds the token label (`h00`) beside it, which is
 #' what an hour-of-day or month axis needs. Because every calendar attaches
 #' under its own name, several calendars can be joined to the same dataset
 #' -- and a dataset carrying two label columns is a direct crosswalk
@@ -45,8 +46,10 @@
 #' @param tokens Also attach the token label of each attached timeframe as
 #'   `"<name>.token.<TIMEFRAME>"` (default `FALSE`): `h00` for the member
 #'   `m01_h00`. With `as_factor`, an ordered factor in vocabulary order.
-#' @param meta Attach `"<name>.share"` and `"<name>.weight"` columns
-#'   (default `FALSE`).
+#' @param meta Attach the length columns of the leaftable as
+#'   `"<name>.share"`, `"<name>.width"`, `"<name>.weight"` and
+#'   `"<name>.total"` (default `FALSE`). The part of the year a timeslice
+#'   stands for is `"<name>.total"` (see [`Calendar`]).
 #' @param as_factor Attach timeframe columns as vocabulary-ordered factors
 #'   (default `TRUE`) or plain character. (Lazy backends store them as
 #'   dictionary/character columns.)
@@ -66,8 +69,8 @@
 #' x <- data.frame(timeslice = calendar_timeslices(cal), load = 1)
 #' head(join_calendar(x, cal))                    # adds `m12_h24`
 #' head(join_calendar(x, cal, timeframes = TRUE)) # + m12_h24.MONTH, ...
-#' # ... and the token labels: m12_h24.token.DAYHOUR is the hour of the day
-#' head(join_calendar(x, cal, timeframes = "DAYHOUR", tokens = TRUE))
+#' # ... and the token labels: m12_h24.token.HOUR is the hour of the day
+#' head(join_calendar(x, cal, timeframes = "HOUR", tokens = TRUE))
 #'
 #' # two calendars on one dataset = a direct crosswalk between them
 #' xt <- data.frame(datetime = seq(as.POSIXct("2021-01-01", tz = "UTC"),
@@ -121,7 +124,7 @@ join_calendar <- function(data, calendar, key = NULL, timeframes = NULL,
   new_cols <- c(if (key != cal_nm) cal_nm,
                 paste0(cal_nm, ".", timeframes),
                 if (isTRUE(tokens)) paste0(cal_nm, ".token.", timeframes),
-                if (isTRUE(meta)) paste0(cal_nm, c(".share", ".weight")))
+                if (isTRUE(meta)) paste0(cal_nm, ".", .LENGTH_COLS))
   clash <- intersect(new_cols, names(schema))
   if (length(clash) > 0L) {
     .stop(paste0("attaching calendar \"%s\" would overwrite existing ",
@@ -150,8 +153,9 @@ join_calendar <- function(data, calendar, key = NULL, timeframes = NULL,
     }
   }
   if (isTRUE(meta)) {
-    attach_df[[paste0(cal_nm, ".share")]]  <- leaves$share
-    attach_df[[paste0(cal_nm, ".weight")]] <- leaves$weight
+    for (cc in .LENGTH_COLS) {
+      attach_df[[paste0(cal_nm, ".", cc)]] <- leaves[[cc]]
+    }
   }
 
   xq <- .ts_lazy(data, backend)

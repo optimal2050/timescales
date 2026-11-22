@@ -64,16 +64,14 @@ for \code{format = "token"}. Preserves \code{NA} positions.
 \description{
 Extracts a single timeframe component (\code{YEAR}, \code{MONTH}, \code{HOUR}, ...) from a
 \code{Date}, \code{POSIXct}, or \code{POSIXlt} vector, optionally formatted as a token
-string. With a calendar, \code{HOUR} and \code{DAYHOUR} both ask for the hour of the
-day and are read from whichever of the two timeframes the calendar holds.
+string.
 }
 \details{
 For datetime input (no calendar), \code{lubridate} defaults apply:
 \itemize{
 \item \code{WDAY} uses \code{getOption("lubridate.week.start", 7)} (1 = Sunday).
 \item \code{MONTH}: 1 = January, 12 = December.
-\item \code{HOUR} and \code{DAYHOUR}: 0-23, the hour of the day. The two names differ
-only as timeframes of a calendar (see \code{\link[=calendar_build]{calendar_build()}}).
+\item \code{HOUR}: 0-23, the hour of the day.
 \item \code{MWEEK}: calendar-grid week-of-month aligned to \code{WDAY}.
 }
 }

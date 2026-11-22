@@ -7,10 +7,11 @@
 Calendar(leaftable, timeframes, members, meta = list())
 }
 \arguments{
-\item{leaftable}{\code{data.frame} with columns \code{share} and \code{weight},
-optionally \code{width} (filled with the default when absent), plus
+\item{leaftable}{\code{data.frame} with a numeric column \code{share}, optionally
+\code{width} and \code{weight} (1 where absent), plus
 one column per timeframe in \code{timeframes}, each holding the member of the
-row at that timeframe. The finest timeframe column must be unique.}
+row at that timeframe. The finest timeframe column must be unique. The
+column \code{total} is computed.}
 
 \item{timeframes}{Ordered character vector of timeframe names (coarsest
 first); each name must appear as a column in \code{leaftable}.}
@@ -20,7 +21,8 @@ members at timeframe \code{tf}. Must equal \code{unique(leaftable[[tf]])} as a
 set.}
 
 \item{meta}{Named list of model-level attributes (\code{name}, \code{desc},
-\code{year_start}, \code{utc_offset_minutes}, \code{year_fraction}; for a subset also
+\code{year_start}, \code{utc_offset_minutes}, \code{year_fraction}, \code{units}; for a
+subset also
 \code{sampled_from}, the record of the calendar it was taken from, see
 \code{\link[=calendar_source]{calendar_source()}}).}
 }
@@ -37,43 +39,62 @@ Construct with \code{\link[=calendar]{calendar()}} from the catalog, \code{\link
 tokens, or \code{\link[=calendar_from_leaftable]{calendar_from_leaftable()}} from a leaftable.
 
 The members of a timeframe are the nodes of the hierarchy at that
-timeframe: \code{m01} at \code{MONTH}, \code{m01_h00} at \code{DAYHOUR}. Each timeframe column of
+timeframe: \code{m01} at \code{MONTH}, \code{m01_h00} at \code{HOUR}. Each timeframe column of
 the leaftable holds the member of its row, so a later timeframe nests in
 the earlier ones and the finest timeframe identifies the rows: it is the
 leaf column, and its members are the leaf timeslices. The label a token
 gives a member inside its parent (\code{h00}) is not stored; it is read off the
 member name where needed. A timeframe whose codes cross-cut the others (a
 grouping added on top) is allowed anywhere but in the finest position.
-
-Hours of the day are held under one of two timeframe names: \code{HOUR} for
-real hours, each one hour of the year, and \code{DAYHOUR} for the hours of a
-average day (see the section in \code{\link[=calendar_build]{calendar_build()}}). A timeframe named
-\code{HOUR} whose members are not each one hour of the year is not valid.
 }
-\section{Share, weight and width}{
+\section{Share, width and weight}{
 
-Three numbers describe a leaf timeslice. \code{share} is the fraction of the
-year it holds. \code{weight} is the multiplicity with which a sample is scaled
-up to the year (by default \verb{share x 8760}). A timeslice of weight 0 is
-left out: the calendar keeps the row, and with it the whole structure of
-the year, while \code{\link[=calendar_coverage]{calendar_coverage()}}, \code{\link[=summary]{summary()}} and the figure of
-\code{\link[=gg_calendar]{gg_calendar()}} count and draw it as not sampled; such rows are dropped
-with \code{\link[=filter_calendar]{filter_calendar()}} on the timeslices of positive weight. \code{width}
-is the length of the
-timeslice on the time axis, counted in units of its timeframe. A real
-hour, a sampled hour, a day and a month are each one unit of their
-timeframe and 1 wide. A \code{DAYHOUR} member is an average over the hours it
-holds and is that many hours wide: 90 for \code{WIN_h12} of \code{s4_h24}, 28 to 31
-on \code{m12_h24}. It is one timeslice 90 hours wide, not an hour repeated 90
-times. A leaftable without the column gets these defaults: 1, and
-\verb{share x H} (never less than 1) where the finest timeframe is \code{DAYHOUR},
-with \code{H} the hours of the calendar's year (8760, or 8784, 8736, 8640 for
-a year of 366, 364 or 360 dated days). A width may be declared on any
-timeframe: a block of quarter-hour peaks that holds 22.5 hours and is
-declared 90 wide has a unit of 0.25 hours. A width is finite and above
-0; anything else is an error, and there is no upper limit. The length of
-one unit in hours is \verb{share x H / width} (see \code{\link[=calendar_width]{calendar_width()}}). A
-subset keeps the widths of the rows it keeps, and the weight does not
-depend on the width.
+Three numbers state the length of a leaf timeslice.
+\itemize{
+\item \code{share} is one unit of the timeslice's timeframe, as a fraction of the
+year: one hour of the year for a timeslice counted in hours, and the
+timeslice's own length for a month, a season, a day or a week.
+\item \code{width} is the length of the timeslice on the time axis, in those
+units, within its cycle. It is 1 unless given; any value above 0 is
+valid.
+\item \code{weight} is the number of times the timeslice repeats: the days an hour
+of an average day stands for, or the multiplicity of a sampled
+timeslice. It is 1 unless given. A weight of 0 leaves the timeslice out:
+the calendar keeps the row, and with it the whole structure of the
+year, and the timeslice takes no part in coverage, recasts or figures.
+}
+
+The time a timeslice stands for is \verb{share x width x weight}. It is kept
+in the derived column \code{total}, which the constructor computes, and over
+the timeslices of positive weight it sums to the part of the year the
+calendar covers (\code{meta$year_fraction}; 1 for a complete or an averaged
+design). Aggregation, coverage and the figures work with \code{total}.\tabular{llll}{
+   timeslice \tab share \tab width \tab weight \cr
+   a dated hour (\code{d365_h24}) \tab 1 hour \tab 1 \tab 1 \cr
+   an hour of an average day (\code{WIN_h12} of \code{s4_h24}) \tab 1 hour \tab 1 \tab 90 \cr
+   an hour-type block (\code{WIN_DAY} of \code{s4_hp3}) \tab 1 hour \tab 11 \tab 90 \cr
+   a weekday (\code{MON} of \code{wd7}) \tab 1 day \tab 1 \tab 52.14 \cr
+   a month (\code{m01} of \code{m12}) \tab 31 days \tab 1 \tab 1 \cr
+}
+}
+
+\section{Units}{
+
+The unit of a timeframe may be declared in \code{meta$units}, a named numeric
+vector of hours by timeframe (\code{c(HOUR = 1)}; a timeframe of
+quarter-hours would declare 0.25). The share of every timeslice of a
+finest timeframe with a declared unit must be that unit, and \code{width}
+counts it. A timeframe without one is its own unit: the share is the
+timeslice's own length. Both forms of one timeslice are valid and stand
+for the same time: a month as \code{share} = 744 hours, \code{width} 1 with no
+unit, or as \code{share} = 1 hour, \code{width} 744 with \code{units = c(MONTH = 1)}.
+A timeframe named \code{HOUR} has the unit of one hour in every calendar,
+declared or not: the share of its timeslices is one hour. An hour of an
+average day is one hour that repeats, and a calendar that puts the days
+into its share is not valid. A timeslice of \code{HOUR} may be several hours
+wide: the hour types of the token \code{hp3} (\code{DAY}, \code{PEAK}, \code{NIGHT}) are
+blocks of 11, 4 and 9 hours. The tokens \code{h24} and \code{hp3} declare the
+unit, so the catalog designs built from them carry \code{HOUR = 1}. The units
+are not part of the identity of the calendar (\code{\link[=calendar_id]{calendar_id()}}).
 }
 

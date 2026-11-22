@@ -72,9 +72,10 @@ cal_my@meta[c("name", "year_fraction")]
 columns:
 
 - `timeslice` — the unique timeslice ID,
-- `share` — fraction of a year,
-- `weight` — timeslice weight in hours (default `share * 8760`),
-- `width` — the length of the timeslice on the time axis in units of its timeframe (default 1; for the hours of an average day, timeframe `DAYHOUR`, the hours the timeslice holds),
+- `share` — one unit of the timeslice's timeframe, as a fraction of the year: one hour of the year for a timeslice counted in hours, the timeslice's own length for a month, a season, a day or a week,
+- `width` — the length of the timeslice on the time axis, in those units (default 1),
+- `weight` — the number of times the timeslice repeats (default 1; 0 leaves it out),
+- `total` — `share x width x weight`, the part of the year the timeslice stands for (derived),
 - one column per timeframe — the corresponding member label.
 
 ### 3. Map real datetimes onto the calendar

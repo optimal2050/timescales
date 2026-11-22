@@ -1,0 +1,80 @@
+name: spec_s4_hp3
+timeframes:
+- SEASON
+- HOUR
+year_fraction: 1.0
+units:
+  HOUR: 1.0
+leaftable:
+- SEASON: WIN
+  HOUR: DAY
+  timeslice: WIN_DAY
+  share: 0.00011415525114155
+  width: 11.0
+  weight: 90.0
+- SEASON: WIN
+  HOUR: PEAK
+  timeslice: WIN_PEAK
+  share: 0.00011415525114155
+  width: 4.0
+  weight: 90.0
+- SEASON: WIN
+  HOUR: NIGHT
+  timeslice: WIN_NIGHT
+  share: 0.00011415525114155
+  width: 9.0
+  weight: 90.0
+- SEASON: SPR
+  HOUR: DAY
+  timeslice: SPR_DAY
+  share: 0.00011415525114155
+  width: 11.0
+  weight: 92.0
+- SEASON: SPR
+  HOUR: PEAK
+  timeslice: SPR_PEAK
+  share: 0.00011415525114155
+  width: 4.0
+  weight: 92.0
+- SEASON: SPR
+  HOUR: NIGHT
+  timeslice: SPR_NIGHT
+  share: 0.00011415525114155
+  width: 9.0
+  weight: 92.0
+- SEASON: SUM
+  HOUR: DAY
+  timeslice: SUM_DAY
+  share: 0.00011415525114155
+  width: 11.0
+  weight: 92.0
+- SEASON: SUM
+  HOUR: PEAK
+  timeslice: SUM_PEAK
+  share: 0.00011415525114155
+  width: 4.0
+  weight: 92.0
+- SEASON: SUM
+  HOUR: NIGHT
+  timeslice: SUM_NIGHT
+  share: 0.00011415525114155
+  width: 9.0
+  weight: 92.0
+- SEASON: FAL
+  HOUR: DAY
+  timeslice: FAL_DAY
+  share: 0.00011415525114155
+  width: 11.0
+  weight: 91.0
+- SEASON: FAL
+  HOUR: PEAK
+  timeslice: FAL_PEAK
+  share: 0.00011415525114155
+  width: 4.0
+  weight: 91.0
+- SEASON: FAL
+  HOUR: NIGHT
+  timeslice: FAL_NIGHT
+  share: 0.00011415525114155
+  width: 9.0
+  weight: 91.0

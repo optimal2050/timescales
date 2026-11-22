@@ -1,19 +1,24 @@
 name: spec_q4
 timeframes: QUARTER
+year_fraction: 1.0
 leaftable:
 - QUARTER: Q1
-  share: 0.2465753
-  weight: 2160.0
   timeslice: Q1
+  share: 0.24657534246575341
+  width: 1.0
+  weight: 1.0
 - QUARTER: Q2
-  share: 0.2493151
-  weight: 2184.0
   timeslice: Q2
+  share: 0.24931506849315069
+  width: 1.0
+  weight: 1.0
 - QUARTER: Q3
-  share: 0.2520548
-  weight: 2208.0
   timeslice: Q3
+  share: 0.25205479452054796
+  width: 1.0
+  weight: 1.0
 - QUARTER: Q4
-  share: 0.2520548
-  weight: 2208.0
   timeslice: Q4
+  share: 0.25205479452054796
+  width: 1.0
+  weight: 1.0

@@ -162,8 +162,9 @@
 #' design enumerates every day of a leap year; a `truncated` one enumerates
 #' dated days or weeks and leaves a part of the year out (`d360`, `d365`,
 #' `w52`); an `averaged` one merges the year into average periods
-#' (`m12_h24`: the hours of an average day of each month, timeframe
-#' `DAYHOUR`). A subset taken with [`filter_calendar()`] is none of these and
+#' (`m12_h24`: the hours of an average day of each month, each one hour
+#' with the days of the month as its weight). A subset taken with
+#' [`filter_calendar()`] is none of these and
 #' is classed `sampled`. A representative or typical day can be modelled
 #' either way: an `averaged` design can serve as one, and so can a sample
 #' of real days.
@@ -291,7 +292,9 @@ calendar_catalog <- function() {
     df <- df[rep(seq_len(nrow(df)), each = 24L), , drop = FALSE]
     df$HOUR <- rep(hours, times = total_days)
     tfs <- c(tfs, "HOUR")
-    share <- rep(year_fraction / (total_days * 24), nrow(df))
+    # an hour is one hour of the year; the fraction built goes to the weight
+    share <- rep(1 / (total_days * 24), nrow(df))
+    df$weight <- rep(year_fraction, nrow(df))
   }
   df$share <- share
   rownames(df) <- NULL
@@ -310,6 +313,7 @@ calendar_catalog <- function() {
     utc_offset_minutes = utc_offset_minutes,
     year_fraction      = year_fraction,
     layout             = "bare",
+    units              = if (hour24) c(HOUR = 1),
     tokens             = stats::setNames(tokens, tfs)
   )
 }

@@ -44,12 +44,13 @@
 #'   of the segment, e.g. `h00`), `timeslice` (the member of the timeframe
 #'   the segment shows, e.g. `Q1_h00`), `rank` (0 for
 #'   `ANNUAL`, then 1 = coarsest), `xmin`/`xmax` (in `[0, 1]`),
-#'   `ymin`/`ymax` (bands, top row highest), `share` (segment share of the
-#'   year), `weight` (segment weight sum), `width` (a segment of the finest
-#'   timeframe has the width of its leaf timeslice; a coarser segment and
-#'   the root have the sum of their leaves' widths, hours, when the finest
-#'   timeframe is `DAYHOUR`, and 1, one unit of their timeframe, otherwise),
-#'   `order`
+#'   `ymin`/`ymax` (bands, top row highest), `total` (the part of the year
+#'   the segment stands for, which is what its extent shows), `share`,
+#'   `width` and `weight` (those of the leaf timeslice for a segment of the
+#'   finest timeframe; for a coarser segment and the root, those of the
+#'   timeslice merged from its leaves, as [`prune_calendar()`] states them:
+#'   its own unit, width 1 and weight 1 unless the timeframe declares a
+#'   unit), `order`
 #'   (index of the segment's first leaf in chronological order), and `within`
 #'   (1-based position among its siblings, restarting per parent).
 #'
@@ -76,9 +77,15 @@ calendar_layout <- function(x, annual = TRUE) {
   })
 
   n_leaf <- nrow(leaves)
-  # widths add up over a group only where they are hours (finest `DAYHOUR`)
-  additive <- identical(tfs[length(tfs)], "DAYHOUR")
-  w  <- leaves$share / yf
+  units <- .calendar_units(meta, tfs)
+  yh <- .year_hours(leaves, tfs, units)
+  # A segment is as long as the part of the year it stands for. A timeslice
+  # left out (weight 0) stands for nothing: it keeps one cycle of its length
+  # so that the gap shows.
+  span <- leaves$share * leaves$width
+  kept <- leaves$weight > 0
+  ext <- ifelse(kept, leaves$total, span)
+  w  <- ext / (if (all(kept)) yf else sum(ext))
   x1 <- cumsum(w)
   x0 <- x1 - w
 
@@ -91,8 +98,8 @@ calendar_layout <- function(x, annual = TRUE) {
     rows[[1]] <- data.frame(
       timeframe = "ANNUAL", label = "ANNUAL", timeslice = "ANNUAL", rank = 0L,
       xmin = 0, xmax = x1[n_leaf], ymin = b[["ymin"]], ymax = b[["ymax"]],
-      share = sum(leaves$share), weight = sum(leaves$weight),
-      width = if (additive) sum(leaves$width) else 1,
+      total = sum(leaves$total), share = max(sum(leaves$total), 0),
+      width = 1, weight = as.numeric(any(kept)),
       order = 1L, within = 1L, stringsAsFactors = FALSE
     )
   }
@@ -104,6 +111,14 @@ calendar_layout <- function(x, annual = TRUE) {
     ends   <- c(starts[-1] - 1L, n_leaf)
 
     b <- band(i + as.integer(annual))
+    tot <- as.numeric(tapply(leaves$total, gid, sum))
+    len <- if (i == length(tfs)) {
+      list(share = leaves$share[starts], width = leaves$width[starts],
+           weight = leaves$weight[starts])
+    } else {
+      .merged_lengths(tot, as.numeric(tapply(span, gid, sum)),
+                      if (tfs[i] %in% names(units)) units[[tfs[i]]], yh)
+    }
     rows[[length(rows) + 1L]] <- data.frame(
       timeframe = tfs[i],
       label     = labs[[tfs[i]]][starts],
@@ -113,13 +128,10 @@ calendar_layout <- function(x, annual = TRUE) {
       xmax      = x1[ends],
       ymin      = b[["ymin"]],
       ymax      = b[["ymax"]],
-      share     = as.numeric(tapply(leaves$share, gid, sum)),
-      weight    = as.numeric(tapply(leaves$weight, gid, sum)),
-      width     = if (additive || i == length(tfs)) {
-        as.numeric(tapply(leaves$width, gid, sum))
-      } else {
-        1
-      },
+      total     = tot,
+      share     = len$share,
+      width     = len$width,
+      weight    = len$weight,
       order     = starts,
       within    = stats::ave(seq_along(starts), prev_gid[starts],
                              FUN = seq_along),
@@ -262,8 +274,9 @@ calendar_layout <- function(x, annual = TRUE) {
 #'   `FALSE` draws the sample on its own, closed up.
 #' @param annual Icicle and stack: include the `ANNUAL` root. Default `TRUE`.
 #' @param fill Icicle: what drives the structure fill, `"order"`
-#'   (chronological position, default), `"share"`, `"weight"` or `"width"`
-#'   (the `width` column of [`calendar_layout()`]). `data` overrides it.
+#'   (chronological position, default), or a column of
+#'   [`calendar_layout()`]: `"total"` (the part of the year a segment stands
+#'   for), `"share"`, `"width"` or `"weight"`. `data` overrides it.
 #' @param color_pattern Icicle, for `fill = "order"`: `"within"` (default)
 #'   restarts the gradient inside each parent timeslice (hours recycle every
 #'   day); `"global"` sweeps once across the whole year.
@@ -322,10 +335,10 @@ calendar_layout <- function(x, annual = TRUE) {
 #'
 #' @section Icicle (`type = "icicle"`):
 #' One horizontal band per timeframe (`ANNUAL` root on top, coarsest
-#' first), rectangle widths proportional to timeslice shares, x spanning
-#' the covered year on `[0, 1]`. A rectangle covers the whole of its
-#' timeslice: an hour of an average day fills the hours it holds (its
-#' `width`). A sample is drawn against the calendar it
+#' first), a rectangle as long as the part of the year its timeslice stands
+#' for (`share x width x weight`), x spanning the covered year on `[0, 1]`:
+#' an hour of an average day fills the hours of all the days it stands for.
+#' A sample is drawn against the calendar it
 #' was taken from, so the part of the year it leaves out stays empty. A
 #' timeslice of weight 0 is drawn empty in the same grey, in every band
 #' whose segment holds no timeslice of positive weight. With
@@ -381,7 +394,8 @@ gg_calendar <- function(object,
                         palette = NULL, labels = NULL,
                         reference = NULL,
                         annual = TRUE,
-                        fill = c("order", "share", "weight", "width"),
+                        fill = c("order", "total", "share", "width",
+                                 "weight"),
                         color_pattern = c("within", "global"),
                         max_labels = 60L, max_segments = 2000L, border = NA,
                         view = NULL, angle = NULL, ratio = NULL,
@@ -484,7 +498,7 @@ gg_calendar <- function(object,
   if (all(lt$weight > 0)) return(rep(FALSE, nrow(d)))
   out <- d$timeframe == "ANNUAL" & !any(lt$weight > 0)
   for (tf in S7::prop(object, "timeframes")) {
-    total <- tapply(lt$weight, as.character(lt[[tf]]), sum)
+    total <- tapply(lt$total, as.character(lt[[tf]]), sum)
     out <- out | (d$timeframe == tf & d$timeslice %in% names(total)[total <= 0])
   }
   out
@@ -496,8 +510,8 @@ gg_calendar <- function(object,
                                 year = NULL, rule = "weighted_mean",
                                 by = "hour", palette = "D", labels = NULL,
                                 reference = NULL, annual = TRUE,
-                                fill = c("order", "share", "weight",
-                                         "width"),
+                                fill = c("order", "total", "share", "width",
+                                         "weight"),
                                 color_pattern = c("within", "global"),
                                 max_labels = 60L, max_segments = 2000L,
                                 border = NA, ...) {
@@ -733,8 +747,11 @@ gg_calendar <- function(object,
     r <- row_df[i[1L], , drop = FALSE]
     r$xmin   <- min(row_df$xmin[i])
     r$xmax   <- max(row_df$xmax[i])
-    r$share  <- sum(row_df$share[i])
-    r$weight <- sum(row_df$weight[i])
+    # a bin is its own unit, like a timeslice merged from those it holds
+    r$total  <- sum(row_df$total[i])
+    r$share  <- r$total
+    r$width  <- 1
+    r$weight <- 1
     r$.fill  <- stats::weighted.mean(row_df$.fill[i], width[i], na.rm = TRUE)
     # a bin is not a real timeslice; this also mutes labels
     r$timeslice  <- NA_character_
@@ -791,7 +808,7 @@ gg_calendar <- function(object,
 
   # Value vector on leaves ----------------------------------------------------
   if (is.null(data)) {
-    val <- leaves$share
+    val <- leaves$total
     fill_label <- "share"
   } else {
     if (!is.data.frame(data)) {

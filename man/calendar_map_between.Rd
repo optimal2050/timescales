@@ -40,10 +40,14 @@ model year(s), one row per pair of overlapping timeslices with
 \item \code{n_from} -- grid points in the \code{source} timeslice (its full set, before
 any target coverage is considered),
 \item \code{n_overlap} -- grid points the pair shares,
-\item \code{w} -- the share weight of the overlap
-(\code{leaves$share[from] * n_overlap / n_from}), the quantity
+\item \code{w} -- the weight of the overlap
+(\code{leaves$total[from] * n_overlap / n_from}, with \code{total} the part of
+the year the source timeslice stands for), the quantity
 \code{"weighted_mean"} aggregation uses.
 }
+
+A timeslice of the source that is left out (weight 0) stands for nothing
+and has no row: its grid points are no part of the crosswalk.
 
 The two label columns are named by the calendars' names (so the map
 joins directly onto datasets labelled by \code{\link[=join_calendar]{join_calendar()}}); rows with

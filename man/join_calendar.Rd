@@ -31,8 +31,10 @@ datetime column. \code{NULL} (default) auto-detects as described above.}
 attach as \code{"<name>.<TIMEFRAME>"} columns (default: none). \code{TRUE}
 attaches all of them. The columns hold members.}
 
-\item{meta}{Attach \code{"<name>.share"} and \code{"<name>.weight"} columns
-(default \code{FALSE}).}
+\item{meta}{Attach the length columns of the leaftable as
+\code{"<name>.share"}, \code{"<name>.width"}, \code{"<name>.weight"} and
+\code{"<name>.total"} (default \code{FALSE}). The part of the year a timeslice
+stands for is \code{"<name>.total"} (see \code{\link{Calendar}}).}
 
 \item{as_factor}{Attach timeframe columns as vocabulary-ordered factors
 (default \code{TRUE}) or plain character. (Lazy backends store them as
@@ -59,9 +61,10 @@ query (default).}
 \description{
 Adds a timeslice column named after the calendar (its
 \code{meta$name}), plus optionally the calendar's timeframe columns, their
-token labels and share/weight, all prefixed \code{"<name>."}. A timeframe
+token labels and the four length columns, all prefixed \code{"<name>."}. A
+timeframe
 column holds the member of the row at that timeframe (\code{m01_h00} at
-\code{DAYHOUR}); \code{tokens = TRUE} adds the token label (\code{h00}) beside it, which is
+\code{HOUR}); \code{tokens = TRUE} adds the token label (\code{h00}) beside it, which is
 what an hour-of-day or month axis needs. Because every calendar attaches
 under its own name, several calendars can be joined to the same dataset
 -- and a dataset carrying two label columns is a direct crosswalk
@@ -80,8 +83,8 @@ cal <- calendar("m12_h24")
 x <- data.frame(timeslice = calendar_timeslices(cal), load = 1)
 head(join_calendar(x, cal))                    # adds `m12_h24`
 head(join_calendar(x, cal, timeframes = TRUE)) # + m12_h24.MONTH, ...
-# ... and the token labels: m12_h24.token.DAYHOUR is the hour of the day
-head(join_calendar(x, cal, timeframes = "DAYHOUR", tokens = TRUE))
+# ... and the token labels: m12_h24.token.HOUR is the hour of the day
+head(join_calendar(x, cal, timeframes = "HOUR", tokens = TRUE))
 
 # two calendars on one dataset = a direct crosswalk between them
 xt <- data.frame(datetime = seq(as.POSIXct("2021-01-01", tz = "UTC"),

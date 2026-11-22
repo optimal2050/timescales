@@ -42,32 +42,37 @@ S7::S7_class(cal)
 
 ### `@leaftable`
 
-A plain `data.frame` with three numeric columns plus one column per timeframe:
+A plain `data.frame` with four numeric columns plus one column per timeframe:
 
 | Column         | Type         | Required | Notes                                |
 |----------------|--------------|----------|--------------------------------------|
 | *one per timeframe* | `character` | yes | The member of the row at that timeframe. |
-| `share`        | `numeric`    | yes      | `> 0`; sums to `meta$year_fraction`. |
-| `weight`       | `numeric`    | yes      | `>= 0`; default `share * 8760`.      |
-| `width`        | `numeric`    | filled   | `> 0`, in units of the timeframe; default below. |
+| `share`        | `numeric`    | yes      | `> 0`; one unit of the timeframe, as a fraction of the year. |
+| `width`        | `numeric`    | filled   | `> 0`, in units; default 1.          |
+| `weight`       | `numeric`    | filled   | `>= 0`, repetitions; default 1; 0 leaves the timeslice out. |
+| `total`        | `numeric`    | derived  | `share x width x weight`; sums to `meta$year_fraction`. |
 
 ```{r}
 str(calendar_leaftable(cal))
 ```
 
-The three numbers answer different questions. `share` is the total: the fraction of the year a timeslice holds. `weight` is the multiplicity with which a sample is scaled up to the year; a timeslice of weight 0 is kept in the calendar and left out of the sample, so the calendar holds the whole structure of the year and shows by itself where the gaps are. `width` is the length of the timeslice on the time axis, counted in units of its timeframe. A real hour, a sampled hour, a day and a month are each one unit of their timeframe and 1 wide. A `DAYHOUR` member of `s4_h24` is an average over 90 hours of the year and is 90 wide: it is one timeslice 90 hours wide, not an hour repeated 90 times, which is the description of a sample. The length of one unit in hours is `share x H / width`, with `H` the hours of the calendar's year (8760, or 8784, 8736 and 8640 for a year of 366, 364 and 360 dated days): 1 for every hourly and averaged-hour timeslice, the whole length for a month. `calendar_width()` returns it as `unit_hours`.
+Three numbers state the length of a leaf timeslice. `share` is one unit of its timeframe, as a fraction of the year: one hour of the year for a timeslice counted in hours, and the timeslice's own length for a month, a season, a day or a week. `width` is the length of the timeslice on the time axis, in those units, within its cycle. `weight` is the number of times the timeslice repeats: the days an hour of an average day stands for, or the multiplicity of a sampled timeslice; a weight of 0 leaves the timeslice out. The time a timeslice stands for is `share x width x weight`, kept in the derived column `total`; over the timeslices of positive weight it sums to the part of the year the calendar covers.
 
-A leaftable given without `width` gets the default: 1, and `share x H` (never less than 1) where the finest timeframe is `DAYHOUR`. A width may be declared on any timeframe: a block of quarter-hour peaks that holds 22.5 hours and is declared 90 wide has a unit of 0.25 hours. Any finite width above 0 is valid; zero or a negative width is an error, and there is no upper limit. A subset keeps the width of the rows it keeps, and a calendar pruned to a coarser timeframe has the default width of its new timeslices.
+An hour of `d365_h24` is one hour, once. `Q1_h00` of `q4_h24` is one hour repeated on the 90 days of the quarter. The `DAY` block of winter in `s4_hp3` is one hour as its unit, 11 hours wide, on 90 days. A month of `m12` is its own unit, once: its share is its own length. `calendar_width()` gives the same numbers with the unit in hours (`unit_hours` is `share` times the hours of the calendar's year: 8760, or 8784, 8736 and 8640 for a year of 366, 364 and 360 dated days) and their product, the hours the timeslice stands for.
+
+A leaftable given without `width` and `weight` gets 1 for both, so a table with `share` alone describes timeslices that are their own unit; `total` is always computed. Any finite width above 0 is valid, and a weight is finite and not negative. A timeslice of weight 0 is kept in the calendar and left out of the sample: the calendar holds the whole structure of the year and shows by itself where the gaps are, while coverage, shares and recasts pass the timeslice by. A subset keeps the three numbers of the rows it keeps, and a timeslice of a calendar pruned to a coarser timeframe is its own unit, once.
+
+The unit of a timeframe may be declared in `meta$units`, in hours by timeframe name: `c(HOUR = 1)`, or 0.25 for a timeframe of quarter-hours. The share of every timeslice of a finest timeframe with a declared unit is that unit, and `width` counts it. A timeframe without one is its own unit. The two forms of one timeslice stand for the same time and give the same recasts and figures: a month as `share` = 744 hours and `width` 1, or as `share` = 1 hour and `width` 744 with `units = c(MONTH = 1)`. A timeframe named `HOUR` has the unit of one hour in every calendar, declared or not; its timeslices are single hours or, as the hour types of `hp3`, blocks several hours wide.
 
 ```{r}
 head(calendar_width(cal), 3)
 ```
 
-A member is a node of the hierarchy: `Q1` at `QUARTER`, `Q1_h00` at `DAYHOUR`. The finest timeframe column is unique and identifies the rows; it is the leaf column, and its values are the leaf timeslices that data tables carry in their `timeslice` column. Member names are composed from the token labels of the path (`Q1` and `h00`), joined by `_`. They are never parsed as text: a label is read through the calendar, which knows the parent each member is nested in.
+A member is a node of the hierarchy: `Q1` at `QUARTER`, `Q1_h00` at `HOUR`. The finest timeframe column is unique and identifies the rows; it is the leaf column, and its values are the leaf timeslices that data tables carry in their `timeslice` column. Member names are composed from the token labels of the path (`Q1` and `h00`), joined by `_`. They are never parsed as text: a label is read through the calendar, which knows the parent each member is nested in.
 
 A timeframe added on top of the chain whose codes cross-cut it (a day/night grouping of the hours, a cluster of days) keeps its own short codes in its column. It may sit anywhere but in the finest position.
 
-`calendar_from_leaftable()` accepts this table, and also the hand-built form in which each timeframe column holds the bare label of the row (`DAYHOUR` = `h00`, repeated under every quarter); it composes the members itself. A calendar saved by an earlier version, which stored bare labels and a separate `timeslice` column, is read by every function and converted once with `upgrade_calendar()`.
+`calendar_from_leaftable()` accepts this table, and also the hand-built form in which each timeframe column holds the bare label of the row (`HOUR` = `h00`, repeated under every quarter); it composes the members itself. A calendar saved by an earlier version, which stored bare labels and a separate `timeslice` column, is read by every function and converted once with `upgrade_calendar()`.
 
 ### `@timeframes`
 
@@ -84,7 +89,7 @@ The members of each timeframe in the order the calendar uses. This fixes determi
 
 ```{r}
 lengths(cal@members)
-head(cal@members$DAYHOUR)
+head(cal@members$HOUR)
 ```
 
 The token labels of a timeframe (`h00`..`h23`) are derived from the member names. `join_calendar(tokens = TRUE)` attaches them to a table, and `filter_calendar()` and the navigation functions take them through `token =`:
@@ -121,11 +126,11 @@ cal@meta$year_start
 
 ### Coarse and sampled calendars
 
-Two kinds of calendar hold fewer timeslices than the year has hours, and the hourly timeframe is named after the kind.
+Two kinds of calendar hold fewer timeslices than the year has hours, and the weight of a timeslice tells them apart.
 
-A coarse calendar groups the year: each timeslice stands for every hour grouped into it, and the shares sum to 1. `q4_h24` is one: `Q1_h00` holds the first hour of each of the 90 days of the quarter. Its hourly timeframe is `DAYHOUR`, the hour of an average day.
+A coarse calendar groups the year: each timeslice stands for every hour grouped into it, and the totals sum to 1. `q4_h24` is one: `Q1_h00` is the first hour of the day, one hour long, and repeats on each of the 90 days of the quarter, which is its weight.
 
-A sampled calendar keeps real hours and leaves most of the year out: each timeslice is one dated hour, and the shares sum to the part of the year that is kept. Its hourly timeframe is `HOUR`, as in the calendar of dated hours it was taken from. A timeframe named `HOUR` always holds real hours, each one hour of the year (1/8760 of a 365-day year); a calendar that names anything else `HOUR` is not valid.
+A sampled calendar keeps real hours and leaves most of the year out: each timeslice is one dated hour, there once, and the totals sum to the part of the year that is kept. The hourly timeframe is `HOUR` in both. A timeslice of `HOUR` is one hour long in every calendar (1/8760 of a 365-day year); a calendar that gives it another share is not valid.
 
 ```{r}
 two_days <- filter_calendar(calendar("d365_h24"), "YDAY", c("d015", "d196"))
@@ -196,9 +201,9 @@ The validator on `Calendar` enforces:
 
 - required columns present in `@leaftable`,
 - the finest timeframe column unique and non-empty, and named by `@leaf`,
-- `share > 0` and `sum(share) == meta$year_fraction`,
-- `weight >= 0`,
-- `width > 0` and finite,
+- `share > 0`, `width > 0` and `weight >= 0`, all finite,
+- `total == share x width x weight`, and `sum(total) == meta$year_fraction` (less when timeslices are left out with weight 0),
+- with a declared unit (`meta$units`, and always for `HOUR`), the share of every timeslice of the finest timeframe is that unit,
 - `year_start` carries valid `month` (`1..12`) and `day` (`1..31`),
 - `utc_offset_minutes` is an integer scalar,
 - each `members[[tf]]` is set-equal to `unique(leaftable[[tf]])`.

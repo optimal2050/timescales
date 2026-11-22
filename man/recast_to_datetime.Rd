@@ -78,8 +78,9 @@ composition is \code{\link[=recast_calendar]{recast_calendar()}}:
 \details{
 Going down, extensive columns (rule \code{"sum"}) are split equally across a
 timeslice's grid points so totals conserve; intensive columns are
-repeated. A \code{weight} column (the source timeslice's \code{share} divided by
-its grid-point count) is attached by default so that the return trip's
+repeated. A \code{weight} column (the part of the year the source timeslice
+stands for, its \code{total}, divided by its grid-point count) is attached by
+default so that the return trip's
 \code{"weighted_mean"} reproduces the source calendar's weighting exactly;
 pass \code{attach_weight = FALSE} to omit it.
 

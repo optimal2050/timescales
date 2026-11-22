@@ -23,8 +23,9 @@ The coverage class says how a design relates to the year. A \code{complete}
 design enumerates every day of a leap year; a \code{truncated} one enumerates
 dated days or weeks and leaves a part of the year out (\code{d360}, \code{d365},
 \code{w52}); an \code{averaged} one merges the year into average periods
-(\code{m12_h24}: the hours of an average day of each month, timeframe
-\code{DAYHOUR}). A subset taken with \code{\link[=filter_calendar]{filter_calendar()}} is none of these and
+(\code{m12_h24}: the hours of an average day of each month, each one hour
+with the days of the month as its weight). A subset taken with
+\code{\link[=filter_calendar]{filter_calendar()}} is none of these and
 is classed \code{sampled}. A representative or typical day can be modelled
 either way: an \code{averaged} design can serve as one, and so can a sample
 of real days.

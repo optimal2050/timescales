@@ -63,9 +63,16 @@ base_calendar <- function(years, by = "hour", tz = "UTC") {
 #' Derive a coarser calendar by truncating the hierarchy at a timeframe
 #'
 #' Aggregates a calendar to one of its own timeframes: leaves are
-#' grouped by their member at `timeframe`, and their `share`/`weight` are
-#' summed. The members of `timeframe` become the leaf timeslices of the
-#' result, each with the default `width` (see [`Calendar`]).
+#' grouped by their member at `timeframe`, and the parts of the year they
+#' stand for (`total`) are summed. The members of `timeframe` become the
+#' leaf timeslices of the result. A merged timeslice is its own unit: its
+#' `share` is the part of the year it stands for, with `width` 1 and
+#' `weight` 1 (a month of `m12_h24` is 31 days long, once). Where the
+#' timeframe has a declared unit (see [`Calendar`]) the share is that unit,
+#' the width the length of one cycle of the merged timeslices in units and
+#' the weight the number of times it repeats. A member whose timeslices are
+#' all left out (weight 0) keeps weight 0; timeslices left out take no part
+#' in the sums.
 #' `timeframe = "ANNUAL"` returns the implicit
 #' whole-year root — a one-timeslice calendar (the root is named `ANNUAL`, never
 #' `YEAR`, which is reserved for the Gregorian-year axis).
@@ -103,11 +110,13 @@ prune_calendar <- function(x, timeframe) {
   if (timeframe == "ANNUAL") {
     root <- data.frame(
       ANNUAL = "ANNUAL",
-      share  = sum(leaves$share),
-      weight = sum(leaves$weight),
+      share  = sum(leaves$total),
       stringsAsFactors = FALSE
     )
     meta_out <- meta
+    meta_out$year_fraction <- root$share
+    meta_out$units <- NULL
+    meta_out$hour_blocks <- NULL
     meta_out$name <- if (nzchar(base_name)) paste0(base_name, "@ANNUAL")
                      else "ANNUAL"
     if (nzchar(base_name)) meta_out$parent_name <- base_name
@@ -137,9 +146,18 @@ prune_calendar <- function(x, timeframe) {
     !anyDuplicated(grp_key[!duplicated(pair)])
   }, tfs[seq_len(pos)])
   agg <- leaves[first_i, keep, drop = FALSE]
-  agg$share  <- as.numeric(tapply(leaves$share, grp_key, sum)[grp_key[first_i]])
-  agg$weight <- as.numeric(tapply(leaves$weight, grp_key,
-                                  sum)[grp_key[first_i]])
+  # the part of the year of each member, and the length of one cycle of it
+  by_group <- function(v) {
+    as.numeric(tapply(v, grp_key, sum)[grp_key[first_i]])
+  }
+  units <- .calendar_units(meta, tfs)
+  len <- .merged_lengths(by_group(leaves$total),
+                         by_group(leaves$share * leaves$width),
+                         if (timeframe %in% names(units)) units[[timeframe]],
+                         .year_hours(leaves, tfs, units))
+  agg$share  <- len$share
+  agg$width  <- len$width
+  agg$weight <- len$weight
 
   # Rows in member order, coarsest timeframe first
   agg <- agg[.nested_row_order(agg, keep, levels), , drop = FALSE]
@@ -149,8 +167,16 @@ prune_calendar <- function(x, timeframe) {
   meta_out$name <- if (nzchar(base_name)) paste0(base_name, "@", timeframe)
                    else timeframe
   if (nzchar(base_name)) meta_out$parent_name <- base_name
+  # timeslices left out take their part of the year with them
+  meta_out$year_fraction <- max(sum(leaves$total),
+                                if (any(len$weight <= 0)) meta$year_fraction)
   if (!is.null(meta$tokens)) {
     meta_out$tokens <- meta$tokens[intersect(names(meta$tokens), keep)]
+  }
+  if (!"HOUR" %in% keep) meta_out$hour_blocks <- NULL
+  if (!is.null(meta$units)) {
+    meta_out$units <- unlist(meta$units)[intersect(names(meta$units), keep)]
+    if (length(meta_out$units) == 0L) meta_out$units <- NULL
   }
   if (!is.null(meta$alignment)) {
     meta_out$alignment <- meta$alignment[intersect(names(meta$alignment),

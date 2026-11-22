@@ -13,7 +13,7 @@ upgrade_calendar(calendar)
 A \code{\link{Calendar}} in the current form.
 }
 \description{
-Converts a calendar saved by an earlier version of the package. Three
+Converts a calendar saved by an earlier version of the package. Four
 things are converted; a calendar that needs none is returned as is.
 }
 \details{
@@ -23,20 +23,32 @@ timeframe columns (\code{h00}) and identifies its rows by a separate
 \code{timeslice} column. The result holds the members of each timeframe in
 its column (\code{m01_h00}), with the finest timeframe as the leaf column.
 The leaf ids are the former \code{timeslice} values, row for row.
-\item \strong{The hours of an average day.} A timeframe named \code{HOUR} whose members
-are not each one hour of the year (\code{m12_h24}, \code{s4_h24}, a subset of
-one) is renamed \code{DAYHOUR}, in the leaftable, the members, the tokens
-and the other per-timeframe metadata. Member names stay as they are. A
-calendar of dated hours (\code{d365_h24}, or a subset of it) keeps \code{HOUR}.
-See the section on the two names in \code{\link[=calendar_build]{calendar_build()}}.
-\item \strong{The width.} A calendar stored without the \code{width} column of the
-leaftable gets it by the default rule: 1, and the hours each timeslice
-holds where the finest timeframe is \code{DAYHOUR} (see \code{\link{Calendar}}).
+\item \strong{The timeframes \code{DAYHOUR} and \code{HOURTYPE}.} The hours of an average
+day were held as \code{DAYHOUR} for a time, and the hour-type blocks of
+\code{hp3} as \code{HOURTYPE}; both are \code{HOUR}, in the leaftable, the members,
+the tokens and the other per-timeframe metadata. Member names stay as
+they are. A calendar of hour-type blocks stored in an earlier form
+keeps the hours its blocks had then (\code{DAY} h06-h16 and h21, \code{NIGHT}
+h22-h05, \code{PEAK} h17-h20: 12, 8 and 4 hours) and their order; the
+assignment is recorded in \code{meta$hour_blocks}, and datetimes are matched
+by it. Only a freshly built design has the present blocks.
+\item \strong{Share, width and weight.} A leaftable without the column \code{total} is
+in the earlier arrangement, where \code{share} was the part of the year a
+timeslice stands for and \code{weight} that part in hours. The part of the
+year is kept and stated as \code{share} (one unit), \code{width} and \code{weight}
+(see \code{\link{Calendar}}): an hour of an average day becomes one hour with the
+days it stands for as its weight, a block of \code{hp3} one hour times its
+hours per day times its days, and any other timeslice its own unit. A
+timeslice stored with weight 0 keeps it. A stored \code{width} is not read:
+its meaning changed between versions. The units used are recorded in
+\code{meta$units}, and the coverage of a subset is re-keyed to \code{total}.
+\item \strong{The coverage class.} \code{representative} is \code{averaged}.
 }
 
-Shares, weights and the rest of the metadata are unchanged. A stored
-subset that carries no record of its source (see \code{\link[=calendar_source]{calendar_source()}})
-is left without one; the record it has is carried over.
+The time every timeslice stands for and the rest of the metadata are
+unchanged. A stored subset that carries no record of its source (see
+\code{\link[=calendar_source]{calendar_source()}}) is left without one; the record it has is carried
+over.
 
 The functions of the package apply the same conversion to their calendar
 argument, so an old object keeps working without an explicit call;

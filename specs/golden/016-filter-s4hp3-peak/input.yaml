@@ -1,0 +1,7 @@
+structure: s4_hp3
+op: filter
+params:
+  timeframe: HOUR
+  labels:
+  - PEAK
+input: []

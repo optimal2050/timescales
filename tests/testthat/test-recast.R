@@ -18,7 +18,7 @@ test_that("datetime_to_timeslice maps to composite IDs (two timeframes)", {
 test_that("datetime_to_timeslice returns NA for instants outside coverage", {
   # Calendar covers only Jan + Feb; July datetimes have no matching timeslice.
   df <- data.frame(MONTH = c("m01", "m02"),
-                   share = c(31, 28) / 365, weight = c(31, 28))
+                   share = c(31, 28) / 365)
   cal <- calendar_from_leaftable(df, timeframes = "MONTH",
                               year_fraction = 59 / 365)
   dts <- lubridate::ymd(c("2021-01-15", "2021-07-04"))
@@ -184,7 +184,7 @@ test_that("recast 'weighted_mean' reads declared shares (differs from mean)", {
   # Equal *declared* shares even though months differ in real length
   cal_eq <- calendar_from_leaftable(
     data.frame(MONTH = sprintf("m%02d", 1:12),
-               share = rep(1 / 12, 12), weight = rep(730, 12)),
+               share = rep(1 / 12, 12)),
     timeframes = "MONTH", name = "m12eq"
   )
   cal_q <- .quarter_cal()
@@ -471,7 +471,7 @@ test_that("validator rejects reserved timeframe names", {
 test_that("rule share stays keyed by `from` and sums to 1 per parent", {
   cal <- calendar_build("q4", "h24")
   lt <- S7::prop(cal, "leaftable")
-  x <- data.frame(timeslice = lt$DAYHOUR, load = seq_len(nrow(lt)))
+  x <- data.frame(timeslice = lt$HOUR, load = seq_len(nrow(lt)))
   out <- recast_calendar(x, cal, target = "QUARTER", year = 2021,
                          rule = "share")
   expect_named(out, c("timeslice", "load"))
@@ -483,7 +483,7 @@ test_that("rule share stays keyed by `from` and sums to 1 per parent", {
 test_that("rule share: parent=, to= and the ANNUAL root agree", {
   cal <- calendar_build("q4", "h24")
   lt <- S7::prop(cal, "leaftable")
-  x <- data.frame(timeslice = lt$DAYHOUR, load = seq_len(nrow(lt)))
+  x <- data.frame(timeslice = lt$HOUR, load = seq_len(nrow(lt)))
   a <- recast_calendar(x, cal, target = "QUARTER", year = 2021, rule = "share")
   b <- recast_calendar(x, cal, target = cal, year = 2021, rule = "share",
                        parent = "QUARTER")
@@ -498,7 +498,7 @@ test_that("rule share: parent=, to= and the ANNUAL root agree", {
 test_that("rule share treats identifier columns as independent groups", {
   cal <- calendar_build("q4", "h24")
   lt <- S7::prop(cal, "leaftable")
-  x <- data.frame(timeslice = lt$DAYHOUR, load = seq_len(nrow(lt)))
+  x <- data.frame(timeslice = lt$HOUR, load = seq_len(nrow(lt)))
   xp <- rbind(transform(x, city = "A"),
               transform(x, city = "B", load = load * 3))
   out <- recast_calendar(xp, cal, target = "QUARTER", year = 2021,
@@ -510,7 +510,7 @@ test_that("rule share treats identifier columns as independent groups", {
 test_that("rule share: a zero-total parent yields NA shares", {
   cal <- calendar_build("q4", "h24")
   lt <- S7::prop(cal, "leaftable")
-  x <- data.frame(timeslice = lt$DAYHOUR, load = seq_len(nrow(lt)))
+  x <- data.frame(timeslice = lt$HOUR, load = seq_len(nrow(lt)))
   x$load[substr(x$timeslice, 1, 2) == "Q1"] <- 0
   out <- recast_calendar(x, cal, target = "QUARTER", year = 2021,
                          rule = "share")
@@ -567,7 +567,7 @@ test_that("rule share resolves from the registry", {
 test_that("rule logshare computes the same shares as share", {
   cal <- calendar_build("q4", "h24")
   lt <- S7::prop(cal, "leaftable")
-  x <- data.frame(timeslice = lt$DAYHOUR, load = seq_len(nrow(lt)))
+  x <- data.frame(timeslice = lt$HOUR, load = seq_len(nrow(lt)))
   a <- recast_calendar(x, cal, target = "QUARTER", year = 2021, rule = "share")
   b <- recast_calendar(x, cal, target = "QUARTER", year = 2021,
                        rule = "logshare")
@@ -577,14 +577,14 @@ test_that("rule logshare computes the same shares as share", {
 test_that("the calendar data fill computes shares per row on the fly", {
   cal <- calendar_build("q4", "h24")
   lt <- S7::prop(cal, "leaftable")
-  x <- data.frame(timeslice = lt$DAYHOUR, load = seq_len(nrow(lt)))
-  v <- .calendar_frame_shares(cal, c("ANNUAL", "QUARTER", "DAYHOUR"),
+  x <- data.frame(timeslice = lt$HOUR, load = seq_len(nrow(lt)))
+  v <- .calendar_frame_shares(cal, c("ANNUAL", "QUARTER", "HOUR"),
                               x, "load", year = 2021, by = NULL)
   expect_equal(v$ANNUAL$load, 1)
   # quarters within the year sum to 1
   expect_equal(sum(v$QUARTER$load), 1, tolerance = 1e-12)
   # hours within their quarter sum to 1 per quarter
-  sums <- tapply(v$DAYHOUR$load, substr(v$DAYHOUR$timeslice, 1, 2), sum)
+  sums <- tapply(v$HOUR$load, substr(v$HOUR$timeslice, 1, 2), sum)
   expect_equal(as.vector(sums), rep(1, 4), tolerance = 1e-12)
 })
 

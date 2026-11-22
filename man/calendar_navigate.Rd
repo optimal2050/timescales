@@ -71,8 +71,8 @@ character vector of members; \code{calendar_descendants()} /
 Members related to the selected members across timeframes — the
 time-side mirror of \code{geoscales::geoscale_children()} and friends.
 Members are nodes of the hierarchy (\code{m01} at \code{MONTH}, \code{m01_h00} at
-\code{DAYHOUR}), so these are exact partitions: the parent of \code{m01_h00} at
-\code{MONTH} is \code{m01}, and the children of \code{m01} at \code{DAYHOUR} are its 24 hours.
+\code{HOUR}), so these are exact partitions: the parent of \code{m01_h00} at
+\code{MONTH} is \code{m01}, and the children of \code{m01} at \code{HOUR} are its 24 hours.
 }
 \details{
 \itemize{
@@ -85,6 +85,6 @@ Members are nodes of the hierarchy (\code{m01} at \code{MONTH}, \code{m01_h00} a
 \examples{
 cal <- calendar("q4_h24")
 calendar_children(cal, "QUARTER", "Q1")
-calendar_parents(cal, "DAYHOUR", "Q1_h00")
-calendar_parents(cal, "DAYHOUR", token = "h00")
+calendar_parents(cal, "HOUR", "Q1_h00")
+calendar_parents(cal, "HOUR", token = "h00")
 }
