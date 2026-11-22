@@ -40,9 +40,13 @@ timeslices belong to -- the label text is never parsed.
 A timeframe is available when it is a function of the calendar's
 timeslices. \code{tsl2hour()} works on \code{"d365_h24"} because each timeslice is
 one hour, and fails on \code{"m12"} because a month spans 24 of them.
+\code{tsl2hour()} returns the hour of the day, read from the timeframe \code{HOUR}
+or \code{DAYHOUR}, whichever the calendar holds: 5 for \code{d100_h05} of
+\code{"d365_h24"} and for \code{m04_h05} of \code{"m12_h24"}.
 }
 \examples{
 tsl2hour(c("d001_h00", "d100_h20"), "d365_h24")   # 0 20
+tsl2hour(c("m01_h00", "m04_h20"), "m12_h24")      # 0 20
 tsl2yday(c("d001_h00", "d100_h20"), "d365_h24")   # 1 100
 tsl2month(c("d001_h00", "d100_h20"), "d365_h24")  # 1 4
 hour2HOUR(c(0, 20))                               # "h00" "h20"

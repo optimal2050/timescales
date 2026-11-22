@@ -11,12 +11,16 @@
 #                    first (e.g. `c("MONTH", "MDAY", "HOUR")`)
 #   * `members`    — named list giving each timeframe's ordered members, the
 #                    nodes of the hierarchy (e.g. `members$MONTH = c("m01",
-#                    ..., "m12")`, `members$HOUR = c("m01_h00", ...)`)
+#                    ..., "m12")`, `members$DAYHOUR = c("m01_h00", ...)`)
 #   * `meta`       — small named list of model-level attributes:
 #                      * `name`, `desc`            character
 #                      * `year_start`              list(month, day)
 #                      * `utc_offset_minutes`      single integer
 #                      * `year_fraction`           numeric, default 1
+#                      * `sampled_from`            list(name, id) of the
+#                                                  calendar a subset was taken
+#                                                  from, plus `calendar` when
+#                                                  the catalog cannot rebuild it
 #
 # Anything that can be derived from these (composite IDs, parent/child tables,
 # regularity classification, ...) is computed on demand by separate functions.
@@ -32,13 +36,18 @@
 #' tokens, or [`calendar_from_leaftable()`] from a leaftable.
 #'
 #' The members of a timeframe are the nodes of the hierarchy at that
-#' timeframe: `m01` at `MONTH`, `m01_h00` at `HOUR`. Each timeframe column of
+#' timeframe: `m01` at `MONTH`, `m01_h00` at `DAYHOUR`. Each timeframe column of
 #' the leaftable holds the member of its row, so a later timeframe nests in
 #' the earlier ones and the finest timeframe identifies the rows: it is the
 #' leaf column, and its members are the leaf timeslices. The label a token
 #' gives a member inside its parent (`h00`) is not stored; it is read off the
 #' member name where needed. A timeframe whose codes cross-cut the others (a
 #' grouping added on top) is allowed anywhere but in the finest position.
+#'
+#' Hours of the day are held under one of two timeframe names: `HOUR` for
+#' real hours, each one hour of the year, and `DAYHOUR` for the hours of a
+#' typical day (see the section in [`calendar_build()`]). A timeframe named
+#' `HOUR` whose members are not each one hour of the year is not valid.
 #'
 #' @param leaftable `data.frame` with columns `share` and `weight` plus one
 #'   column per timeframe in `timeframes`, each holding the member of the row
@@ -49,7 +58,9 @@
 #'   members at timeframe `tf`. Must equal `unique(leaftable[[tf]])` as a
 #'   set.
 #' @param meta Named list of model-level attributes (`name`, `desc`,
-#'   `year_start`, `utc_offset_minutes`, `year_fraction`).
+#'   `year_start`, `utc_offset_minutes`, `year_fraction`; for a subset also
+#'   `sampled_from`, the record of the calendar it was taken from, see
+#'   [`calendar_source()`]).
 #'
 #' @returns A `Calendar` object: an S7 object with properties `leaftable`,
 #'   `timeframes`, `members` and `meta`.
@@ -187,6 +198,15 @@ Calendar <- S7::new_class(
       }
     }
 
+    # HOUR is a real hour ------------------------------------------------------
+    if (length(errs) == 0L && is.list(meta) &&
+        .hour_is_dayhour(leaftable, timeframes, meta[["year_fraction"]])) {
+      errs <- c(errs, paste0(
+        "the members of timeframe `HOUR` must each be one hour of the year ",
+        "(share 1/8760 in a 365-day year); the hours of a typical day are ",
+        "the timeframe `DAYHOUR`"))
+    }
+
     # meta --------------------------------------------------------------------
     if (!is.list(meta)) {
       errs <- c(errs, "`meta` must be a list")
@@ -321,6 +341,15 @@ print.Calendar <- function(x, ...) {
   }
   cat("Leaf timeslices: ", nrow(lf), "\n", sep = "")
   cat("year_fraction: ", meta$year_fraction %||% 1, "\n", sep = "")
+  rec <- .source_record(x)
+  if (!is.null(rec)) {
+    src <- .source_of(x)
+    cat("Sampled from: ", rec[["name"]],
+        if (!is.null(src)) {
+          sprintf(" (%d leaf timeslices)", nrow(S7::prop(src, "leaftable")))
+        },
+        "\n", sep = "")
+  }
   if (!is.null(meta$year_start)) {
     cat(sprintf("year_start: month=%d, day=%d\n",
                 as.integer(meta$year_start$month),
@@ -357,8 +386,11 @@ S7::method(print, Calendar) <- print.Calendar
 #'   token of each timeframe built from one), `n_timeslices`,
 #'   `year_fraction`, `coverage` (see
 #'   [calendar_coverage()]), `sampled`, `parent_name`,
-#'   `coverage_class`/`regularity` (catalog designs only),
-#'   `share_range`, `weight_range`, `year_start`, `utc_offset_minutes`.
+#'   `coverage_class` (`"complete"`, `"truncated"` or `"representative"`
+#'   for a catalog design, `"sampled"` for a subset taken with
+#'   [filter_calendar()]), `regularity` (catalog designs and their
+#'   subsets), `share_range`, `weight_range`, `year_start`,
+#'   `utc_offset_minutes`.
 #' @examples
 #' summary(calendar("m12_h24"))
 #' summary(filter_calendar(calendar("s4_h24"), "SEASON", "WIN"))
@@ -424,7 +456,10 @@ print.summary_Calendar <- function(x, ...) {
         },
         "\n", sep = "")
   }
-  if (!is.null(x$coverage_class)) {
+  if (identical(x$coverage_class, "sampled")) {
+    # a subset: the catalog classes describe a design, not a sample of one
+    cat("  class:          sampled\n")
+  } else if (!is.null(x$coverage_class)) {
     cat("  catalog:        ", x$coverage_class,
         if (!is.null(x$regularity)) paste0(", ", x$regularity),
         "\n", sep = "")

@@ -52,6 +52,16 @@ and \code{meta$coverage} holds the surviving fraction of \code{share} and
 composes against the root parent. A filter that keeps everything is a
 true no-op: the calendar is returned unchanged.
 
+The subset also records the calendar it was taken from in
+\code{meta$sampled_from}: its name and identity, and the calendar itself only
+when the catalog does not reproduce it (read the source with
+\code{\link[=calendar_source]{calendar_source()}}); a subset of a subset keeps the first record. Its
+\code{meta$coverage_class} is
+\code{"sampled"}: the catalog classes (\code{complete}, \code{truncated},
+\code{representative}) describe a design, and a subset is none of them. The
+timeframes keep their names, so a subset of \code{d365_h24} holds \code{HOUR} and
+one of \code{m12_h24} holds \code{DAYHOUR}.
+
 There is no \verb{drop_empty_timeframes=} twin of the geoscales argument:
 a calendar leaftable is total (no \code{NA} memberships), so no timeframe
 can empty out under filtering.
@@ -65,6 +75,11 @@ win <- calendar("s4_h24")["SEASON", "WIN"]   # same
 calendar_coverage(win)
 
 # by token label: the first hour of every season
-h00 <- filter_calendar(calendar("s4_h24"), "HOUR", token = "h00")
+h00 <- filter_calendar(calendar("s4_h24"), "DAYHOUR", token = "h00")
 calendar_timeslices(h00)
+
+# a subset of dated hours keeps HOUR and records its source
+days <- filter_calendar(calendar("d365_h24"), "YDAY", c("d015", "d196"))
+calendar_timeframes(days)
+calendar_source(days, record = TRUE)
 }

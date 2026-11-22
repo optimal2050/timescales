@@ -2,17 +2,18 @@
 
 test_that("calendar_timeframes / rank / timeslices", {
   cal <- calendar("q4_h24")
-  expect_equal(calendar_timeframes(cal), c("QUARTER", "HOUR"))
+  expect_equal(calendar_timeframes(cal), c("QUARTER", "DAYHOUR"))
   expect_equal(calendar_rank(cal, "QUARTER"), 1L)
-  expect_equal(calendar_rank(cal, "HOUR"), 2L)
+  expect_equal(calendar_rank(cal, "DAYHOUR"), 2L)
   expect_true(is.na(calendar_rank(cal, "NOPE")))
   expect_equal(calendar_timeslices(cal, "QUARTER"), sprintf("Q%d", 1:4))
   expect_equal(length(calendar_timeslices(cal)), 96L)
   # the members of the finest timeframe are the leaves
-  expect_identical(calendar_timeslices(cal, "HOUR"), calendar_timeslices(cal))
-  expect_identical(calendar_timeslices(cal, "HOUR")[c(1, 25)],
+  expect_identical(calendar_timeslices(cal, "DAYHOUR"),
+                   calendar_timeslices(cal))
+  expect_identical(calendar_timeslices(cal, "DAYHOUR")[c(1, 25)],
                    c("Q1_h00", "Q2_h00"))
-  expect_error(calendar_timeslices(cal, "HOUR", qualified = TRUE),
+  expect_error(calendar_timeslices(cal, "DAYHOUR", qualified = TRUE),
                "unused argument")
   expect_error(calendar_timeslices(cal, "ANNUAL"), "root")
 })
@@ -75,20 +76,20 @@ test_that("calendar_share normalizes globally and within parents", {
   expect_equal(s$share[1], 31 / 365, tolerance = 1e-9)
 
   # one row per member
-  sh <- calendar_share(calendar("q4_h24"), "HOUR")
+  sh <- calendar_share(calendar("q4_h24"), "DAYHOUR")
   expect_equal(nrow(sh), 96L)
-  expect_identical(sh$HOUR, calendar_timeslices(calendar("q4_h24")))
+  expect_identical(sh$DAYHOUR, calendar_timeslices(calendar("q4_h24")))
   expect_equal(sh$share, calendar_leaftable(calendar("q4_h24"))$share,
                tolerance = 1e-12)
 
-  sw <- calendar_share(calendar("q4_h24"), "HOUR", within = "QUARTER")
-  expect_named(sw, c("QUARTER", "HOUR", "share"))
+  sw <- calendar_share(calendar("q4_h24"), "DAYHOUR", within = "QUARTER")
+  expect_named(sw, c("QUARTER", "DAYHOUR", "share"))
   expect_equal(nrow(sw), 96L)
   for (q in sprintf("Q%d", 1:4)) {
     expect_equal(sum(sw$share[sw$QUARTER == q]), 1, tolerance = 1e-9)
   }
   expect_error(calendar_share(calendar("q4_h24"), "QUARTER",
-                              within = "HOUR"), "coarser")
+                              within = "DAYHOUR"), "coarser")
 })
 
 test_that("filter_calendar keeps raw shares and sets year_fraction", {
@@ -111,26 +112,26 @@ test_that("filter_calendar keeps raw shares and sets year_fraction", {
 
 test_that("filter_calendar selects by member name or by token label", {
   cal <- calendar("s4_h24")
-  one <- filter_calendar(cal, "HOUR", "WIN_h00")
+  one <- filter_calendar(cal, "DAYHOUR", "WIN_h00")
   expect_identical(calendar_timeslices(one), "WIN_h00")
   # a token label keeps the member carrying it under every parent
-  h00 <- filter_calendar(cal, "HOUR", token = "h00")
+  h00 <- filter_calendar(cal, "DAYHOUR", token = "h00")
   expect_identical(calendar_timeslices(h00),
                    paste0(c("WIN", "SPR", "SUM", "FAL"), "_h00"))
-  expect_identical(S7::prop(h00, "meta")$name, "s4_h24[HOUR:h00]")
+  expect_identical(S7::prop(h00, "meta")$name, "s4_h24[DAYHOUR:h00]")
   expect_equal(S7::prop(h00, "meta")$year_fraction, 1 / 24, tolerance = 1e-12)
-  expect_identical(filter_calendar(cal, "HOUR", timeslice = NULL,
+  expect_identical(filter_calendar(cal, "DAYHOUR", timeslice = NULL,
                                    token = "h00"), h00)
   # on the first timeframe a member is its own label
   expect_identical(filter_calendar(cal, "SEASON", token = "WIN"),
                    filter_calendar(cal, "SEASON", "WIN"))
-  expect_error(filter_calendar(cal, "HOUR", "h00"), "pass them as `token`")
-  expect_error(filter_calendar(cal, "HOUR", "WIN_h00", token = "h00"),
+  expect_error(filter_calendar(cal, "DAYHOUR", "h00"), "pass them as `token`")
+  expect_error(filter_calendar(cal, "DAYHOUR", "WIN_h00", token = "h00"),
                "not both")
-  expect_error(filter_calendar(cal, "HOUR", token = "h99"),
+  expect_error(filter_calendar(cal, "DAYHOUR", token = "h99"),
                "unknown token label")
-  expect_error(filter_calendar(cal, "HOUR"), "required")
-  expect_error(cal["HOUR", "h00"], "pass them as `token`")
+  expect_error(filter_calendar(cal, "DAYHOUR"), "required")
+  expect_error(cal["DAYHOUR", "h00"], "pass them as `token`")
 })
 
 test_that("calendar_family() is empty when the filter leaves no pair", {

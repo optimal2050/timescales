@@ -25,8 +25,11 @@
 token of each timeframe built from one), \code{n_timeslices},
 \code{year_fraction}, \code{coverage} (see
 \code{\link[=calendar_coverage]{calendar_coverage()}}), \code{sampled}, \code{parent_name},
-\code{coverage_class}/\code{regularity} (catalog designs only),
-\code{share_range}, \code{weight_range}, \code{year_start}, \code{utc_offset_minutes}.
+\code{coverage_class} (\code{"complete"}, \code{"truncated"} or \code{"representative"}
+for a catalog design, \code{"sampled"} for a subset taken with
+\code{\link[=filter_calendar]{filter_calendar()}}), \code{regularity} (catalog designs and their
+subsets), \code{share_range}, \code{weight_range}, \code{year_start},
+\code{utc_offset_minutes}.
 }
 \description{
 Complements \code{\link[=print]{print()}} with the quantitative view: coverage of a

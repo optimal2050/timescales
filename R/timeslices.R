@@ -26,6 +26,7 @@
   DAYTYPE  = "wk2",
   HOURTYPE = "hp3",
   HOUR     = "h24",
+  DAYHOUR  = "h24",
   WHOUR    = "h168",
   MINUTE   = "min60"
 )
@@ -83,6 +84,8 @@
 .resolve_timeframe <- function(x, cal, timeframe, year = NULL) {
   x <- as.character(x)
   own <- calendar_timeframes(cal)
+  # the hour of the day is read from HOUR or DAYHOUR, whichever is held
+  timeframe <- .own_hour_timeframe(own, timeframe)
 
   if (timeframe %in% own) {
     row_labs <- .token_labels(cal, timeframe)
@@ -133,9 +136,11 @@
           timeframe, from_nm, timeframe, from_nm, paste(own, collapse = ", "))
   }
   i <- match(x, m[[from_nm]])
+  # the target holds the hour of the day under one of its two names
+  target_tf <- .own_hour_timeframe(calendar_timeframes(target), timeframe)
   list(label = m[[to_nm]][i],
-       vocab = .valuation_vocab(target, timeframe,
-                                .timeframe_vocab(target, timeframe)),
+       vocab = .valuation_vocab(target, target_tf,
+                                .timeframe_vocab(target, target_tf)),
        value = NULL)
 }
 
@@ -177,6 +182,9 @@ as_timeframe.character <- function(x, timeframe,
 #' A timeframe is available when it is a function of the calendar's
 #' timeslices. `tsl2hour()` works on `"d365_h24"` because each timeslice is
 #' one hour, and fails on `"m12"` because a month spans 24 of them.
+#' `tsl2hour()` returns the hour of the day, read from the timeframe `HOUR`
+#' or `DAYHOUR`, whichever the calendar holds: 5 for `d100_h05` of
+#' `"d365_h24"` and for `m04_h05` of `"m12_h24"`.
 #'
 #' @param tsl Character vector of timeslice labels.
 #' @param calendar A [`Calendar`], or the name of one (`"d365_h24"`).
@@ -186,6 +194,7 @@ as_timeframe.character <- function(x, timeframe,
 #'
 #' @examples
 #' tsl2hour(c("d001_h00", "d100_h20"), "d365_h24")   # 0 20
+#' tsl2hour(c("m01_h00", "m04_h20"), "m12_h24")      # 0 20
 #' tsl2yday(c("d001_h00", "d100_h20"), "d365_h24")   # 1 100
 #' tsl2month(c("d001_h00", "d100_h20"), "d365_h24")  # 1 4
 #' hour2HOUR(c(0, 20))                               # "h00" "h20"
@@ -313,11 +322,14 @@ dtm2tsl <- function(dtm, calendar, alignment = NULL) {
   known <- !is.na(x) & x %in% calendar_timeslices(cal)
   if (any(known) && all(is.na(dtm[known]))) {
     # A sampled calendar's own grid carries no labels, but its timeslices are
-    # drawn from the parent's vocabulary, so date them against the parent.
+    # drawn from the source's vocabulary, so date them against the source
+    # (or, for a subset stored without one, the catalog calendar it names).
+    ref <- .source_of(cal)
     parent <- S7::prop(cal, "meta")$parent_name
-    if (!is.null(parent) && nzchar(parent)) {
-      dtm <- tsl2dtm(x, calendar(parent), year = year)
+    if (is.null(ref) && !is.null(parent) && nzchar(parent)) {
+      ref <- calendar(parent)
     }
+    if (!is.null(ref)) dtm <- tsl2dtm(x, ref, year = year)
   }
   if (any(known) && all(is.na(dtm[known]))) {
     .stop(paste0("cannot place calendar \"%s\"'s timeslices on a timeline, ",
@@ -332,10 +344,13 @@ dtm2tsl <- function(dtm, calendar, alignment = NULL) {
 #'
 #' A calendar holding only some of its timeslices has an unlabelled grid, so its
 #' own expansion cannot place them in time. `filter_calendar()` records the
-#' parent it came from; a hand-built one does not, and its complete form is
-#' rebuilt from each timeframe's token instead.
+#' calendar it was taken from (`meta$sampled_from`); a subset stored before that
+#' names its parent, which is looked up in the catalog; a hand-built one has
+#' neither, and its complete form is rebuilt from each timeframe's token.
 #' @noRd
 .reference_calendar <- function(cal) {
+  src <- .source_of(cal)
+  if (!is.null(src)) return(src)
   own <- .calendar_name(cal, require = FALSE)
   parent <- S7::prop(cal, "meta")$parent_name
   if (!is.null(parent) && nzchar(parent) && !identical(parent, own)) {

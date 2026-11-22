@@ -51,7 +51,7 @@
 #' @seealso [`calendar_map_between()`] for the map between two calendars.
 #' @examples
 #' cal <- calendar("m12_h24")
-#' head(calendar_map(cal, "MONTH", "HOUR"))
+#' head(calendar_map(cal, "MONTH", "DAYHOUR"))
 #' @export
 calendar_map <- function(x, source, target, weight = NULL, ...,
                          from = lifecycle::deprecated(),
@@ -234,9 +234,9 @@ calendar_map_between <- function(source, target, year, by = NULL, tz = "UTC",
 #' register_calendar_map_between("m12", "q4", NULL)   # remove again
 #'
 #' cal <- calendar("m12_h24")
-#' within <- calendar_map(cal, "MONTH", "HOUR")
-#' register_calendar_map(cal, "MONTH", "HOUR", within)
-#' identical(get_calendar_map(cal, "MONTH", "HOUR"), within)
+#' within <- calendar_map(cal, "MONTH", "DAYHOUR")
+#' register_calendar_map(cal, "MONTH", "DAYHOUR", within)
+#' identical(get_calendar_map(cal, "MONTH", "DAYHOUR"), within)
 #' clear_calendar_maps(registry = TRUE)
 #' @export
 register_calendar_map <- function(x, source, target, map,

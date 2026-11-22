@@ -72,7 +72,7 @@ test_that("a registered token's alignment is inherited by calendars", {
 test_that("calendar_build records token provenance in meta$tokens", {
   cal <- calendar_build("m12", "h24")
   expect_equal(S7::prop(cal, "meta")$tokens,
-               c(MONTH = "m12", HOUR = "h24"))
+               c(MONTH = "m12", DAYHOUR = "h24"))
 })
 
 test_that("register_calendar_token() rejects bad expand functions", {

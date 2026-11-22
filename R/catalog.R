@@ -14,7 +14,8 @@
 #
 # Entry fields:
 #   tokens        character vector of registered token names (coarse first)
-#   coverage_class "complete" | "truncated" | "representative"
+#   coverage_class "complete" | "truncated" | "representative" (a subset
+#                 taken by filter_calendar() is classed "sampled" instead)
 #   regularity    "regular" | "irregular"   (renamed from timeslices'
 #                 symmetric/asymmetric)
 #   month_lengths integer(12), only on the m12_md* entries
@@ -157,6 +158,14 @@
 #' `calendar(id)`; the same objects are shipped pre-built in the
 #' [`calendars`] dataset.
 #'
+#' The coverage class says how a design relates to the year. A `complete`
+#' design enumerates every day of a leap year; a `truncated` one enumerates
+#' dated days or weeks and leaves a part of the year out (`d360`, `d365`,
+#' `w52`); a `representative` one groups the year into typical periods
+#' (`m12_h24`: the hours of a typical day of each month, timeframe
+#' `DAYHOUR`). A subset taken with [`filter_calendar()`] is none of these and
+#' is classed `sampled`.
+#'
 #' @return A `data.frame` with one row per catalog entry: `id`, `tokens`
 #'   (`+`-joined), `timeframes` (`/`-joined), `n_timeslices`, `coverage_class`
 #'   (`complete`/`truncated`/`representative`), `regularity`
@@ -202,8 +211,7 @@ calendar_catalog <- function() {
     if ("h24" %in% entry$tokens) tfs <- c(tfs, "HOUR")
     return(tfs)
   }
-  vapply(entry$tokens, function(tok) get_calendar_token(tok)$timeframe,
-         character(1), USE.NAMES = FALSE)
+  .chain_timeframes(lapply(entry$tokens, get_calendar_token))
 }
 
 #' Leaf count of a catalog entry

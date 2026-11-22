@@ -61,7 +61,7 @@ Adds a timeslice column named after the calendar (its
 \code{meta$name}), plus optionally the calendar's timeframe columns, their
 token labels and share/weight, all prefixed \code{"<name>."}. A timeframe
 column holds the member of the row at that timeframe (\code{m01_h00} at
-\code{HOUR}); \code{tokens = TRUE} adds the token label (\code{h00}) beside it, which is
+\code{DAYHOUR}); \code{tokens = TRUE} adds the token label (\code{h00}) beside it, which is
 what an hour-of-day or month axis needs. Because every calendar attaches
 under its own name, several calendars can be joined to the same dataset
 -- and a dataset carrying two label columns is a direct crosswalk
@@ -80,8 +80,8 @@ cal <- calendar("m12_h24")
 x <- data.frame(timeslice = calendar_timeslices(cal), load = 1)
 head(join_calendar(x, cal))                    # adds `m12_h24`
 head(join_calendar(x, cal, timeframes = TRUE)) # + m12_h24.MONTH, ...
-# ... and the token labels: m12_h24.token.HOUR is the hour of the day
-head(join_calendar(x, cal, timeframes = "HOUR", tokens = TRUE))
+# ... and the token labels: m12_h24.token.DAYHOUR is the hour of the day
+head(join_calendar(x, cal, timeframes = "DAYHOUR", tokens = TRUE))
 
 # two calendars on one dataset = a direct crosswalk between them
 xt <- data.frame(datetime = seq(as.POSIXct("2021-01-01", tz = "UTC"),

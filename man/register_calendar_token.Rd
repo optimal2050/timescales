@@ -43,6 +43,12 @@ common cases (\code{d365}, \code{m12}, \code{m12a}, \code{q4}, \code{w52}, \code
 \code{h168}, \code{min60}, \code{d360}, \code{d364}, \code{d366}). Custom tokens may be added with
 \code{\link[=register_calendar_token]{register_calendar_token()}}.
 }
+\details{
+An hourly token is registered with the timeframe \code{HOUR}. The timeframe it
+gives a calendar depends on the tokens before it: \code{HOUR} when the chain
+enumerates the hours of a year, \code{DAYHOUR} otherwise (see
+\code{\link[=calendar_build]{calendar_build()}}).
+}
 \examples{
 # Register a custom 4-period day-of-year partition
 register_calendar_token("d4q", "YDAY", function() {

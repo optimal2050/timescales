@@ -14,6 +14,7 @@
 
   .register_calendar_parts()
   .register_calendar_collapse()
+  .register_calendar_definition()
 
   # Register autoplot on ggplot2's generic without importing ggplot2
   # (Suggests-only). Both class strings are needed: an S7 object's class()

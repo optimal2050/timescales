@@ -231,14 +231,14 @@ panel |>
   theme_calendar()
 ```
 
-Diurnal profiles by season come from recasting to `s4_h24` and letting `join_calendar()` attach the timeframe columns (prefixed by the calendar's name, so several calendars can coexist on one dataset). A timeframe column holds the members of the timeframe: `s4_h24.HOUR` is `WIN_h00`, one value per season and hour. The hour of the day is the token label of that member, which `tokens = TRUE` attaches as `s4_h24.token.HOUR`, an ordered factor `h00`..`h23`:
+Diurnal profiles by season come from recasting to `s4_h24` and letting `join_calendar()` attach the timeframe columns (prefixed by the calendar's name, so several calendars can coexist on one dataset). A timeframe column holds the members of the timeframe: `s4_h24.DAYHOUR` is `WIN_h00`, one value per season and hour. The hour of the day is the token label of that member, which `tokens = TRUE` attaches as `s4_h24.token.DAYHOUR`, an ordered factor `h00`..`h23`:
 
 ```{r diurnal, fig.width = 8, fig.height = 3.2, eval = viz}
 panel |>
   recast_calendar(cal, calendars$s4_h24, year = 2019,
                   rule = "weighted_mean") |>
   join_calendar(calendars$s4_h24, timeframes = TRUE, tokens = TRUE) |>
-  ggplot(aes(`s4_h24.token.HOUR`, T10M,
+  ggplot(aes(`s4_h24.token.DAYHOUR`, T10M,
              color = `s4_h24.SEASON`, group = `s4_h24.SEASON`)) +
   geom_line(linewidth = 0.8) +
   facet_wrap(~city) +
@@ -342,7 +342,7 @@ gg_calendar(cal, type = "stack",
             rule = "weighted_mean", year = 2019,
             labels = "MONTH",
             colour = c("grey35", "grey35", NA),  # no borders on the
-            frame = TRUE,                        # dense HOUR plane
+            frame = TRUE,                        # dense DAYHOUR plane
             frame_fill = alpha("grey60", 0.10)) +
   labs(fill = "degC")
 ```

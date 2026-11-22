@@ -26,12 +26,13 @@ test_that("members, shares and navigation agree", {
     }
   }
   cal <- calendar("m12_h24")
-  expect_length(nestedscales::scale_members(cal, "HOUR"), 288L)
+  expect_length(nestedscales::scale_members(cal, "DAYHOUR"), 288L)
   expect_identical(nestedscales::scale_children(cal, "MONTH", "m02"),
                    calendar_children(cal, "MONTH", "m02"))
-  expect_identical(nestedscales::scale_parents(cal, "HOUR", "m02_h05"),
-                   calendar_parents(cal, "HOUR", "m02_h05"))
-  expect_identical(nestedscales::scale_parents(cal, "HOUR", "m02_h05"), "m02")
+  expect_identical(nestedscales::scale_parents(cal, "DAYHOUR", "m02_h05"),
+                   calendar_parents(cal, "DAYHOUR", "m02_h05"))
+  expect_identical(nestedscales::scale_parents(cal, "DAYHOUR", "m02_h05"),
+                   "m02")
 })
 
 test_that("recast_scale() to a timeframe gives one row per member", {
@@ -39,7 +40,7 @@ test_that("recast_scale() to a timeframe gives one row per member", {
   x <- data.frame(timeslice = calendar_timeslices(cal), v = as.numeric(1:288))
   # up: the hours of each month
   a <- as.data.frame(nestedscales::recast_scale(
-    x, cal, source = "HOUR", target = "MONTH", key = "timeslice",
+    x, cal, source = "DAYHOUR", target = "MONTH", key = "timeslice",
     rule = "sum"))
   b <- recast_calendar(x, cal, "MONTH", year = 2021, rule = "sum")
   expect_identical(nrow(a), 12L)
@@ -48,7 +49,7 @@ test_that("recast_scale() to a timeframe gives one row per member", {
                tolerance = 1e-12)
   # down: every month onto its 24 hours, 288 rows
   d <- as.data.frame(nestedscales::recast_scale(
-    b, cal, source = "MONTH", target = "HOUR", key = "timeslice",
+    b, cal, source = "MONTH", target = "DAYHOUR", key = "timeslice",
     rule = "mean"))
   expect_identical(nrow(d), 288L)
   expect_setequal(as.character(d[[1]]), calendar_timeslices(cal))
@@ -82,5 +83,5 @@ test_that("scale_tree() and scale_id() see the leaf on the finest timeframe", {
   expect_identical(nestedscales::scale_id(cal), calendar_id(cal))
   tr <- nestedscales::scale_tree(cal)
   cols <- tr$part[tr$parent == "leaftable"]
-  expect_setequal(cols, c("MONTH", "HOUR", "share", "weight"))
+  expect_setequal(cols, c("MONTH", "DAYHOUR", "share", "weight"))
 })

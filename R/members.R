@@ -2,7 +2,7 @@
 # Members of a timeframe, their token labels, and the earlier layout
 # =============================================================================
 # A member of a timeframe is a NODE of the hierarchy: `m01` at MONTH,
-# `m01_h00` at HOUR. Each timeframe column of the leaftable holds the node of
+# `m01_h00` at DAYHOUR. Each timeframe column of the leaftable holds the node of
 # its row, so the finest column identifies the rows and is the leaf column.
 #
 # A token label (`h00`, `d015`, `m01`) is the name a token gives a member
@@ -247,10 +247,80 @@
   out
 }
 
-#' Bring a calendar to the current layout (identity for a current one)
+#' Bring a calendar to the current form (identity for a current one)
+#'
+#' Two conversions, in this order: the earlier layout (bare labels and a
+#' `timeslice` column) to nested members, and a timeframe `HOUR` that holds
+#' the hours of a typical day to `DAYHOUR`.
 #' @noRd
 .upgrade_calendar <- function(x) {
-  if (!.is_old_layout(x)) return(x)
+  if (.is_old_layout(x)) x <- .upgrade_layout(x)
+  if (.has_typical_hour(x)) x <- .rename_hour_timeframe(x)
+  x
+}
+
+#' Whether a stored calendar names the hours of a typical day `HOUR`
+#'
+#' Read with `attr()`: the object may carry an earlier class definition.
+#' @noRd
+.has_typical_hour <- function(x) {
+  tfs <- attr(x, "frames", exact = TRUE)
+  if (!"HOUR" %in% tfs || "DAYHOUR" %in% tfs) return(FALSE)
+  .hour_is_dayhour(attr(x, "leaftable", exact = TRUE), tfs,
+                   attr(x, "meta", exact = TRUE)[["year_fraction"]])
+}
+
+#' `HOUR` to `DAYHOUR` in a vector of timeframe names
+#' @noRd
+.hour_to_dayhour <- function(v) {
+  v[v == "HOUR"] <- "DAYHOUR"
+  v
+}
+
+#' `HOUR` to `DAYHOUR` in the per-timeframe entries of `meta`
+#' @noRd
+.rename_meta_hour <- function(meta) {
+  for (nm in c("tokens", "alignment", "cycle", "member_labels")) {
+    if (!is.null(names(meta[[nm]]))) {
+      names(meta[[nm]]) <- .hour_to_dayhour(names(meta[[nm]]))
+    }
+  }
+  meta
+}
+
+#' Rename the timeframe `HOUR` of a calendar to `DAYHOUR`
+#'
+#' The column of the leaftable, the timeframe, the member list, the
+#' per-timeframe metadata and the `frame` column of the member tables are
+#' renamed; members, shares, weights and the rest of `meta` are kept.
+#' @noRd
+.rename_hour_timeframe <- function(x) {
+  ren <- .hour_to_dayhour
+  lt <- as.data.frame(attr(x, "leaftable", exact = TRUE))
+  names(lt) <- ren(names(lt))
+  members <- attr(x, "members", exact = TRUE)
+  names(members) <- ren(names(members))
+  meta <- .rename_meta_hour(attr(x, "meta", exact = TRUE))
+  out <- Calendar(leaftable = lt,
+                  timeframes = ren(attr(x, "frames", exact = TRUE)),
+                  members = members, meta = meta)
+  tabs <- list()
+  for (nm in c("attributes", "aliases", "labels")) {
+    tab <- attr(x, nm, exact = TRUE)
+    if (!is.data.frame(tab) || nrow(tab) == 0L ||
+        !"frame" %in% names(tab)) {
+      next
+    }
+    tab$frame <- ren(as.character(tab$frame))
+    tabs[[nm]] <- tab
+  }
+  if (length(tabs) > 0L) out <- do.call(S7::set_props, c(list(out), tabs))
+  out
+}
+
+#' Bring a calendar of the earlier layout to nested members
+#' @noRd
+.upgrade_layout <- function(x) {
   lt <- as.data.frame(attr(x, "leaftable", exact = TRUE))
   tfs <- attr(x, "frames", exact = TRUE)
   meta <- attr(x, "meta", exact = TRUE)
@@ -259,8 +329,6 @@
   res <- .nested_from_bare(lt, tfs, attr(x, "members", exact = TRUE),
                            leaf_ids = lt$timeslice)
   if (!is.null(res$member_labels)) meta$member_labels <- res$member_labels
-  out <- Calendar(leaftable = res$leaftable, timeframes = tfs,
-                  members = res$members, meta = meta)
   nested <- lapply(stats::setNames(tfs, tfs),
                    function(tf) res$leaftable[[tf]])
   tabs <- list()
@@ -268,20 +336,48 @@
     tab <- .rekey_member_table(attr(x, nm, exact = TRUE), bare, nested)
     if (!is.null(tab)) tabs[[nm]] <- tab
   }
+  # the hours of a typical day are DAYHOUR: renamed before the object is
+  # built, since the class rejects them under the name HOUR
+  ren <- identity
+  if (!"DAYHOUR" %in% tfs &&
+      .hour_is_dayhour(res$leaftable, tfs, meta[["year_fraction"]])) {
+    ren <- .hour_to_dayhour
+    meta <- .rename_meta_hour(meta)
+    tabs <- lapply(tabs, function(tab) {
+      tab$frame <- ren(as.character(tab$frame))
+      tab
+    })
+  }
+  lt <- res$leaftable
+  names(lt) <- ren(names(lt))
+  out <- Calendar(leaftable = lt, timeframes = ren(tfs),
+                  members = stats::setNames(res$members,
+                                            ren(names(res$members))),
+                  meta = meta)
   if (length(tabs) > 0L) out <- do.call(S7::set_props, c(list(out), tabs))
   out
 }
 
-#' Bring a Calendar to the current layout
+#' Bring a Calendar to the current form
 #'
-#' A calendar saved by an earlier version of the package stores bare labels
-#' in its timeframe columns (`HOUR` = `h00`) and identifies its rows by a
-#' separate `timeslice` column. `upgrade_calendar()` returns the same
-#' calendar in the current layout, where each timeframe column holds the
-#' members of that timeframe (`HOUR` = `m01_h00`) and the finest timeframe
-#' is the leaf column. The leaf ids are the former `timeslice` values, row
-#' for row; shares, weights and metadata are unchanged. A calendar already
-#' in the current layout is returned as is.
+#' Converts a calendar saved by an earlier version of the package. Two
+#' things are converted; a calendar that needs neither is returned as is.
+#'
+#' * **The earlier layout.** Such a calendar stores bare labels in its
+#'   timeframe columns (`h00`) and identifies its rows by a separate
+#'   `timeslice` column. The result holds the members of each timeframe in
+#'   its column (`m01_h00`), with the finest timeframe as the leaf column.
+#'   The leaf ids are the former `timeslice` values, row for row.
+#' * **The hours of a typical day.** A timeframe named `HOUR` whose members
+#'   are not each one hour of the year (`m12_h24`, `s4_h24`, a subset of
+#'   one) is renamed `DAYHOUR`, in the leaftable, the members, the tokens
+#'   and the other per-timeframe metadata. Member names stay as they are. A
+#'   calendar of dated hours (`d365_h24`, or a subset of it) keeps `HOUR`.
+#'   See the section on the two names in [`calendar_build()`].
+#'
+#' Shares, weights and the rest of the metadata are unchanged. A stored
+#' subset that carries no record of its source (see [`calendar_source()`])
+#' is left without one; the record it has is carried over.
 #'
 #' The functions of the package apply the same conversion to their calendar
 #' argument, so an old object keeps working without an explicit call;
@@ -292,8 +388,8 @@
 #' row, the labels of the finest timeframe cannot be read off the new
 #' member names; they are kept in `meta$member_labels`.
 #'
-#' @param calendar A [`Calendar`], in either layout.
-#' @return A [`Calendar`] in the current layout.
+#' @param calendar A [`Calendar`], in the current or an earlier form.
+#' @return A [`Calendar`] in the current form.
 #' @seealso [`calendar_from_leaftable()`], which accepts a table of bare
 #'   labels.
 #' @examples
@@ -316,6 +412,8 @@ upgrade_calendar <- function(calendar) {
 .calendar_slice <- function(x, i, ...) {
   meta <- S7::prop(x, "meta")
   meta$year_fraction <- sum(S7::prop(x, "leaftable")$share)
+  # a subset is classed as one, whatever the class of the design it is from
+  if (!is.null(meta[["coverage"]])) meta$coverage_class <- "sampled"
   S7::set_props(x, meta = meta, .check = FALSE)
 }
 
@@ -351,5 +449,61 @@ upgrade_calendar <- function(calendar) {
   if (!is.null(gen)) S7::method(gen, Calendar) <- .calendar_collapse
   gen <- .ns_fun("scale_payload_slice")
   if (!is.null(gen)) S7::method(gen, Calendar) <- .calendar_slice
+  invisible(TRUE)
+}
+
+# -----------------------------------------------------------------------------
+# Definition files
+# -----------------------------------------------------------------------------
+
+#' A Calendar from the core scale `nestedscales::read_scale()` rebuilds
+#'
+#' The class is registered with `nestedscales`, so a definition written from
+#' a calendar reads back as one. A header carries a nested named vector as a
+#' list, so `meta$member_labels` is restored to named character vectors.
+#' The record of a subset's source (`meta$sampled_from`, a name and an
+#' identity) is plain text and comes back as it was written. A calendar held
+#' in the record is written by `nestedscales` as a reference, not as an
+#' object, so it does not come back: the `calendar` entry is dropped, the
+#' name and identity are kept, and the record is marked `rebuild = FALSE`.
+#' @noRd
+.calendar_read_payload <- function(x, dir, header, ...) {
+  meta <- S7::prop(x, "meta")
+  if (is.list(meta[["member_labels"]])) {
+    meta$member_labels <- lapply(meta[["member_labels"]], function(v) {
+      if (is.list(v)) unlist(v) else v
+    })
+  }
+  rec <- meta[["sampled_from"]]
+  if (is.list(rec) && !.is_calendar(rec) && !is.null(rec[["calendar"]]) &&
+      !.is_calendar(rec[["calendar"]])) {
+    # the calendar was kept because the catalog does not reproduce the
+    # source, so a catalog calendar of that name and identity (the same
+    # structure built with other options) is not it: `rebuild = FALSE`
+    # keeps `calendar_source()` from returning that one
+    rec$calendar <- NULL
+    rec$rebuild <- FALSE
+    meta$sampled_from <- rec
+  }
+  out <- Calendar(leaftable = S7::prop(x, "leaftable"),
+                  timeframes = S7::prop(x, "frames"),
+                  members = S7::prop(x, "members"), meta = meta)
+  tabs <- list()
+  for (nm in c("attributes", "aliases", "labels")) {
+    tab <- attr(x, nm, exact = TRUE)
+    if (is.data.frame(tab) && nrow(tab) > 0L) tabs[[nm]] <- tab
+  }
+  if (length(tabs) > 0L) out <- do.call(S7::set_props, c(list(out), tabs))
+  out
+}
+
+#' Register the class and its reader with `nestedscales`
+#' @noRd
+.register_calendar_definition <- function() {
+  reg <- .ns_fun("register_scale_class")
+  gen <- .ns_fun("scale_read_payload")
+  if (is.null(reg) || is.null(gen)) return(invisible(FALSE))
+  S7::method(gen, Calendar) <- .calendar_read_payload
+  reg(Calendar)
   invisible(TRUE)
 }

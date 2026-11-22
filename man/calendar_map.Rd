@@ -44,7 +44,7 @@ derived.
 }
 \examples{
 cal <- calendar("m12_h24")
-head(calendar_map(cal, "MONTH", "HOUR"))
+head(calendar_map(cal, "MONTH", "DAYHOUR"))
 }
 \seealso{
 \code{\link[=calendar_map_between]{calendar_map_between()}} for the map between two calendars.

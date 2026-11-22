@@ -2,14 +2,19 @@
 
 ## Breaking changes
 
+* `HOUR` is a real hour, one hour of the year, and the hours of a typical day are the new timeframe `DAYHOUR`. The token `h24` gives `HOUR` after a token of dated days and `DAYHOUR` otherwise, so `m12_h24`, `m12a_h24`, `q4_h24`, `s4_h24`, `w52_h24`, `w53_h24`, `wd7_h24`, `wk2_h24`, `fy04_m12_h24` and `fy04_q4_h24` hold `DAYHOUR`; `d360_h24`, `d364_h24`, `d365_h24`, `d366_h24`, `fy04_d365_h24`, the `m12_md*_h24` designs and their subsets keep `HOUR`. Calendar names, member names, token labels, shares and weights are unchanged; `meta$tokens`, the `"<name>.<TIMEFRAME>"` columns of `join_calendar()` and `calendar_id()` of these calendars follow the timeframe name.
+* A calendar whose timeframe `HOUR` does not hold one hour of the year per member is not valid; `calendar_from_leaftable()` and `Calendar()` reject it and name `DAYHOUR`.
+* `CORE_TIMEFRAMES` gains `"DAYHOUR"`. `tsl2hour()`, `hour2HOUR()` and `as_timeframe()` read the hour of the day from `HOUR` or `DAYHOUR`, whichever the calendar holds.
+* A subset made by `filter_calendar()` or `[` has `meta$coverage_class` `"sampled"`, where it kept the class of the calendar it was taken from. `truncated` remains a catalog class (`d360`, `d365`).
+
 * `recast_to_datetime()` and `recast_from_datetime()` replace `recast_to_timebase()` and `recast_from_timebase()`; arguments and results are unchanged. The old names are gone.
 * Vocabulary, following nestedscales 0.3.0, which is now required: a *timeslice* is a member of any timeframe, a *leaf* (leaf timeslice) is a timeslice of the finest layer and one row of the leaftable. "Atom", "timebase" and "unit" (as an item of a timeframe) are no longer used; "unit" means a unit of measure only, and `key=` the column of a data table that holds the timeslices or datetimes.
-* The members of a timeframe are the nodes of the hierarchy: `HOUR` of `m12_h24` has 288 members (`m01_h00` ...), not 24 labels. Each timeframe column of the leaftable holds the member of its row, a later token is nested in the earlier ones, and the finest timeframe is the leaf column. The `timeslice` column of the leaftable is gone; its values are the members of the finest timeframe. Token labels (`h00`) are derived from the member names, not stored.
+* The members of a timeframe are the nodes of the hierarchy: `DAYHOUR` of `m12_h24` has 288 members (`m01_h00` ...), not 24 labels. Each timeframe column of the leaftable holds the member of its row, a later token is nested in the earlier ones, and the finest timeframe is the leaf column. The `timeslice` column of the leaftable is gone; its values are the members of the finest timeframe. Token labels (`h00`) are derived from the member names, not stored.
 * `filter_calendar(x, timeframe, timeslice =, token =)`: `timeslice` takes members by name, `token` takes token labels and keeps every member carrying one of them. The former third argument `labels` is gone. `calendar_children()`, `calendar_parents()`, `calendar_descendants()` and `calendar_ancestors()` take the same pair in place of `label`.
 * `calendar_timeslices(x, timeframe)` returns the members of the timeframe; the `qualified` argument is gone.
 * `calendar_family()`, `calendar_ancestry()`, `calendar_children()`, `calendar_parents()`, `calendar_descendants()`, `calendar_ancestors()`, `calendar_share()` and `calendar_map()` work on members: a member has one parent, and `calendar_share()` has one row per member. `calendar_descendants()` and `calendar_ancestors()` name their second column `timeslice` (was `label`).
 * `join_calendar()` attaches members in the `"<name>.<TIMEFRAME>"` columns; `tokens = TRUE` adds the token labels as `"<name>.token.<TIMEFRAME>"`.
-* `print()` and `summary()` count members (`HOUR (288)`); `summary()` also returns and prints the tokens.
+* `print()` and `summary()` count members (`DAYHOUR (288)`); `summary()` also returns and prints the tokens.
 * `calendar_id()` values change for every calendar: the leaf column and the timeframe columns enter the hash.
 * `calendar_from_leaftable()` gains `layout =`. A table of bare labels is still accepted and composed into members; one whose finest column is unique is read as members unless `layout = "bare"`.
 * The inherited property `Calendar@key` is `@leaf` (the name of the finest timeframe), and `calendar_tree()` lists that part as `leaf` with the kind `leaf column`. The `nestedscales` functions that take a `Calendar` follow their new names (`scale_members()`, `scale_leaf_column()`, `scale_leaf_frame()`, `recast_to_leaves()`, the `member=` argument).
@@ -17,7 +22,10 @@
 
 ## New features
 
-* `upgrade_calendar()` converts a calendar saved under the earlier layout (bare labels and a `timeslice` column). The functions of the package convert such an object on entry, so it keeps working unconverted.
+* A subset records its source: `filter_calendar()` and `[` store the name and the `calendar_id()` of the calendar they were taken from in `meta$sampled_from`, and a subset of a subset keeps the first record. The calendar itself is kept in the record only when the catalog does not reproduce it (a hand-built calendar, a catalog design built with another `year_start`, `utc_offset_minutes` or `year_fraction`).
+* `calendar_source()` returns the source of a subset, rebuilt from the catalog and checked against the recorded identity, or the stored calendar; `record = TRUE` returns the name and the identity alone. The source dates the timeslices of a subset whose parent is not a catalog calendar, and does not enter `calendar_id()`.
+* `nestedscales::read_scale()` returns a `Calendar` for a definition written from one, and a subset of a catalog calendar is written and read back with its source.
+* `upgrade_calendar()` converts a calendar saved under the earlier layout (bare labels and a `timeslice` column), and one whose timeframe `HOUR` holds the hours of a typical day, which becomes `DAYHOUR`. The functions of the package convert such an object on entry, so it keeps working unconverted.
 * `calendar_id()` gives the identity of a calendar: its name and a hash of its structure.
 * `calendar_tree()` lists the parts of a calendar as a tree and marks each one `fixed` (it enters the identity), `derived` or `mutable`; `str()` prints the same tree.
 

@@ -17,6 +17,28 @@
 #' for hour `h00` of month `m01`), and those of the last token are the leaf
 #' timeslices.
 #'
+#' @section HOUR and DAYHOUR:
+#' A calendar holds hours of the day under one of two timeframe names. `HOUR`
+#' is a real hour: one dated hour of the year, 1/8760 of a 365-day year
+#' (1/8784, 1/8736 or 1/8640 for a year of 366, 364 or 360 days). `DAYHOUR`
+#' is the hour of a typical day: a member that stands for that hour on every
+#' day of its parent, so `m01_h00` of `m12_h24` is the first hour of the 31
+#' days of January and holds 31/8760 of the year.
+#'
+#' An hourly token (`h24`) gives `HOUR` when the tokens down to it enumerate
+#' the hours of a year, which is the case after a token of dated days
+#' (`d360`, `d364`, `d365`, `d366`), and `DAYHOUR` otherwise. The `m12_md*`
+#' designs of the catalog enumerate dated days by month and day and hold
+#' `HOUR` as well. Calendar names, member names and token labels are the same
+#' under both: only the timeframe name differs. A subset of a calendar keeps
+#' the timeframe of its source, so a few days taken from `d365_h24` hold
+#' `HOUR`.
+#'
+#' A timeframe named `HOUR` whose members are not each one hour of the year
+#' is rejected when the calendar is built; the hours of a typical day are
+#' named `DAYHOUR`. The conversions that ask for the hour of the day
+#' ([`tsl2hour()`], [`as_timeframe()`]) read it from either timeframe.
+#'
 #' @param ... Character token names (see [`list_calendar_tokens()`]) in
 #'   coarsest-first order, as positional arguments; each token's timeframe
 #'   must be unique within the call. Additional NAMED entries are appended
@@ -82,11 +104,13 @@ calendar_build <- function(...,
   # Look up tokens
   defs <- lapply(tokens, get_calendar_token)
   tfs  <- vapply(defs, `[[`, character(1), "timeframe")
-  if (anyDuplicated(tfs)) {
+  if (anyDuplicated(.canonical_timeframe(tfs))) {
     stop("Duplicate timeframes among tokens: ",
          paste(tfs[duplicated(tfs)], collapse = ", "),
          call. = FALSE)
   }
+  # an hourly token is HOUR under dated days and DAYHOUR otherwise
+  tfs <- .chain_timeframes(defs)
 
   # Named extras in `...` are appended to `meta` (documented contract);
   # names colliding with construction arguments are user errors, not meta
@@ -172,7 +196,8 @@ calendar_build <- function(...,
 #' Rotate a year-cyclic token expansion to start at the fiscal anchor
 #'
 #' Only full-cardinality MONTH (12) and QUARTER (4) vocabularies rotate;
-#' everything else (YDAY is inherently anchored, HOUR is sub-daily, SEASON
+#' everything else (YDAY is inherently anchored, HOUR and DAYHOUR are
+#' sub-daily, SEASON
 #' straddles the year boundary by design) is returned unchanged.
 #' @noRd
 .rotate_fiscal <- function(expansion, tf, year_start) {

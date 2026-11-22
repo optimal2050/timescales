@@ -58,6 +58,30 @@ name is parsed as \verb{_}-joined tokens and dispatched to
 \code{\link[=calendar_build]{calendar_build()}}. The leading \code{y_} prefix (year-qualified) is
 stripped and recorded in \code{meta$year_qualified}.
 }
+\section{HOUR and DAYHOUR}{
+
+A calendar holds hours of the day under one of two timeframe names. \code{HOUR}
+is a real hour: one dated hour of the year, 1/8760 of a 365-day year
+(1/8784, 1/8736 or 1/8640 for a year of 366, 364 or 360 days). \code{DAYHOUR}
+is the hour of a typical day: a member that stands for that hour on every
+day of its parent, so \code{m01_h00} of \code{m12_h24} is the first hour of the 31
+days of January and holds 31/8760 of the year.
+
+An hourly token (\code{h24}) gives \code{HOUR} when the tokens down to it enumerate
+the hours of a year, which is the case after a token of dated days
+(\code{d360}, \code{d364}, \code{d365}, \code{d366}), and \code{DAYHOUR} otherwise. The \verb{m12_md*}
+designs of the catalog enumerate dated days by month and day and hold
+\code{HOUR} as well. Calendar names, member names and token labels are the same
+under both: only the timeframe name differs. A subset of a calendar keeps
+the timeframe of its source, so a few days taken from \code{d365_h24} hold
+\code{HOUR}.
+
+A timeframe named \code{HOUR} whose members are not each one hour of the year
+is rejected when the calendar is built; the hours of a typical day are
+named \code{DAYHOUR}. The conversions that ask for the hour of the day
+(\code{\link[=tsl2hour]{tsl2hour()}}, \code{\link[=as_timeframe]{as_timeframe()}}) read it from either timeframe.
+}
+
 \section{Fiscal calendars}{
 
 The catalog ships April-start fiscal designs -- \code{fy04_m12},

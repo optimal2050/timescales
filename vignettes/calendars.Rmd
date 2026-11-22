@@ -35,6 +35,8 @@ recurring types rather than a partition of the timeline — `q4_h24` is a
 representative day per quarter). **Regularity** flags designs whose
 timeslices differ in length within a timeframe (`m12_md365`: February is short).
 
+The hours of a representative design are the hours of a typical day, and their timeframe is named `DAYHOUR`. `HOUR` is kept for real hours, each one hour of the year: the designs that enumerate dated days (`d365_h24`, `m12_md365_h24`) and the subsets taken from them. A subset made with `filter_calendar()` is not a catalog design; its coverage class is `sampled`.
+
 The full table is one `calendar_catalog()` call; below it comes in
 families, each with one member drawn as an icicle (`autoplot()`; widths
 are the timeslice shares, the `ANNUAL` root on top).
@@ -288,7 +290,7 @@ keyed by timeslice (or none, which shows the share structure). The layout
 follows the hierarchy — finest timeframe on y, next on x, coarser timeframes
 as facets.
 
-The axes carry the token labels of the timeframes, so `m12_h24` is a grid of 12 months by 24 hours of the day, although `HOUR` has 288 members (one per month and hour):
+The axes carry the token labels of the timeframes, so `m12_h24` is a grid of 12 months by 24 hours of the day, although `DAYHOUR` has 288 members (one per month and hour):
 
 ```{r, fig.width = 7, fig.height = 4, eval = requireNamespace("ggplot2", quietly = TRUE)}
 x <- data.frame(timeslice = calendar_timeslices(calendars$m12_h24))

@@ -7,14 +7,14 @@ test_that("calendar_layout returns the contracted columns and geometry", {
   expect_true(all(d$xmin >= 0 - 1e-12 & d$xmax <= 1 + 1e-12))
   expect_true(all(d$xmax > d$xmin))
 
-  # Bands: ANNUAL rank 0 on top, then MONTH, HOUR
-  expect_equal(unique(d$timeframe), c("ANNUAL", "MONTH", "HOUR"))
+  # Bands: ANNUAL rank 0 on top, then MONTH, DAYHOUR
+  expect_equal(unique(d$timeframe), c("ANNUAL", "MONTH", "DAYHOUR"))
   expect_equal(unique(d$rank), 0:2)
   ann <- d[d$timeframe == "ANNUAL", ]
-  expect_gt(ann$ymin, max(d$ymin[d$timeframe == "HOUR"]))
+  expect_gt(ann$ymin, max(d$ymin[d$timeframe == "DAYHOUR"]))
 
   # Segment counts: 1 / 12 / 288
-  expect_equal(as.vector(table(d$timeframe)[c("ANNUAL", "MONTH", "HOUR")]),
+  expect_equal(as.vector(table(d$timeframe)[c("ANNUAL", "MONTH", "DAYHOUR")]),
                c(1L, 12L, 288L))
 
   # Every full-coverage row spans 0 -> 1 and its shares sum to 1
@@ -28,7 +28,7 @@ test_that("calendar_layout returns the contracted columns and geometry", {
 
 test_that("calendar_layout `within` restarts per parent", {
   d <- calendar_layout(calendar("q4_h24"))
-  hr <- d[d$timeframe == "HOUR", ]
+  hr <- d[d$timeframe == "DAYHOUR", ]
   expect_equal(nrow(hr), 96L)
   expect_equal(hr$within, rep(1:24, 4))
   # month widths are day-weighted, not uniform
@@ -294,8 +294,8 @@ test_that("the heatmap axes are token labels: months by hours of the day", {
   expect_identical(length(unique(b$y)), 24L)
   # the layout labels are token labels, the timeslices members
   lay <- calendar_layout(cal)
-  hr <- lay[lay$timeframe == "HOUR", ]
-  expect_identical(hr$timeslice, calendar_timeslices(cal, "HOUR"))
+  hr <- lay[lay$timeframe == "DAYHOUR", ]
+  expect_identical(hr$timeslice, calendar_timeslices(cal, "DAYHOUR"))
   expect_identical(hr$label, rep(sprintf("h%02d", 0:23), 12))
   expect_identical(max(hr$within), 24L)
 })

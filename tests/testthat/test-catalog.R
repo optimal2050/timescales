@@ -147,7 +147,7 @@ test_that("a Calendar storing its leaf column as `key` is still read", {
   new <- calendar("m12_h24")
   old <- .old_form_calendar("m12_h24")
   expect_null(attr(old, "leaf", exact = TRUE))
-  expect_identical(nestedscales::scale_leaf_column(old), "HOUR")
+  expect_identical(nestedscales::scale_leaf_column(old), "DAYHOUR")
   expect_identical(calendar_timeslices(old), calendar_timeslices(new))
   expect_identical(calendar_leaftable(old), calendar_leaftable(new))
   expect_identical(calendar_id(old), calendar_id(new))
@@ -183,7 +183,7 @@ test_that("a calendar saved under an earlier class reads and rebuilds", {
   )
   # a write path swaps in the current class
   f <- filter_calendar(old, "MONTH", "m01")
-  expect_identical(S7::prop(f, "leaf"), "HOUR")
+  expect_identical(S7::prop(f, "leaf"), "DAYHOUR")
   expect_equal(calendar_leaftable(f),
                calendar_leaftable(filter_calendar(new, "MONTH", "m01")))
   expect_identical(calendar_tree(old)$part, calendar_tree(new)$part)

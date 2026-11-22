@@ -2,27 +2,39 @@
 % Please edit documentation in R/members.R
 \name{upgrade_calendar}
 \alias{upgrade_calendar}
-\title{Bring a Calendar to the current layout}
+\title{Bring a Calendar to the current form}
 \usage{
 upgrade_calendar(calendar)
 }
 \arguments{
-\item{calendar}{A \code{\link{Calendar}}, in either layout.}
+\item{calendar}{A \code{\link{Calendar}}, in the current or an earlier form.}
 }
 \value{
-A \code{\link{Calendar}} in the current layout.
+A \code{\link{Calendar}} in the current form.
 }
 \description{
-A calendar saved by an earlier version of the package stores bare labels
-in its timeframe columns (\code{HOUR} = \code{h00}) and identifies its rows by a
-separate \code{timeslice} column. \code{upgrade_calendar()} returns the same
-calendar in the current layout, where each timeframe column holds the
-members of that timeframe (\code{HOUR} = \code{m01_h00}) and the finest timeframe
-is the leaf column. The leaf ids are the former \code{timeslice} values, row
-for row; shares, weights and metadata are unchanged. A calendar already
-in the current layout is returned as is.
+Converts a calendar saved by an earlier version of the package. Two
+things are converted; a calendar that needs neither is returned as is.
 }
 \details{
+\itemize{
+\item \strong{The earlier layout.} Such a calendar stores bare labels in its
+timeframe columns (\code{h00}) and identifies its rows by a separate
+\code{timeslice} column. The result holds the members of each timeframe in
+its column (\code{m01_h00}), with the finest timeframe as the leaf column.
+The leaf ids are the former \code{timeslice} values, row for row.
+\item \strong{The hours of a typical day.} A timeframe named \code{HOUR} whose members
+are not each one hour of the year (\code{m12_h24}, \code{s4_h24}, a subset of
+one) is renamed \code{DAYHOUR}, in the leaftable, the members, the tokens
+and the other per-timeframe metadata. Member names stay as they are. A
+calendar of dated hours (\code{d365_h24}, or a subset of it) keeps \code{HOUR}.
+See the section on the two names in \code{\link[=calendar_build]{calendar_build()}}.
+}
+
+Shares, weights and the rest of the metadata are unchanged. A stored
+subset that carries no record of its source (see \code{\link[=calendar_source]{calendar_source()}})
+is left without one; the record it has is carried over.
+
 The functions of the package apply the same conversion to their calendar
 argument, so an old object keeps working without an explicit call;
 \code{upgrade_calendar()} is for converting a stored object once and saving

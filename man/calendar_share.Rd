@@ -20,11 +20,11 @@ column when given) plus \code{share}.
 \description{
 Leaf shares summed to the members of a timeframe and normalized — the
 time-side mirror of \code{geoscales::geoscale_share()}. One row per member
-(\code{m01_h00} at \code{HOUR}). Without \code{within}, shares sum to 1 over the whole
+(\code{m01_h00} at \code{DAYHOUR}). Without \code{within}, shares sum to 1 over the whole
 calendar; with \code{within} (a coarser timeframe), they sum to 1 inside each
 parent member.
 }
 \examples{
 calendar_share(calendar("m12"), "MONTH")
-calendar_share(calendar("q4_h24"), "HOUR", within = "QUARTER")
+calendar_share(calendar("q4_h24"), "DAYHOUR", within = "QUARTER")
 }

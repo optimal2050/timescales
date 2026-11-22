@@ -19,7 +19,9 @@ members at timeframe \code{tf}. Must equal \code{unique(leaftable[[tf]])} as a
 set.}
 
 \item{meta}{Named list of model-level attributes (\code{name}, \code{desc},
-\code{year_start}, \code{utc_offset_minutes}, \code{year_fraction}).}
+\code{year_start}, \code{utc_offset_minutes}, \code{year_fraction}; for a subset also
+\code{sampled_from}, the record of the calendar it was taken from, see
+\code{\link[=calendar_source]{calendar_source()}}).}
 }
 \value{
 A \code{Calendar} object: an S7 object with properties \code{leaftable},
@@ -34,11 +36,16 @@ Construct with \code{\link[=calendar]{calendar()}} from the catalog, \code{\link
 tokens, or \code{\link[=calendar_from_leaftable]{calendar_from_leaftable()}} from a leaftable.
 
 The members of a timeframe are the nodes of the hierarchy at that
-timeframe: \code{m01} at \code{MONTH}, \code{m01_h00} at \code{HOUR}. Each timeframe column of
+timeframe: \code{m01} at \code{MONTH}, \code{m01_h00} at \code{DAYHOUR}. Each timeframe column of
 the leaftable holds the member of its row, so a later timeframe nests in
 the earlier ones and the finest timeframe identifies the rows: it is the
 leaf column, and its members are the leaf timeslices. The label a token
 gives a member inside its parent (\code{h00}) is not stored; it is read off the
 member name where needed. A timeframe whose codes cross-cut the others (a
 grouping added on top) is allowed anywhere but in the finest position.
+
+Hours of the day are held under one of two timeframe names: \code{HOUR} for
+real hours, each one hour of the year, and \code{DAYHOUR} for the hours of a
+typical day (see the section in \code{\link[=calendar_build]{calendar_build()}}). A timeframe named
+\code{HOUR} whose members are not each one hour of the year is not valid.
 }

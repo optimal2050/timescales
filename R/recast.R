@@ -27,7 +27,7 @@
 # deliberately absent: lubridate's default week start would misalign
 # Monday-first vocabularies, and the label match already covers `wd7`.
 .FULL_CARDINALITY <- c(QUARTER = 4L, MONTH = 12L, HOUR = 24L,
-                       WHOUR = 168L, MINUTE = 60L, SECOND = 60L,
+                       DAYHOUR = 24L, WHOUR = 168L, MINUTE = 60L, SECOND = 60L,
                        SEASON = 4L, DAYTYPE = 2L, HOURTYPE = 3L)
 
 # Internal working columns; user columns may not collide with these
@@ -138,7 +138,7 @@ datetime_to_timeslice <- function(dtm, calendar, alignment = NULL) {
   n <- length(local)
   if (tf == "ANNUAL") return(rep("ANNUAL", n))
   K <- length(vocab)
-  zero_based <- tf %in% c("HOUR", "MINUTE", "SECOND", "WHOUR")
+  zero_based <- tf %in% c(.HOUR_TIMEFRAMES, "MINUTE", "SECOND", "WHOUR")
 
   # Numeric component, year_start-aware for the year axes
   if (tf %in% c("YDAY", "YEAR") && .nontrivial_year_start(ys)) {
@@ -307,7 +307,7 @@ expand_calendar <- function(x, year, by = NULL, tz = "UTC",
 .default_step <- function(tfs) {
   if ("SECOND" %in% tfs) "sec"
   else if ("MINUTE" %in% tfs) "min"
-  else if (any(c("HOUR", "WHOUR") %in% tfs)) "hour"
+  else if (any(c(.HOUR_TIMEFRAMES, "WHOUR") %in% tfs)) "hour"
   else "day"
 }
 

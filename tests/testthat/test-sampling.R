@@ -102,12 +102,12 @@ test_that("calendar_ancestry enumerates every ordered timeframe pair", {
   expect_named(anc, c("parent_timeframe", "parent",
                       "child_timeframe", "child"))
   expect_setequal(unique(anc$parent_timeframe), "QUARTER")
-  expect_equal(nrow(anc[anc$child_timeframe == "HOUR", ]), 4 * 24)
+  expect_equal(nrow(anc[anc$child_timeframe == "DAYHOUR", ]), 4 * 24)
   # single-frame calendars have no pairs
   expect_equal(nrow(calendar_ancestry(calendar("m12"))), 0L)
 })
 
 test_that("calendar_timeframes(finest = TRUE) returns the leaf layer", {
   expect_equal(calendar_timeframes(calendar("q4_h24"), finest = TRUE),
-               "HOUR")
+               "DAYHOUR")
 })

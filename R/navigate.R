@@ -23,7 +23,7 @@
 #'   `NA` for unknown names.
 #' * `calendar_timeslices()` — with a `timeframe`, its members in
 #'   canonical order: the nodes of the hierarchy at that timeframe (`m01`
-#'   at `MONTH`, `m01_h00` at `HOUR`), which are the leaf timeslices of
+#'   at `MONTH`, `m01_h00` at `DAYHOUR`), which are the leaf timeslices of
 #'   `prune_calendar(x, timeframe)`. Without, the leaf timeslices.
 #' * `names()` on a Calendar returns the timeframe names (identical to
 #'   `calendar_timeframes()`), NOT the leaftable column names.
@@ -38,9 +38,9 @@
 #' @examples
 #' cal <- calendar("q4_h24")
 #' calendar_timeframes(cal)
-#' calendar_rank(cal, "HOUR")
+#' calendar_rank(cal, "DAYHOUR")
 #' calendar_timeslices(cal, "QUARTER")
-#' head(calendar_timeslices(cal, "HOUR"))
+#' head(calendar_timeslices(cal, "DAYHOUR"))
 #' @name calendar_queries
 NULL
 
@@ -218,8 +218,8 @@ calendar_family <- function(x, parent = NULL, child = NULL) {
 #' Members related to the selected members across timeframes — the
 #' time-side mirror of `geoscales::geoscale_children()` and friends.
 #' Members are nodes of the hierarchy (`m01` at `MONTH`, `m01_h00` at
-#' `HOUR`), so these are exact partitions: the parent of `m01_h00` at
-#' `MONTH` is `m01`, and the children of `m01` at `HOUR` are its 24 hours.
+#' `DAYHOUR`), so these are exact partitions: the parent of `m01_h00` at
+#' `MONTH` is `m01`, and the children of `m01` at `DAYHOUR` are its 24 hours.
 #'
 #' * `calendar_children()` — one step finer (or at `target`).
 #' * `calendar_parents()` — one step coarser (or at `target`).
@@ -243,8 +243,8 @@ calendar_family <- function(x, parent = NULL, child = NULL) {
 #' @examples
 #' cal <- calendar("q4_h24")
 #' calendar_children(cal, "QUARTER", "Q1")
-#' calendar_parents(cal, "HOUR", "Q1_h00")
-#' calendar_parents(cal, "HOUR", token = "h00")
+#' calendar_parents(cal, "DAYHOUR", "Q1_h00")
+#' calendar_parents(cal, "DAYHOUR", token = "h00")
 #' @name calendar_navigate
 NULL
 
@@ -350,7 +350,7 @@ calendar_ancestors <- function(x, timeframe, timeslice = NULL,
 #'
 #' Leaf shares summed to the members of a timeframe and normalized — the
 #' time-side mirror of `geoscales::geoscale_share()`. One row per member
-#' (`m01_h00` at `HOUR`). Without `within`, shares sum to 1 over the whole
+#' (`m01_h00` at `DAYHOUR`). Without `within`, shares sum to 1 over the whole
 #' calendar; with `within` (a coarser timeframe), they sum to 1 inside each
 #' parent member.
 #'
@@ -361,7 +361,7 @@ calendar_ancestors <- function(x, timeframe, timeslice = NULL,
 #'   column when given) plus `share`.
 #' @examples
 #' calendar_share(calendar("m12"), "MONTH")
-#' calendar_share(calendar("q4_h24"), "HOUR", within = "QUARTER")
+#' calendar_share(calendar("q4_h24"), "DAYHOUR", within = "QUARTER")
 #' @export
 calendar_share <- function(x, timeframe, within = NULL) {
   x <- .check_calendar(x)
@@ -406,6 +406,16 @@ calendar_share <- function(x, timeframe, within = NULL) {
 #' composes against the root parent. A filter that keeps everything is a
 #' true no-op: the calendar is returned unchanged.
 #'
+#' The subset also records the calendar it was taken from in
+#' `meta$sampled_from`: its name and identity, and the calendar itself only
+#' when the catalog does not reproduce it (read the source with
+#' [calendar_source()]); a subset of a subset keeps the first record. Its
+#' `meta$coverage_class` is
+#' `"sampled"`: the catalog classes (`complete`, `truncated`,
+#' `representative`) describe a design, and a subset is none of them. The
+#' timeframes keep their names, so a subset of `d365_h24` holds `HOUR` and
+#' one of `m12_h24` holds `DAYHOUR`.
+#'
 #' There is no `drop_empty_timeframes=` twin of the geoscales argument:
 #' a calendar leaftable is total (no `NA` memberships), so no timeframe
 #' can empty out under filtering.
@@ -426,8 +436,13 @@ calendar_share <- function(x, timeframe, within = NULL) {
 #' calendar_coverage(win)
 #'
 #' # by token label: the first hour of every season
-#' h00 <- filter_calendar(calendar("s4_h24"), "HOUR", token = "h00")
+#' h00 <- filter_calendar(calendar("s4_h24"), "DAYHOUR", token = "h00")
 #' calendar_timeslices(h00)
+#'
+#' # a subset of dated hours keeps HOUR and records its source
+#' days <- filter_calendar(calendar("d365_h24"), "YDAY", c("d015", "d196"))
+#' calendar_timeframes(days)
+#' calendar_source(days, record = TRUE)
 #' @export
 filter_calendar <- function(x, timeframe, timeslice = NULL, token = NULL) {
   x <- .check_calendar(x)
@@ -487,11 +502,195 @@ filter_calendar <- function(x, timeframe, timeslice = NULL, token = NULL) {
                 numeric(1))
   names(cov) <- wts
   base <- meta[["parent_name"]] %||% meta[["name"]] %||% ""
+  # the source is the calendar the first subset was taken from: a calendar
+  # that is not a subset itself is recorded; a subset passes its record on
+  if (is.null(.source_record(x)) && is.null(meta[["coverage"]])) {
+    meta$sampled_from <- .new_source_record(x)
+  }
   meta$parent_totals <- totals
   meta$coverage      <- cov
   meta$parent_name   <- base
   meta$name          <- paste0(base, tag)
+  meta$coverage_class <- "sampled"
   meta
+}
+
+#' The calendar a subset was taken from
+#'
+#' [`filter_calendar()`] and `[` record the calendar they subset in
+#' `meta$sampled_from`. The record is a named list with the `name` of the
+#' source and its `id` ([`calendar_id()`]). A subset of a subset keeps the
+#' first record, so the source is always the complete calendar the
+#' timeslices come from, not an intermediate subset. [`prune_calendar()`]
+#' and [`upgrade_calendar()`] carry the record.
+#'
+#' A source that the catalog reproduces is recorded by name and identity
+#' alone, and `calendar_source()` rebuilds it with `calendar(name)`. That is
+#' the case when the name is a catalog id and `calendar(name)` gives the
+#' same calendar: the same leaftable, timeframes, members and member tables,
+#' and the same `meta` apart from `desc`. Any other source (a hand-built
+#' calendar, a catalog design built with another `year_start`,
+#' `utc_offset_minutes` or `year_fraction`, one with further `meta` entries)
+#' cannot be rebuilt from its name, so the record also holds the calendar
+#' itself, as `calendar`.
+#'
+#' The source is what places the timeslices of a subset in time: the subset
+#' holds a few days of the year, the source says which days the year has.
+#' The record is not part of the identity of the calendar
+#' ([`calendar_id()`]). It is a different field from a free-form
+#' `meta$source` entry, which is left as given.
+#'
+#' @section Definition files:
+#' A record of a catalog source is plain text, so a subset of a catalog
+#' calendar is written by `nestedscales::write_scale()` and read back with
+#' its source. A record that holds the calendar itself is written too, but
+#' the calendar does not travel in the file: only its name and identity do.
+#' Read back, such a subset keeps the record, marked `rebuild = FALSE`, and
+#' `calendar_source()` returns `NULL` with a message. The catalog is not
+#' consulted for it: the calendar was kept because the catalog does not
+#' reproduce the source, and a catalog design of the same name built with
+#' other options has the same identity. This is the one limitation; a
+#' subset that must keep a source of its own is saved with `saveRDS()`.
+#'
+#' @param calendar A [`Calendar`].
+#' @param record `FALSE` (default) returns the source calendar; `TRUE`
+#'   returns the record, a list with `name` and `id`, without rebuilding
+#'   anything.
+#'
+#' @return The source [`Calendar`]: the stored one when the record holds
+#'   it, otherwise `calendar(name)` when its identity matches the recorded
+#'   `id`. `NULL` for a calendar that is not a subset and for a subset stored
+#'   before the source was recorded. `NULL`, with a message naming the
+#'   recorded name and identity, when the catalog does not have that
+#'   calendar any more. With `record = TRUE`, a list with `name` and `id`,
+#'   or `NULL`.
+#'
+#' @seealso [`filter_calendar()`], [`calendar_coverage()`]
+#' @examples
+#' cal <- calendar("d365_h24")
+#' two <- filter_calendar(cal, "YDAY", c("d015", "d196"))
+#' calendar_source(two, record = TRUE)
+#' identical(calendar_leaftable(calendar_source(two)), calendar_leaftable(cal))
+#' one <- filter_calendar(two, "YDAY", "d015")
+#' calendar_source(one, record = TRUE)
+#' calendar_source(cal)
+#' @export
+calendar_source <- function(calendar, record = FALSE) {
+  calendar <- .check_calendar(calendar)
+  if (isTRUE(record)) {
+    rec <- .source_record(calendar)
+    if (is.null(rec)) return(NULL)
+    return(rec[c("name", "id")])
+  }
+  .source_of(calendar, quiet = FALSE)
+}
+
+# Catalog calendars as `calendar(id)` builds them, with their identity, kept
+# per session: a subset of a catalog calendar is checked against one of them
+# at every filter. Emptied when a token is registered, since a catalog entry
+# is built from tokens.
+.CATALOG_BUILDS <- new.env(parent = emptyenv())
+
+#' The calendar the catalog builds for a name, with its identity, or NULL
+#' @noRd
+.catalog_calendar <- function(name) {
+  if (!is.character(name) || length(name) != 1L || is.na(name) ||
+      !sub("^y_", "", name) %in% names(.CALENDAR_CATALOG)) {
+    return(NULL)
+  }
+  hit <- .CATALOG_BUILDS[[name]]
+  if (!is.null(hit)) return(hit)
+  cal <- tryCatch(calendar(name), error = function(e) NULL)
+  if (is.null(cal)) return(NULL)
+  hit <- list(calendar = cal, id = calendar_id(cal))
+  assign(name, hit, envir = .CATALOG_BUILDS)
+  hit
+}
+
+#' Whether two calendars give the same results
+#'
+#' Compares the leaftable, the timeframes, the members, the member tables
+#' and `meta` without `desc`, the one entry no computation reads.
+#' @noRd
+.same_calendar <- function(x, y) {
+  for (nm in c("leaftable", "frames", "members", "leaf", "attributes",
+               "aliases", "labels")) {
+    if (!identical(attr(x, nm, exact = TRUE), attr(y, nm, exact = TRUE))) {
+      return(FALSE)
+    }
+  }
+  mx <- attr(x, "meta", exact = TRUE)
+  my <- attr(y, "meta", exact = TRUE)
+  mx$desc <- NULL
+  my$desc <- NULL
+  identical(mx, my)
+}
+
+#' The record a subset keeps of the calendar `x` it is taken from
+#'
+#' Name and identity when the catalog reproduces `x`; otherwise the calendar
+#' is kept in the record as well.
+#' @noRd
+.new_source_record <- function(x) {
+  nm <- .calendar_name(x, require = FALSE)
+  built <- .catalog_calendar(nm)
+  if (!is.null(built) && .same_calendar(x, built$calendar)) {
+    return(list(name = nm, id = built$id))
+  }
+  list(name = nm, id = calendar_id(x), calendar = x)
+}
+
+#' The record of the source of a checked calendar, or NULL
+#'
+#' Read from `meta$sampled_from`. A calendar stored there, or in
+#' `meta$source`, in place of a record is the form that kept the whole
+#' object, and is given a record around it.
+#' @noRd
+.source_record <- function(calendar) {
+  meta <- S7::prop(calendar, "meta")
+  rec <- meta[["sampled_from"]]
+  if (is.null(rec) && .is_calendar(meta[["source"]])) rec <- meta[["source"]]
+  if (.is_calendar(rec)) {
+    rec <- .upgrade_calendar(rec)
+    return(list(name = .calendar_name(rec, require = FALSE),
+                id = calendar_id(rec), calendar = rec))
+  }
+  if (!is.list(rec) || !is.character(rec[["name"]]) ||
+      length(rec[["name"]]) != 1L) {
+    return(NULL)
+  }
+  rec
+}
+
+#' The source of a checked calendar, in the current form, or NULL
+#'
+#' The calendar the record holds, else the catalog calendar of the recorded
+#' name when its identity is the recorded one.
+#' @noRd
+.source_of <- function(calendar, quiet = TRUE) {
+  rec <- .source_record(calendar)
+  if (is.null(rec)) return(NULL)
+  if (.is_calendar(rec[["calendar"]])) {
+    return(.upgrade_calendar(rec[["calendar"]]))
+  }
+  # a record read from a definition file that had held its calendar: the
+  # catalog does not reproduce that source, whatever it builds for the name
+  lost <- isFALSE(rec[["rebuild"]])
+  built <- if (lost) NULL else .catalog_calendar(rec[["name"]])
+  if (is.null(built) || !identical(built$id, rec[["id"]])) {
+    if (!quiet) {
+      message(sprintf(
+        paste0("the source \"%s\" (%s) %s, so it cannot be rebuilt"),
+        rec[["name"]], paste(as.character(rec[["id"]]), collapse = ""),
+        if (lost) {
+          "was held as an object and did not travel in the definition file"
+        } else {
+          "is not a calendar the catalog builds"
+        }))
+    }
+    return(NULL)
+  }
+  built$calendar
 }
 
 #' Coverage of a sampled Calendar

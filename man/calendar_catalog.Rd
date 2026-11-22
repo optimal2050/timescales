@@ -18,6 +18,15 @@ with duration-proportional shares. Every id here can be built with
 \code{calendar(id)}; the same objects are shipped pre-built in the
 \code{\link{calendars}} dataset.
 }
+\details{
+The coverage class says how a design relates to the year. A \code{complete}
+design enumerates every day of a leap year; a \code{truncated} one enumerates
+dated days or weeks and leaves a part of the year out (\code{d360}, \code{d365},
+\code{w52}); a \code{representative} one groups the year into typical periods
+(\code{m12_h24}: the hours of a typical day of each month, timeframe
+\code{DAYHOUR}). A subset taken with \code{\link[=filter_calendar]{filter_calendar()}} is none of these and
+is classed \code{sampled}.
+}
 \examples{
 cat_df <- calendar_catalog()
 head(cat_df)

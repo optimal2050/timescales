@@ -244,8 +244,8 @@ calendar_layout <- function(x, annual = TRUE) {
 #' @param reference Icicle only: a complete [`Calendar`] to draw a sampled
 #'   `object` against. The layout is the reference's; segments without a
 #'   timeslice of `object` are left empty (grey). `TRUE` resolves the
-#'   reference from `meta$parent_name`, as recorded by
-#'   [`filter_calendar()`].
+#'   reference from the source recorded by [`filter_calendar()`] (see
+#'   [`calendar_source()`]).
 #' @param annual Icicle and stack: include the `ANNUAL` root. Default `TRUE`.
 #' @param fill Icicle: what drives the structure fill, `"order"`
 #'   (chronological position, default), `"share"` or `"weight"`. `data`
@@ -419,7 +419,7 @@ gg_calendar <- function(object,
     reference <- .reference_calendar(object)
     if (is.null(reference)) {
       .stop(paste0("`reference = TRUE` needs a calendar whose complete form ",
-                   "is known: a `meta$parent_name` or inferable tokens"))
+                   "is known: a recorded source or inferable tokens"))
     }
   }
   if (!S7::S7_inherits(reference, Calendar) &&

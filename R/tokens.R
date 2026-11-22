@@ -7,7 +7,7 @@
 #   d365 -> YDAY,  labels = c("d001", ..., "d365"),    shares = rep(1/365, 365)
 #   m12  -> MONTH, labels = c("m01", ..., "m12"),      shares = days/365
 #   m12a -> MONTH, labels = c("JAN", ..., "DEC"),      shares = days/365
-#   h24  -> HOUR,  labels = c("h00", ..., "h23"),      shares = rep(1/24, 24)
+#   h24  -> HOUR or DAYHOUR, labels = c("h00", ..., "h23"), shares = 1/24 each
 #   q4   -> QUARTER, labels = c("Q1", "Q2", "Q3", "Q4"), shares ~ days_in_q/365
 #   wd7  -> WDAY,  labels = c("MON", ..., "SUN"),      shares = rep(1/7, 7)
 #
@@ -18,8 +18,13 @@
 #
 # Tokens compose into a hierarchy: e.g. (m12, h24) -> a 12*24 = 288-leaf
 # calendar. The order of tokens fixes the timeframe order, and a later token
-# is nested in the earlier ones: the members of HOUR are m01_h00 ... m12_h23,
-# each carrying the token label h00 ... h23 inside its month.
+# is nested in the earlier ones: the members of DAYHOUR are m01_h00 ...
+# m12_h23, each carrying the token label h00 ... h23 inside its month.
+#
+# An hourly token is registered with the timeframe HOUR. In a calendar it
+# gives HOUR when the chain down to it enumerates the hours of a year (d365
+# then h24: 8760 members of equal share) and DAYHOUR otherwise (m12 then h24:
+# the hours of a typical day of each month). See `.chain_timeframes()`.
 # =============================================================================
 
 # Internal: the live registry (mutable through register_calendar_token)
@@ -117,7 +122,8 @@
               expand = function() .enum(.HOURTYPE_LABELS, c(12, 8, 4) / 24)),
 
   # hours. h168 is hour-of-week (Mon 00:00 = h000), a distinct axis from
-  # hour-of-day — it lives on WHOUR, not HOUR.
+  # hour-of-day — it lives on WHOUR, not HOUR. h24 is registered as HOUR and
+  # becomes DAYHOUR in a calendar that does not enumerate the hours of a year.
   h24  = list(timeframe = "HOUR",
               expand = function() .numeric_padded("h", 2, 0, 24)),
   h168 = list(timeframe = "WHOUR",
@@ -147,6 +153,11 @@ local({
 #' common cases (`d365`, `m12`, `m12a`, `q4`, `w52`, `w53`, `wd7`, `h24`,
 #' `h168`, `min60`, `d360`, `d364`, `d366`). Custom tokens may be added with
 #' [`register_calendar_token()`].
+#'
+#' An hourly token is registered with the timeframe `HOUR`. The timeframe it
+#' gives a calendar depends on the tokens before it: `HOUR` when the chain
+#' enumerates the hours of a year, `DAYHOUR` otherwise (see
+#' [`calendar_build()`]).
 #'
 #' @param name Character scalar — the token name (e.g. `"m12"`).
 #' @param timeframe One of [`CORE_TIMEFRAMES`].
@@ -198,6 +209,8 @@ register_calendar_token <- function(name, timeframe, expand, alignment = NULL) {
   entry <- list(timeframe = timeframe, expand = expand)
   if (!is.null(alignment)) entry$alignment <- alignment
   assign(name, entry, envir = .TOKEN_REGISTRY)
+  # catalog calendars kept for the source check are built from tokens
+  rm(list = ls(.CATALOG_BUILDS, all.names = TRUE), envir = .CATALOG_BUILDS)
   invisible(name)
 }
 
@@ -258,6 +271,8 @@ list_calendar_tokens <- function() {
 .infer_token <- function(labels, timeframe) {
   labels <- unique(labels[!is.na(labels)])
   if (length(labels) == 0L) return(NA_character_)
+  # an hourly token is registered as HOUR and serves DAYHOUR as well
+  timeframe <- .canonical_timeframe(timeframe)
   key <- paste(c(timeframe, length(labels), labels[1L],
                  labels[length(labels)]), collapse = intToUtf8(13L))
   if (exists(key, envir = .VOCAB_CACHE, inherits = FALSE)) {
@@ -267,7 +282,7 @@ list_calendar_tokens <- function() {
   best_n <- Inf
   for (nm in list_calendar_tokens()) {
     entry <- get_calendar_token(nm)
-    if (!identical(entry$timeframe, timeframe)) next
+    if (!identical(.canonical_timeframe(entry$timeframe), timeframe)) next
     vocab <- entry$expand()$label
     if (!all(labels %in% vocab)) next
     if (setequal(vocab, labels)) {

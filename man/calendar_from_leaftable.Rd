@@ -69,12 +69,12 @@ optionally pin down the per-timeframe vocabulary and model-level metadata.
 The timeframe columns are read in one of two forms.
 \itemize{
 \item \strong{Members} (\code{layout = "nested"}). Each timeframe column holds the member
-of its row at that timeframe: \code{MONTH} = \code{m01}, \code{HOUR} = \code{m01_h00}. The
+of its row at that timeframe: \code{MONTH} = \code{m01}, \code{DAYHOUR} = \code{m01_h00}. The
 finest column identifies the rows. This is the layout a \code{\link{Calendar}}
 stores, and what \code{\link[=calendar_leaftable]{calendar_leaftable()}} returns. A column whose codes
 cross-cut the others (a grouping added on top) is kept as given.
 \item \strong{Bare labels} (\code{layout = "bare"}). Each timeframe column holds the
-label of its row inside the parent: \code{MONTH} = \code{m01}, \code{HOUR} = \code{h00},
+label of its row inside the parent: \code{MONTH} = \code{m01}, \code{DAYHOUR} = \code{h00},
 repeated under every month. The members are composed from them as the
 \verb{_}-joined path of the row (\code{m01_h00}). A \code{timeslice} column, when
 present, names the leaf timeslices instead; the labels of the finest
@@ -87,6 +87,16 @@ read off those names.
 the rows, and as members otherwise. A table of bare labels whose finest
 column happens to be unique (quarters and months, say) is therefore taken
 as members unless \code{layout = "bare"} is given.
+}
+
+\section{HOUR and DAYHOUR}{
+
+A timeframe may be given any name, with one rule for the two names of the
+hour of the day. \code{HOUR} is a real hour: every member of it must hold one
+hour of the year (share 1/8760 in a 365-day year; a subset of such a
+calendar keeps those shares). The hours of a typical day, which stand for
+several days each, are named \code{DAYHOUR}. A table that names them \code{HOUR}
+is an error. See the section of the same name in \code{\link[=calendar_build]{calendar_build()}}.
 }
 
 \examples{

@@ -11,7 +11,9 @@
 #'
 #' Standard timeframe names used for datetime component extraction.
 #' These correspond to hierarchical time divisions from years down to seconds,
-#' plus week-related axes.
+#' plus week-related axes. `HOUR` and `DAYHOUR` are both the hour of the day
+#' (0-23); as timeframes of a calendar, `HOUR` holds real hours of the year
+#' and `DAYHOUR` the hours of a typical day (see [`calendar_build()`]).
 #'
 #' @format Character vector of timeframe names.
 #' @returns A character vector of the core timeframe names.
@@ -24,7 +26,8 @@ CORE_TIMEFRAMES <- c(
   "MONTH",   # Month of year (1-12)
   "MDAY",    # Day of month (1-31)
   "YDAY",    # Day of year (1-366)
-  "HOUR",    # Hour of day (0-23)
+  "HOUR",    # Hour of day (0-23); in a calendar, one real hour of the year
+  "DAYHOUR", # Hour of a typical day (0-23); in a calendar, a group of hours
   "MINUTE",  # Minute of hour (0-59)
   "SECOND",  # Second of minute (0-59)
   "WDAY",    # Day of week (1-7; numbering depends on `week_start`)
@@ -51,6 +54,7 @@ CORE_TIMEFRAMES <- c(
   MDAY    = lubridate::mday,
   YDAY    = lubridate::yday,
   HOUR    = lubridate::hour,
+  DAYHOUR = lubridate::hour,
   MINUTE  = lubridate::minute,
   SECOND  = lubridate::second,
   WDAY    = function(x, week_start = NULL, ...) {
@@ -93,6 +97,7 @@ CORE_TIMEFRAMES <- c(
   MDAY    = function(x) sprintf("d%02d", x),
   YDAY    = function(x) sprintf("d%03d", x),
   HOUR    = function(x) sprintf("h%02d", x),
+  DAYHOUR = function(x) sprintf("h%02d", x),
   MINUTE  = function(x) sprintf("min%02d", x),
   SECOND  = function(x) sprintf("sec%02d", as.integer(x)),
   WDAY    = function(x) c("SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT")[x],
@@ -119,6 +124,7 @@ CORE_TIMEFRAMES <- c(
   MDAY     = 1L,
   YDAY     = 1L,
   HOUR     = 0L,
+  DAYHOUR  = 0L,
   MINUTE   = 0L,
   SECOND   = 0L,
   WDAY     = 1L,
@@ -134,7 +140,8 @@ CORE_TIMEFRAMES <- c(
 #'
 #' Extracts a single timeframe component (`YEAR`, `MONTH`, `HOUR`, ...) from a
 #' `Date`, `POSIXct`, or `POSIXlt` vector, optionally formatted as a token
-#' string.
+#' string. With a calendar, `HOUR` and `DAYHOUR` both ask for the hour of the
+#' day and are read from whichever of the two timeframes the calendar holds.
 #'
 #' @param x A datetime vector (`Date`, `POSIXct`, or `POSIXlt`).
 #' @param timeframe Character scalar naming the timeframe to extract;
@@ -153,7 +160,8 @@ CORE_TIMEFRAMES <- c(
 #' For datetime input (no calendar), `lubridate` defaults apply:
 #' * `WDAY` uses `getOption("lubridate.week.start", 7)` (1 = Sunday).
 #' * `MONTH`: 1 = January, 12 = December.
-#' * `HOUR`: 0-23.
+#' * `HOUR` and `DAYHOUR`: 0-23, the hour of the day. The two names differ
+#'   only as timeframes of a calendar (see [`calendar_build()`]).
 #' * `MWEEK`: calendar-grid week-of-month aligned to `WDAY`.
 #'
 #' @examples
@@ -299,6 +307,7 @@ as_timeframe.default <- function(x, timeframe,
 .timeframe_vocab <- function(calendar, timeframe) {
   calendar <- .check_calendar(calendar, "calendar")
   tfs <- S7::prop(calendar, "timeframes")
+  timeframe <- .own_hour_timeframe(tfs, timeframe)
   if (!timeframe %in% tfs) {
     .stop(paste0("calendar \"%s\" has no %s timeframe; it holds: %s"),
           .calendar_name(calendar, require = FALSE), timeframe,
@@ -318,4 +327,116 @@ as_timeframe.default <- function(x, timeframe,
   idx <- as.integer(values) - origin + 1L
   idx[idx < 1L | idx > length(vocab)] <- NA_integer_
   vocab[idx]
+}
+
+# -----------------------------------------------------------------------------
+# HOUR and DAYHOUR
+# -----------------------------------------------------------------------------
+# Both are the hour of the day, labelled h00..h23. In a calendar `HOUR` is one
+# real hour of the year: its members are dated hours, each 1/8760 of a 365-day
+# year. `DAYHOUR` is the hour of a typical day, a member that stands for that
+# hour on every day of its parent (a month, a season, a weekday).
+
+.HOUR_TIMEFRAMES <- c("HOUR", "DAYHOUR")
+
+# Day counts of the year lengths a calendar of dated days can have
+.YEAR_DAYS <- 360:366
+
+#' The registry name of a timeframe: `DAYHOUR` is `HOUR` there
+#' @noRd
+.canonical_timeframe <- function(timeframe) {
+  timeframe[timeframe == "DAYHOUR"] <- "HOUR"
+  timeframe
+}
+
+#' The hour-of-day timeframe a calendar holds, for a request of either name
+#'
+#' `timeframe` is returned unchanged unless it is one of the two hour-of-day
+#' names and `tfs` holds only the other one.
+#' @noRd
+.own_hour_timeframe <- function(tfs, timeframe) {
+  if (!timeframe %in% .HOUR_TIMEFRAMES || timeframe %in% tfs) {
+    return(timeframe)
+  }
+  other <- setdiff(.HOUR_TIMEFRAMES, timeframe)
+  if (other %in% tfs) other else timeframe
+}
+
+#' Whether shares are each one hour of a year
+#'
+#' `TRUE` when all `share` values are equal and one of them is `1 / (24 * D)`
+#' for a year of `D` days (`.YEAR_DAYS`). A calendar built with a
+#' `year_fraction` other than 1 scales its shares, so the share relative to
+#' `year_fraction` is accepted as well.
+#' @noRd
+.is_year_hour <- function(share, year_fraction = 1) {
+  if (!is.numeric(share) || length(share) == 0L || anyNA(share)) {
+    return(FALSE)
+  }
+  rng <- range(share)
+  if (rng[1L] <= 0 || rng[2L] - rng[1L] > 1e-9 * rng[2L]) return(FALSE)
+  one <- function(s) {
+    d <- 1 / (24 * s)
+    abs(d - round(d)) < 1e-6 && round(d) %in% .YEAR_DAYS
+  }
+  if (one(rng[1L])) return(TRUE)
+  yf <- year_fraction %||% 1
+  is.numeric(yf) && length(yf) == 1L && is.finite(yf) && yf > 0 &&
+    yf != 1 && one(rng[1L] / yf)
+}
+
+#' The shares of the members of a timeframe column of a leaftable
+#' @noRd
+.member_shares <- function(leaftable, timeframe, finest) {
+  if (identical(timeframe, finest)) return(leaftable$share)
+  as.numeric(rowsum(leaftable$share, as.character(leaftable[[timeframe]]),
+                    reorder = FALSE))
+}
+
+#' Whether a table holds a timeframe `HOUR` that is not one of real hours
+#'
+#' `TRUE` when `timeframes` holds `HOUR` and the shares of its members are
+#' not each one hour of a year: the hours of a typical day, which belong to
+#' the timeframe `DAYHOUR`.
+#' @noRd
+.hour_is_dayhour <- function(leaftable, timeframes, year_fraction = 1) {
+  if (!"HOUR" %in% timeframes || !is.data.frame(leaftable) ||
+      !all(c("HOUR", "share") %in% names(leaftable)) ||
+      !is.numeric(leaftable$share)) {
+    return(FALSE)
+  }
+  sh <- .member_shares(leaftable, "HOUR", timeframes[length(timeframes)])
+  !.is_year_hour(sh, year_fraction)
+}
+
+#' Whether the tokens of a chain enumerate the hours of a year
+#'
+#' `defs` are the token definitions up to and including an hourly token.
+#' `TRUE` when every one of them has equal shares and their product has
+#' `24 * D` members for a year of `D` days: a token of dated days (`d365`)
+#' followed by `h24`.
+#' @noRd
+.tokens_enumerate_hours <- function(defs) {
+  n <- 1
+  for (d in defs) {
+    e <- d$expand()
+    if (diff(range(e$share)) > 1e-12) return(FALSE)
+    n <- n * nrow(e)
+  }
+  n %% 24 == 0 && (n / 24) %in% .YEAR_DAYS
+}
+
+#' The timeframes of a chain of tokens, coarse first
+#'
+#' Each token gives the timeframe it is registered with, except an hourly
+#' token (registered as `HOUR`): it gives `HOUR` when the chain down to it
+#' enumerates the hours of a year and `DAYHOUR` otherwise.
+#' @noRd
+.chain_timeframes <- function(defs) {
+  tfs <- vapply(defs, `[[`, character(1), "timeframe", USE.NAMES = FALSE)
+  i <- match("HOUR", tfs)
+  if (!is.na(i) && !.tokens_enumerate_hours(defs[seq_len(i)])) {
+    tfs[i] <- "DAYHOUR"
+  }
+  tfs
 }

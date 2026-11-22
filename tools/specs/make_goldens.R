@@ -43,7 +43,24 @@ spec_leaftable <- function(cal) {
     out[[tf]] <- token_labels(cal, tf)
   }
   out$timeslice <- timescales::calendar_timeslices(cal)
+  # a structure file names every hourly timeframe `HOUR` (see
+  # `load_structure()`)
+  names(out)[names(out) == "DAYHOUR"] <- "HOUR"
   out
+}
+
+# A structure file names every hourly timeframe `HOUR`. The package holds the
+# hours of a typical day as `DAYHOUR` and keeps `HOUR` for real hours, each
+# one hour of the year, so the name is mapped when a structure is loaded:
+# `HOUR` whose members (the label paths down to it) are not each one hour of
+# the year becomes `DAYHOUR`.
+spec_hour_timeframe <- function(lt, timeframes) {
+  i <- match("HOUR", timeframes)
+  if (is.na(i)) return("HOUR")
+  is_year_hour <- get(".is_year_hour", envir = asNamespace("timescales"))
+  path <- do.call(paste, c(lt[timeframes[seq_len(i)]], sep = "_"))
+  member_share <- as.numeric(rowsum(lt$share, path, reorder = FALSE))
+  if (is_year_hour(member_share, sum(lt$share))) "HOUR" else "DAYHOUR"
 }
 
 spec_structures <- function() {
@@ -77,8 +94,12 @@ load_structure <- function(name, dir = STRUCT_DIR) {
   y <- yaml::read_yaml(file.path(dir, paste0(name, ".yaml")))
   lt <- as.data.frame(do.call(rbind, lapply(y$leaftable, as.data.frame)))
   for (cc in c("share", "weight")) lt[[cc]] <- as.numeric(lt[[cc]])
+  tfs <- unlist(y$timeframes)
+  hour <- spec_hour_timeframe(lt, tfs)
+  names(lt)[names(lt) == "HOUR"] <- hour
+  tfs[tfs == "HOUR"] <- hour
   timescales::calendar_from_leaftable(
-    lt, timeframes = y$timeframes, name = y$name,
+    lt, timeframes = tfs, name = y$name,
     year_fraction = sum(lt$share))
 }
 

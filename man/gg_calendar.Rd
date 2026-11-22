@@ -103,8 +103,8 @@ Wall: \code{TRUE} (default) draws the day numbers. The heatmap has no labels.}
 \item{reference}{Icicle only: a complete \code{\link{Calendar}} to draw a sampled
 \code{object} against. The layout is the reference's; segments without a
 timeslice of \code{object} are left empty (grey). \code{TRUE} resolves the
-reference from \code{meta$parent_name}, as recorded by
-\code{\link[=filter_calendar]{filter_calendar()}}.}
+reference from the source recorded by \code{\link[=filter_calendar]{filter_calendar()}} (see
+\code{\link[=calendar_source]{calendar_source()}}).}
 
 \item{annual}{Icicle and stack: include the \code{ANNUAL} root. Default \code{TRUE}.}
 

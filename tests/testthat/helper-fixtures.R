@@ -30,13 +30,14 @@
   names(days) <- sprintf("m%02d", 1:12)
   df <- expand.grid(
     MONTH = sprintf("m%02d", 1:12),
-    HOUR  = sprintf("h%02d", 0:23),
+    DAYHOUR  = sprintf("h%02d", 0:23),
     KEEP.OUT.ATTRS = FALSE,
     stringsAsFactors = FALSE
   )
   df$share  <- days[df$MONTH] / 365 / 24
   df$weight <- days[df$MONTH] / 24
-  calendar_from_leaftable(df, timeframes = c("MONTH", "HOUR"), name = "m12_h24")
+  calendar_from_leaftable(df, timeframes = c("MONTH", "DAYHOUR"),
+                          name = "m12_h24")
 }
 
 # A fiscal calendar (April-anchored) straight from the catalog.
@@ -79,4 +80,12 @@ fx_bare_leaftable <- function(cal) {
 # A calendar saved under the earlier layout (bare columns + `timeslice`).
 fx_old_form <- function(name) {
   readRDS(test_path("fixtures", paste0("old-form-", name, ".rds")))
+}
+
+# A calendar saved in the nested layout while every hourly timeframe was named
+# `HOUR` and a subset recorded no source: `s4_h24` from the shipped dataset,
+# `m12_h24-subset` (two months of m12_h24) and `d365_h24-subset` (days 15 and
+# 196 of d365_h24).
+fx_hour_form <- function(name) {
+  readRDS(test_path("fixtures", paste0("hour-form-", name, ".rds")))
 }

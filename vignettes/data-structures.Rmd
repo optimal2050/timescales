@@ -54,11 +54,11 @@ A plain `data.frame` with two required columns plus one column per timeframe:
 str(calendar_leaftable(cal))
 ```
 
-A member is a node of the hierarchy: `Q1` at `QUARTER`, `Q1_h00` at `HOUR`. The finest timeframe column is unique and identifies the rows; it is the leaf column, and its values are the leaf timeslices that data tables carry in their `timeslice` column. Member names are composed from the token labels of the path (`Q1` and `h00`), joined by `_`. They are never parsed as text: a label is read through the calendar, which knows the parent each member is nested in.
+A member is a node of the hierarchy: `Q1` at `QUARTER`, `Q1_h00` at `DAYHOUR`. The finest timeframe column is unique and identifies the rows; it is the leaf column, and its values are the leaf timeslices that data tables carry in their `timeslice` column. Member names are composed from the token labels of the path (`Q1` and `h00`), joined by `_`. They are never parsed as text: a label is read through the calendar, which knows the parent each member is nested in.
 
 A timeframe added on top of the chain whose codes cross-cut it (a day/night grouping of the hours, a cluster of days) keeps its own short codes in its column. It may sit anywhere but in the finest position.
 
-`calendar_from_leaftable()` accepts this table, and also the hand-built form in which each timeframe column holds the bare label of the row (`HOUR` = `h00`, repeated under every quarter); it composes the members itself. A calendar saved by an earlier version, which stored bare labels and a separate `timeslice` column, is read by every function and converted once with `upgrade_calendar()`.
+`calendar_from_leaftable()` accepts this table, and also the hand-built form in which each timeframe column holds the bare label of the row (`DAYHOUR` = `h00`, repeated under every quarter); it composes the members itself. A calendar saved by an earlier version, which stored bare labels and a separate `timeslice` column, is read by every function and converted once with `upgrade_calendar()`.
 
 ### `@timeframes`
 
@@ -75,7 +75,7 @@ The members of each timeframe in the order the calendar uses. This fixes determi
 
 ```{r}
 lengths(cal@members)
-head(cal@members$HOUR)
+head(cal@members$DAYHOUR)
 ```
 
 The token labels of a timeframe (`h00`..`h23`) are derived from the member names. `join_calendar(tokens = TRUE)` attaches them to a table, and `filter_calendar()` and the navigation functions take them through `token =`:
@@ -99,6 +99,9 @@ A free-form named list. Recognised keys:
 | `year_qualified`     | logical   | `FALSE`            | set by `calendar("y_...")`      |
 | `tokens`             | named chr | —                  | provenance: token per timeframe (set by `calendar_build()`) |
 | `alignment`          | named list | —                 | alignment rule per timeframe, seeded by tokens |
+| `coverage_class`     | character | —                  | `complete`, `truncated` or `representative` for a catalog design; `sampled` for a subset |
+| `coverage`, `parent_totals`, `parent_name` | — | —       | bookkeeping of a subset, set by `filter_calendar()`; read with `calendar_coverage()` |
+| `sampled_from`       | list      | —                  | record of the calendar a subset was taken from (`name`, `id`, and `calendar` when the catalog does not reproduce it), set by `filter_calendar()`; read with `calendar_source()` |
 
 Other entries in `@meta` are preserved untouched.
 
@@ -106,6 +109,44 @@ Other entries in `@meta` are preserved untouched.
 names(cal@meta)
 cal@meta$year_start
 ```
+
+### Coarse and sampled calendars
+
+Two kinds of calendar hold fewer timeslices than the year has hours, and the hourly timeframe is named after the kind.
+
+A coarse calendar groups the year: each timeslice stands for every hour grouped into it, and the shares sum to 1. `q4_h24` is one: `Q1_h00` holds the first hour of each of the 90 days of the quarter. Its hourly timeframe is `DAYHOUR`, the hour of a typical day.
+
+A sampled calendar keeps real hours and leaves most of the year out: each timeslice is one dated hour, and the shares sum to the part of the year that is kept. Its hourly timeframe is `HOUR`, as in the calendar of dated hours it was taken from. A timeframe named `HOUR` always holds real hours, each one hour of the year (1/8760 of a 365-day year); a calendar that names anything else `HOUR` is not valid.
+
+```{r}
+two_days <- filter_calendar(calendar("d365_h24"), "YDAY", c("d015", "d196"))
+two_days@timeframes
+range(two_days@leaftable$share) * 8760
+cal@timeframes
+range(cal@leaftable$share) * 8760
+```
+
+A subset holds a record of its source, the calendar it was taken from, in `@meta$sampled_from`: the name of the source and its identity (`calendar_id()`). A subset of a subset keeps the first record. `calendar_source()` returns the source calendar, rebuilt with `calendar(name)` and checked against the recorded identity; `record = TRUE` returns the record alone. The record does not enter the identity of the subset, which is computed from the leaftable alone.
+
+```{r}
+two_days@meta$sampled_from
+src <- calendar_source(two_days)
+src@meta$name
+nrow(src@leaftable)
+two_days@meta$coverage_class
+is.null(calendar_source(cal))
+```
+
+A source is recorded by name and identity when the catalog reproduces it: its name is a catalog id, and `calendar(name)` gives the same leaftable, members and metadata (the description aside). Any other source cannot be rebuilt from its name, so the record keeps the calendar itself as a third entry, `calendar`: a hand-built calendar, or a catalog design built with another `year_start`, `utc_offset_minutes` or `year_fraction`.
+
+```{r}
+shifted <- calendar("d365_h24", utc_offset_minutes = 330L)
+one_day <- filter_calendar(shifted, "YDAY", "d015")
+names(one_day@meta$sampled_from)
+identical(calendar_source(one_day), shifted)
+```
+
+A subset whose record is a name and an identity is written to a definition file by `nestedscales::write_scale()` and read back with its source. One whose record holds the calendar is written as well, but the calendar does not travel in the file: read back, the subset keeps the name and the identity of its source and `calendar_source()` returns `NULL` with a message. Such a subset is saved with `saveRDS()` when its source must be kept.
 
 ## The token registry
 

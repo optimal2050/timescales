@@ -37,8 +37,8 @@ test_that("a scale_member column is read as plain labels", {
   jan <- filter_calendar(src, "MONTH", "m01")
   d <- data.frame(timeslice = calendar_timeslices(src),
                   load = seq_along(calendar_timeslices(src)))
-  # the data column is `timeslice`; its codes are members of HOUR
-  b <- bind(d, src, c(timeslice = "HOUR"))
+  # the data column is `timeslice`; its codes are members of DAYHOUR
+  b <- bind(d, src, c(timeslice = "DAYHOUR"))
   expect_s3_class(b$timeslice, "scale_member")
 
   # recast_calendar(): same result, plain character key
@@ -56,7 +56,7 @@ test_that("a scale_member column is read as plain labels", {
   expect_identical(jb, jp)
   # nothing to attach: the data comes back with a plain column
   same <- join_calendar(bind(data.frame(m12_h24 = d$timeslice, load = d$load),
-                             src, c(m12_h24 = "HOUR")), src)
+                             src, c(m12_h24 = "DAYHOUR")), src)
   expect_identical(class(same$m12_h24), "character")
 
   # tsl2hour(): same values
@@ -64,7 +64,7 @@ test_that("a scale_member column is read as plain labels", {
 
   # data bound to one calendar, used with another that shares the labels
   dj <- d[d$timeslice %in% calendar_timeslices(jan), ]
-  bj <- bind(dj, src, c(timeslice = "HOUR"))
+  bj <- bind(dj, src, c(timeslice = "DAYHOUR"))
   expect_identical(join_calendar(bj, jan, timeframes = "MONTH"),
                    join_calendar(dj, jan, timeframes = "MONTH"))
   expect_identical(
@@ -89,7 +89,7 @@ test_that("a scale_member column in a data.table is read as plain labels", {
   d <- data.table::data.table(
     timeslice = calendar_timeslices(src),
     load = seq_along(calendar_timeslices(src)))
-  b <- bind(d, src, c(timeslice = "HOUR"))
+  b <- bind(d, src, c(timeslice = "DAYHOUR"))
   plain <- recast_calendar(d, src, calendar("m12"), year = 2025, rule = "sum")
   out <- recast_calendar(b, src, calendar("m12"), year = 2025, rule = "sum")
   expect_identical(class(out$timeslice), "character")

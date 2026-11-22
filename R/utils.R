@@ -35,11 +35,16 @@
 #' callers assign the result: `x <- .check_calendar(x)`.
 #' @noRd
 .check_calendar <- function(x, arg = "calendar") {
-  if (!S7::S7_inherits(x, Calendar) &&
-      !inherits(x, "timescales::Calendar")) {
+  if (!.is_calendar(x)) {
     .stop("`%s` must be a Calendar object", arg)
   }
   .upgrade_calendar(x)
+}
+
+#' Whether an object is a Calendar of this or an earlier class definition
+#' @noRd
+.is_calendar <- function(x) {
+  S7::S7_inherits(x, Calendar) || inherits(x, "timescales::Calendar")
 }
 
 #' The calendar's name, required by conversion routes and attachment

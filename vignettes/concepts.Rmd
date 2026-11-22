@@ -71,7 +71,7 @@ A few built-ins:
 | `m12a`  | MONTH     | `JAN..DEC`          | abbreviated month               |
 | `q4`    | QUARTER   | `Q1..Q4`            | day-weighted shares             |
 | `wd7`   | WDAY      | `MON..SUN`          | ISO weekday order               |
-| `h24`   | HOUR      | `h00..h23`          | hour-of-day                     |
+| `h24`   | HOUR or DAYHOUR | `h00..h23`    | hour-of-day; `HOUR` under dated days, `DAYHOUR` otherwise |
 | `h168`  | WHOUR     | `h000..h167`        | hour-of-week (Mon 00:00 = `h000`) |
 
 Custom tokens are added with `register_calendar_token()`, optionally declaring an
@@ -118,19 +118,60 @@ head(calendar_leaftable(cal), 3)
 cat(nrow(calendar_leaftable(cal)), "leaves, share sums to", sum(calendar_leaftable(cal)$share))
 ```
 
-Each timeframe column holds the **member** of its row at that timeframe. A member is a node of the hierarchy: `Q1` at `QUARTER`, `Q1_h00` at `HOUR`. A later token is nested in the earlier ones, so `HOUR` has 96 members, 24 under each quarter, and the finest timeframe identifies the rows: its members are the leaf timeslices.
+Each timeframe column holds the **member** of its row at that timeframe. A member is a node of the hierarchy: `Q1` at `QUARTER`, `Q1_h00` at `DAYHOUR`. A later token is nested in the earlier ones, so `DAYHOUR` has 96 members, 24 under each quarter, and the finest timeframe identifies the rows: its members are the leaf timeslices.
 
 ```{r}
 calendar_timeslices(cal, "QUARTER")
-head(calendar_timeslices(cal, "HOUR"))
-calendar_parents(cal, "HOUR", "Q3_h05")
+head(calendar_timeslices(cal, "DAYHOUR"))
+calendar_parents(cal, "DAYHOUR", "Q3_h05")
 ```
 
 The name a token gives a member inside its parent (`h00`, the hour of the day) is its **token label**. It is not stored; it is read off the member name where it is needed, and the functions that select members accept it through `token =`:
 
 ```{r}
-calendar_timeslices(filter_calendar(cal, "HOUR", token = "h00"))
-calendar_parents(cal, "HOUR", token = "h00")
+calendar_timeslices(filter_calendar(cal, "DAYHOUR", token = "h00"))
+calendar_parents(cal, "DAYHOUR", token = "h00")
+```
+
+### Two kinds of calendar: coarse and sampled
+
+A calendar with fewer timeslices than the year has hours is reduced in one of two ways, and the two are not the same object.
+
+A **coarse** calendar groups the year. Every hour of the year belongs to one of its timeslices, and a timeslice stands for all the hours grouped into it. `q4_h24` has 96 timeslices: `Q1_h00` is the first hour of the day on each of the 90 days of the first quarter, and its share is 90 hours out of 8760. The shares sum to 1, and nothing of the year is left out. The hourly timeframe of such a calendar is named `DAYHOUR`, the hour of a typical day.
+
+A **sampled** calendar keeps real hours and leaves most of the year out. Twelve days taken from `d365_h24` hold 288 timeslices as well, but each is one dated hour, 1/8760 of the year, and the shares sum to 288/8760. The hourly timeframe keeps the name `HOUR`, which is reserved for a real hour: one hour of the year, in the full calendar and in every subset of it.
+
+```{r}
+coarse <- calendar("m12_h24")
+days <- sprintf("d%03d", c(15, 46, 74, 105, 135, 166, 196, 227, 258, 288,
+                           319, 349))
+sampled <- filter_calendar(calendar("d365_h24"), "YDAY", days)
+
+calendar_timeframes(coarse)
+calendar_timeframes(sampled)
+c(coarse = nrow(calendar_leaftable(coarse)),
+  sampled = nrow(calendar_leaftable(sampled)))
+range(calendar_leaftable(coarse)$share) * 8760    # hours each timeslice holds
+range(calendar_leaftable(sampled)$share) * 8760
+c(coarse = sum(calendar_leaftable(coarse)$share),
+  sampled = sum(calendar_leaftable(sampled)$share))
+```
+
+The token `h24` gives both timeframes: `HOUR` after a token of dated days (`d360`, `d364`, `d365`, `d366`), `DAYHOUR` after anything else. The `m12_md*` designs enumerate dated days by month and day and hold `HOUR` too. Calendar names, member names and token labels do not differ, and the hour of the day is read the same way from either timeframe:
+
+```{r}
+tsl2hour("m04_h20", coarse)
+tsl2hour("d105_h20", sampled)
+```
+
+A sampled calendar records where it comes from. `filter_calendar()` and `[` record the name and the identity of the calendar they subset, and `calendar_source()` returns that calendar, rebuilt from the catalog; a subset of a subset keeps the first record. A source the catalog does not reproduce (a hand-built calendar, a catalog design built with another year start or UTC offset) is kept in the record as an object. The source is what places the sampled timeslices in the year. The coverage class of a subset is `sampled`, whatever the class of its source.
+
+```{r}
+calendar_source(sampled, record = TRUE)
+src <- calendar_source(sampled)
+S7::prop(src, "meta")$name
+calendar_coverage(sampled)
+summary(sampled)
 ```
 
 ## 4. Recasting between calendars
