@@ -21,7 +21,8 @@ is dropped.
 Aggregates a calendar to one of its own timeframes: leaves are
 grouped by their member at \code{timeframe}, and their \code{share}/\code{weight} are
 summed. The members of \code{timeframe} become the leaf timeslices of the
-result. \code{timeframe = "ANNUAL"} returns the implicit
+result, each with the default \code{width} (its full length; see \code{\link{Calendar}}).
+\code{timeframe = "ANNUAL"} returns the implicit
 whole-year root — a one-timeslice calendar (the root is named \code{ANNUAL}, never
 \code{YEAR}, which is reserved for the Gregorian-year axis).
 }

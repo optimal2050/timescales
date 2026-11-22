@@ -24,7 +24,7 @@
 # An hourly token is registered with the timeframe HOUR. In a calendar it
 # gives HOUR when the chain down to it enumerates the hours of a year (d365
 # then h24: 8760 members of equal share) and DAYHOUR otherwise (m12 then h24:
-# the hours of a typical day of each month). See `.chain_timeframes()`.
+# the hours of an average day of each month). See `.chain_timeframes()`.
 # =============================================================================
 
 # Internal: the live registry (mutable through register_calendar_token)

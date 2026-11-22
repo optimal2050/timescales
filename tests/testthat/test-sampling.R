@@ -70,7 +70,7 @@ test_that("tampered coverage is rejected by the validator", {
 
 test_that("the catalog's coverage_class never collides with sampling", {
   # calendar() designs carry meta$coverage_class ("complete"/"truncated"/
-  # "representative"); the sampling field is meta$coverage and reads must
+  # "averaged"); the sampling field is meta$coverage and reads must
   # never partial-match across the two
   cal <- calendar("m12_md365")
   expect_equal(S7::prop(cal, "meta")$coverage_class, "truncated")

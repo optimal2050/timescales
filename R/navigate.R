@@ -85,8 +85,8 @@ calendar_timeslices <- function(x, timeframe = NULL) {
 #' @param data Ignored (S3 signature compatibility).
 #' @param ... Ignored.
 #' @return A `data.frame`: one row per timeslice, with the timeframe
-#'   columns plus `share` and `weight`. Each timeframe column holds the
-#'   member of the row at that timeframe; the finest one holds the leaf
+#'   columns plus `share`, `weight` and `width`. Each timeframe column holds
+#'   the member of the row at that timeframe; the finest one holds the leaf
 #'   timeslices.
 #' @examples
 #' head(calendar_leaftable(calendar("m12")))
@@ -385,6 +385,34 @@ calendar_share <- function(x, timeframe, within = NULL) {
   out
 }
 
+#' Width and occurrences of the leaf timeslices
+#'
+#' The `width` of a leaf timeslice is the length of one occurrence of it, in
+#' hours; `share` times the hours of the calendar's year is everything it
+#' stands for. Their ratio is the number of occurrences: a `DAYHOUR` member
+#' of `s4_h24` stands for 90 hours, is one hour wide and occurs 90 times; a
+#' month of `m12` occurs once. See the section on share, weight and width in
+#' [`Calendar`].
+#'
+#' @param x A [Calendar].
+#' @return A `data.frame` with one row per leaf timeslice: the leaf column
+#'   (named after the finest timeframe), `width` (hours) and `occurrences`
+#'   (`share x` hours of the year `/ width`).
+#' @examples
+#' head(calendar_width(calendar("s4_h24")))
+#' calendar_width(calendar("m12"))
+#' @export
+calendar_width <- function(x) {
+  x <- .check_calendar(x)
+  lt <- S7::prop(x, "leaftable")
+  tfs <- S7::prop(x, "timeframes")
+  hours <- .leaf_hours(lt, tfs, .share_scale(S7::prop(x, "meta")))
+  out <- data.frame(.leaf_ids(x), lt$width, hours / lt$width,
+                    stringsAsFactors = FALSE)
+  names(out) <- c(tfs[length(tfs)], "width", "occurrences")
+  out
+}
+
 #' Filter a Calendar to selected members
 #'
 #' Keep only the leaf timeslices under the selected members of `timeframe`
@@ -394,7 +422,8 @@ calendar_share <- function(x, timeframe, within = NULL) {
 #' NOT renormalized: the result is a partial-year calendar whose
 #' `meta$year_fraction` is set to the surviving `sum(share)` (use
 #' [calendar_share()] when normalized shares are needed). The members of
-#' every timeframe are subset to the surviving ones.
+#' every timeframe are subset to the surviving ones, and each kept timeslice
+#' keeps its `width`.
 #'
 #' A real sample (fewer leaves than the parent) is book-kept exactly like
 #' a geoscales sample: the result is renamed
@@ -412,7 +441,7 @@ calendar_share <- function(x, timeframe, within = NULL) {
 #' [calendar_source()]); a subset of a subset keeps the first record. Its
 #' `meta$coverage_class` is
 #' `"sampled"`: the catalog classes (`complete`, `truncated`,
-#' `representative`) describe a design, and a subset is none of them. The
+#' `averaged`) describe a design, and a subset is none of them. The
 #' timeframes keep their names, so a subset of `d365_h24` holds `HOUR` and
 #' one of `m12_h24` holds `DAYHOUR`.
 #'

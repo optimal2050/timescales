@@ -17,7 +17,7 @@ library(timescales)
 
 Energy-system, climate, and operations models all carve the year into
 discrete *timeslices*. Different models pick different slicings:
-365 days, 12 months, 4 quarters × 24 hours, 168 hours of a representative
+365 days, 12 months, 4 quarters × 24 hours, 168 hours of an average
 week, and so on. The timeslice **labels** are arbitrary, the **shares of a
 year** are model-defined, and converting data between slicings is
 error-prone.
@@ -38,7 +38,7 @@ object provides:
 ### 1. Build a calendar
 
 The fastest path uses **token-based names** — 43 curated designs ship in
-the catalog (`calendar_catalog()`), from `d365_h24` down to typical-period
+the catalog (`calendar_catalog()`), from `d365_h24` down to averaged-period
 compressions, including the April-anchored fiscal family
 (`calendar("fy04_m12")` — Indian reporting years):
 
@@ -74,6 +74,7 @@ columns:
 - `timeslice` — the unique timeslice ID,
 - `share` — fraction of a year,
 - `weight` — timeslice weight in hours (default `share * 8760`),
+- `width` — the length of one occurrence of the timeslice in hours (default: its full length; one hour for the hours of an average day, timeframe `DAYHOUR`),
 - one column per timeframe — the corresponding member label.
 
 ### 3. Map real datetimes onto the calendar

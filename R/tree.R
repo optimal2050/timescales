@@ -35,11 +35,12 @@ calendar_id <- function(calendar) {
   f(calendar)
 }
 
-#' What the weight columns of a calendar hold
+#' What the numeric columns of a calendar hold
 #' @noRd
 .calendar_parts <- function(x, ...) {
   lt <- S7::prop(x, "leaftable")
-  notes <- c(share = "fraction of the year", weight = "hours represented")
+  notes <- c(share = "fraction of the year", weight = "hours represented",
+             width = "hours of one occurrence")
   have <- intersect(names(notes), names(lt))
   if (length(have) == 0L) return(NULL)
   data.frame(

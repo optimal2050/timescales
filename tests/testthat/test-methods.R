@@ -11,13 +11,14 @@ test_that("summary() returns the classed quantitative view", {
   expect_named(s, c("name", "desc", "timeframes", "tokens", "n_timeslices",
                     "year_fraction", "coverage", "sampled", "parent_name",
                     "coverage_class", "regularity", "share_range",
-                    "weight_range", "year_start", "utc_offset_minutes"))
+                    "weight_range", "width_range", "year_start",
+                    "utc_offset_minutes"))
   # member counts: an hour is counted once per month
   expect_equal(s$timeframes, c(MONTH = 12L, DAYHOUR = 288L))
   expect_equal(s$tokens, c(MONTH = "m12", DAYHOUR = "h24"))
   expect_identical(s$n_timeslices, 288L)
   expect_false(s$sampled)
-  expect_identical(s$coverage_class, "representative")  # catalog metadata
+  expect_identical(s$coverage_class, "averaged")  # catalog metadata
   expect_output(print(s), "summary of Calendar 'm12_h24'")
   expect_output(print(s), "MONTH \\(12\\) / DAYHOUR \\(288\\)")
   expect_output(print(s), "MONTH = m12, DAYHOUR = h24")

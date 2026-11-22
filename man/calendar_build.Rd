@@ -63,9 +63,11 @@ stripped and recorded in \code{meta$year_qualified}.
 A calendar holds hours of the day under one of two timeframe names. \code{HOUR}
 is a real hour: one dated hour of the year, 1/8760 of a 365-day year
 (1/8784, 1/8736 or 1/8640 for a year of 366, 364 or 360 days). \code{DAYHOUR}
-is the hour of a typical day: a member that stands for that hour on every
+is the hour of an average day: a member that stands for that hour on every
 day of its parent, so \code{m01_h00} of \code{m12_h24} is the first hour of the 31
-days of January and holds 31/8760 of the year.
+days of January and holds 31/8760 of the year. Both are one hour wide: the
+\code{width} of a \code{HOUR} member is the hour it holds, and that of a \code{DAYHOUR}
+member is one of the hours it stands for (see \code{\link{Calendar}}).
 
 An hourly token (\code{h24}) gives \code{HOUR} when the tokens down to it enumerate
 the hours of a year, which is the case after a token of dated days
@@ -77,7 +79,7 @@ the timeframe of its source, so a few days taken from \code{d365_h24} hold
 \code{HOUR}.
 
 A timeframe named \code{HOUR} whose members are not each one hour of the year
-is rejected when the calendar is built; the hours of a typical day are
+is rejected when the calendar is built; the hours of an average day are
 named \code{DAYHOUR}. The conversions that ask for the hour of the day
 (\code{\link[=tsl2hour]{tsl2hour()}}, \code{\link[=as_timeframe]{as_timeframe()}}) read it from either timeframe.
 }

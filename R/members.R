@@ -249,17 +249,54 @@
 
 #' Bring a calendar to the current form (identity for a current one)
 #'
-#' Two conversions, in this order: the earlier layout (bare labels and a
-#' `timeslice` column) to nested members, and a timeframe `HOUR` that holds
-#' the hours of a typical day to `DAYHOUR`.
+#' Four conversions, in this order: the earlier layout (bare labels and a
+#' `timeslice` column) to nested members, a timeframe `HOUR` that holds the
+#' hours of an average day to `DAYHOUR`, a leaftable without `width` to
+#' one with the default, and the coverage class `representative` to
+#' `averaged`.
 #' @noRd
 .upgrade_calendar <- function(x) {
   if (.is_old_layout(x)) x <- .upgrade_layout(x)
   if (.has_typical_hour(x)) x <- .rename_hour_timeframe(x)
+  if (.lacks_width(x)) x <- .add_width(x)
+  if (identical(attr(x, "meta", exact = TRUE)[["coverage_class"]],
+                "representative")) {
+    meta <- attr(x, "meta", exact = TRUE)
+    meta$coverage_class <- "averaged"
+    attr(x, "meta") <- meta
+  }
   x
 }
 
-#' Whether a stored calendar names the hours of a typical day `HOUR`
+#' Whether a stored calendar has no `width` column
+#'
+#' Read with `attr()`: the object may carry an earlier class definition.
+#' @noRd
+.lacks_width <- function(x) {
+  lt <- attr(x, "leaftable", exact = TRUE)
+  is.data.frame(lt) && !"width" %in% names(lt)
+}
+
+#' Give a stored calendar its `width` column, by the default rule
+#'
+#' The object is rebuilt, since the constructor fills the column; the member
+#' tables are carried over.
+#' @noRd
+.add_width <- function(x) {
+  out <- Calendar(leaftable = as.data.frame(attr(x, "leaftable", exact = TRUE)),
+                  timeframes = attr(x, "frames", exact = TRUE),
+                  members = attr(x, "members", exact = TRUE),
+                  meta = attr(x, "meta", exact = TRUE))
+  tabs <- list()
+  for (nm in c("attributes", "aliases", "labels")) {
+    tab <- attr(x, nm, exact = TRUE)
+    if (is.data.frame(tab) && nrow(tab) > 0L) tabs[[nm]] <- tab
+  }
+  if (length(tabs) > 0L) out <- do.call(S7::set_props, c(list(out), tabs))
+  out
+}
+
+#' Whether a stored calendar names the hours of an average day `HOUR`
 #'
 #' Read with `attr()`: the object may carry an earlier class definition.
 #' @noRd
@@ -336,7 +373,7 @@
     tab <- .rekey_member_table(attr(x, nm, exact = TRUE), bare, nested)
     if (!is.null(tab)) tabs[[nm]] <- tab
   }
-  # the hours of a typical day are DAYHOUR: renamed before the object is
+  # the hours of an average day are DAYHOUR: renamed before the object is
   # built, since the class rejects them under the name HOUR
   ren <- identity
   if (!"DAYHOUR" %in% tfs &&
@@ -360,20 +397,24 @@
 
 #' Bring a Calendar to the current form
 #'
-#' Converts a calendar saved by an earlier version of the package. Two
-#' things are converted; a calendar that needs neither is returned as is.
+#' Converts a calendar saved by an earlier version of the package. Three
+#' things are converted; a calendar that needs none is returned as is.
 #'
 #' * **The earlier layout.** Such a calendar stores bare labels in its
 #'   timeframe columns (`h00`) and identifies its rows by a separate
 #'   `timeslice` column. The result holds the members of each timeframe in
 #'   its column (`m01_h00`), with the finest timeframe as the leaf column.
 #'   The leaf ids are the former `timeslice` values, row for row.
-#' * **The hours of a typical day.** A timeframe named `HOUR` whose members
+#' * **The hours of an average day.** A timeframe named `HOUR` whose members
 #'   are not each one hour of the year (`m12_h24`, `s4_h24`, a subset of
 #'   one) is renamed `DAYHOUR`, in the leaftable, the members, the tokens
 #'   and the other per-timeframe metadata. Member names stay as they are. A
 #'   calendar of dated hours (`d365_h24`, or a subset of it) keeps `HOUR`.
 #'   See the section on the two names in [`calendar_build()`].
+#' * **The width.** A calendar stored without the `width` column of the
+#'   leaftable gets it by the default rule: the full length of each
+#'   timeslice, and one hour where the finest timeframe is `DAYHOUR` (see
+#'   [`Calendar`]).
 #'
 #' Shares, weights and the rest of the metadata are unchanged. A stored
 #' subset that carries no record of its source (see [`calendar_source()`])
@@ -429,9 +470,16 @@ upgrade_calendar <- function(calendar) {
   frames <- S7::prop(x, "frames")
   finest <- frames[length(frames)]
   leaf <- S7::prop(x, "leaf")
-  if (identical(leaf, finest)) return(x)
+  # the engine sums the weight columns and drops the rest: the merged rows
+  # get the default width
+  if (identical(leaf, finest)) {
+    lt <- .with_width(S7::prop(x, "leaftable"), frames,
+                      .share_scale(S7::prop(x, "meta")))
+    return(S7::set_props(x, leaftable = lt, .check = FALSE))
+  }
   lt <- S7::prop(x, "leaftable")
   lt[[leaf]] <- NULL
+  lt <- .with_width(lt, frames, .share_scale(S7::prop(x, "meta")))
   meta <- S7::prop(x, "meta")
   for (nm in c("tokens", "alignment", "cycle", "member_labels")) {
     if (is.null(meta[[nm]])) next

@@ -30,12 +30,12 @@ identical(calendar_leaftable(cal), calendar_leaftable(cal2))
 
 **Coverage** says how the design relates to a real year: `complete`
 (every instant has a timeslice), `truncated` (a stylised year that drops
-instants — `d365` has no Feb 29), or `representative` (timeslices stand for
-recurring types rather than a partition of the timeline — `q4_h24` is a
-representative day per quarter). **Regularity** flags designs whose
+instants — `d365` has no Feb 29), or `averaged` (timeslices merge
+recurring periods rather than partition the timeline — `q4_h24` is an
+average day per quarter, which can serve as a representative day). **Regularity** flags designs whose
 timeslices differ in length within a timeframe (`m12_md365`: February is short).
 
-The hours of a representative design are the hours of a typical day, and their timeframe is named `DAYHOUR`. `HOUR` is kept for real hours, each one hour of the year: the designs that enumerate dated days (`d365_h24`, `m12_md365_h24`) and the subsets taken from them. A subset made with `filter_calendar()` is not a catalog design; its coverage class is `sampled`.
+The hours of an averaged design are the hours of an average day, and their timeframe is named `DAYHOUR`. `HOUR` is kept for real hours, each one hour of the year: the designs that enumerate dated days (`d365_h24`, `m12_md365_h24`) and the subsets taken from them. A subset made with `filter_calendar()` is not a catalog design; its coverage class is `sampled`.
 
 The full table is one `calendar_catalog()` call; below it comes in
 families, each with one member drawn as an icicle (`autoplot()`; widths
@@ -68,7 +68,7 @@ ggplot2::autoplot(calendars$d365_h24)
 ### Months
 
 Twelve calendar months (`m01..m12`, or `JAN..DEC` as `m12a`), optionally
-with a representative day of 24 hours.
+with an average day of 24 hours.
 
 ```{r}
 fam("^m12(a|_h24|a_h24)?$")
@@ -106,7 +106,7 @@ ggplot2::autoplot(calendars$s4_h24)
 
 ### Weeks
 
-52 or 53 weeks, with a representative day (`_h24`) or the full 168-hour
+52 or 53 weeks, with an average day (`_h24`) or the full 168-hour
 week (`_h168`).
 
 ```{r}
@@ -133,7 +133,7 @@ ggplot2::autoplot(calendars$wk2_h24)
 ### Hour types
 
 `DAY`/`NIGHT`/`PEAK` hour classes on their own or under a coarser axis —
-the "typical periods" family.
+the "averaged periods" family.
 
 ```{r}
 fam("hp3$")
@@ -169,14 +169,57 @@ data.frame(timeslice = calendar_timeslices(m12), share = round(calendar_leaftabl
 January is `31/365` of the year, not `1/12`. This is what makes
 `recast_calendar(rule = "sum")` conserve and `weighted_mean` weight correctly.
 
+## Full, sampled and average-day calendars
+
+A representative or typical day can be modelled in two ways: by sampling, which keeps real days of the year and leaves the rest out, or by averaging, which merges all the days of a season into one average day.
+
+Three calendars can describe the same hours of the day and still be different things. A full calendar enumerates every hour of the year. A sample keeps some of those hours and leaves the rest out. An average-day calendar keeps no particular day: each of its hours stands for that hour on every day of a season.
+
+```{r three-kinds}
+full    <- calendars$d365_h24
+sampled <- filter_calendar(full, "YDAY",
+                           timeslice = c("d015", "d105", "d196", "d288"))
+average <- calendars$s4_h24
+
+one <- function(cal, name, timeslice) {
+  w <- calendar_width(cal)
+  lt <- calendar_leaftable(cal)
+  i <- match(timeslice, w[[1]])
+  data.frame(calendar = name, timeslice = timeslice,
+             hours = round(lt$share[i] * 8760, 2),
+             width = w$width[i], occurrences = w$occurrences[i],
+             covered = round(sum(lt$share), 4))
+}
+rbind(one(full, "full", "d015_h12"),
+      one(sampled, "sampled", "d015_h12"),
+      one(average, "average day", "WIN_h12")) |>
+  knitr::kable(row.names = FALSE)
+```
+
+`hours` is the timeslice's share of the year in hours, `width` the length of one occurrence, and `occurrences` their ratio. An hour of the full calendar and of the sample is one hour, once; the sample covers 96 of the 8,760 hours (`covered`), and the rest of the year is absent from it. The winter noon of the average day is one hour long and occurs on each of the 90 days of winter, so the calendar covers the whole year.
+
+The figures show the same difference. The sample is drawn against the calendar it was taken from, with the hours it leaves out empty; the average day fills each season with its 24 hours.
+
+```{r three-kinds-full, fig.width = 8, fig.height = 1.9, eval = gg}
+ggplot2::autoplot(full, max_segments = 1000)
+```
+
+```{r three-kinds-sampled, fig.width = 8, fig.height = 1.9, eval = gg}
+ggplot2::autoplot(sampled, max_segments = 1000)
+```
+
+```{r three-kinds-average, fig.width = 8, fig.height = 1.9, eval = gg}
+ggplot2::autoplot(average)
+```
+
 ## The workhorses
 
 The designs most models start from:
 
 ```{r}
 calendars$d365_h24    # 8,760 hourly timeslices, the full-resolution classic
-calendars$m12_h24     # 288 timeslices: representative day per month
-calendars$q4_h24      # 96 timeslices: representative day per quarter
+calendars$m12_h24     # 288 timeslices: average day per month
+calendars$q4_h24      # 96 timeslices: average day per quarter
 ```
 
 The `m12_md*` family carries a real month/day structure (non-Cartesian —
@@ -193,7 +236,7 @@ datetime_to_timeslice(as.Date(c("2021-03-15", "2020-02-29")), md)  # Feb 29 -> N
 
 ## Type axes: SEASON, DAYTYPE, HOURTYPE
 
-Three derived timeframes back the compact "typical periods" designs;
+Three derived timeframes back the compact "averaged periods" designs;
 all three are datetime-convertible:
 
 - `SEASON` — meteorological: `WIN` = Dec–Feb, `SPR`, `SUM`, `FAL`

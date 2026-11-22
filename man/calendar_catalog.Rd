@@ -9,7 +9,7 @@ calendar_catalog()
 \value{
 A \code{data.frame} with one row per catalog entry: \code{id}, \code{tokens}
 (\code{+}-joined), \code{timeframes} (\code{/}-joined), \code{n_timeslices}, \code{coverage_class}
-(\code{complete}/\code{truncated}/\code{representative}), \code{regularity}
+(\code{complete}/\code{truncated}/\code{averaged}), \code{regularity}
 (\code{regular}/\code{irregular}), and a generated \code{desc}.
 }
 \description{
@@ -22,10 +22,12 @@ with duration-proportional shares. Every id here can be built with
 The coverage class says how a design relates to the year. A \code{complete}
 design enumerates every day of a leap year; a \code{truncated} one enumerates
 dated days or weeks and leaves a part of the year out (\code{d360}, \code{d365},
-\code{w52}); a \code{representative} one groups the year into typical periods
-(\code{m12_h24}: the hours of a typical day of each month, timeframe
+\code{w52}); an \code{averaged} one merges the year into average periods
+(\code{m12_h24}: the hours of an average day of each month, timeframe
 \code{DAYHOUR}). A subset taken with \code{\link[=filter_calendar]{filter_calendar()}} is none of these and
-is classed \code{sampled}.
+is classed \code{sampled}. A representative or typical day can be modelled
+either way: an \code{averaged} design can serve as one, and so can a sample
+of real days.
 }
 \examples{
 cat_df <- calendar_catalog()

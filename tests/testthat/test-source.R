@@ -172,9 +172,9 @@ test_that("a subset is classed sampled; the catalog classes are unchanged", {
   expect_identical(S7::prop(calendar("d365_h24"), "meta")$coverage_class,
                    "truncated")
   expect_identical(S7::prop(calendar("m12_h24"), "meta")$coverage_class,
-                   "representative")
+                   "averaged")
   expect_setequal(calendar_catalog()$coverage_class,
-                  c("complete", "truncated", "representative"))
+                  c("complete", "truncated", "averaged"))
   sub <- filter_calendar(calendar("d365_h24"), "YDAY", .days12)
   one <- filter_calendar(sub, "YDAY", "d015")
   jan <- filter_calendar(calendar("m12_h24"), "MONTH", "m01")

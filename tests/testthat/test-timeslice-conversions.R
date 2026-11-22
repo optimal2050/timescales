@@ -284,7 +284,7 @@ test_that("a hand-built calendar with no token metadata still values labels", {
 
 test_that("a hand-built SUBSET calendar is dated via its complete form", {
   # This is the shape energyRt's sampled calendars arrive in: a leaftable
-  # holding a few representative days, with no meta$tokens and no
+  # holding a few average days, with no meta$tokens and no
   # meta$parent_name. The complete calendar has to be inferred from the labels.
   lt <- fx_bare_leaftable(calendar("d365_h24"))
   lt <- lt[lt$YDAY %in% c("d015", "d105"), , drop = FALSE]

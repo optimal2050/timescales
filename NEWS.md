@@ -2,7 +2,7 @@
 
 ## Breaking changes
 
-* `HOUR` is a real hour, one hour of the year, and the hours of a typical day are the new timeframe `DAYHOUR`. The token `h24` gives `HOUR` after a token of dated days and `DAYHOUR` otherwise, so `m12_h24`, `m12a_h24`, `q4_h24`, `s4_h24`, `w52_h24`, `w53_h24`, `wd7_h24`, `wk2_h24`, `fy04_m12_h24` and `fy04_q4_h24` hold `DAYHOUR`; `d360_h24`, `d364_h24`, `d365_h24`, `d366_h24`, `fy04_d365_h24`, the `m12_md*_h24` designs and their subsets keep `HOUR`. Calendar names, member names, token labels, shares and weights are unchanged; `meta$tokens`, the `"<name>.<TIMEFRAME>"` columns of `join_calendar()` and `calendar_id()` of these calendars follow the timeframe name.
+* `HOUR` is a real hour, one hour of the year, and the hours of an average day are the new timeframe `DAYHOUR`. The token `h24` gives `HOUR` after a token of dated days and `DAYHOUR` otherwise, so `m12_h24`, `m12a_h24`, `q4_h24`, `s4_h24`, `w52_h24`, `w53_h24`, `wd7_h24`, `wk2_h24`, `fy04_m12_h24` and `fy04_q4_h24` hold `DAYHOUR`; `d360_h24`, `d364_h24`, `d365_h24`, `d366_h24`, `fy04_d365_h24`, the `m12_md*_h24` designs and their subsets keep `HOUR`. Calendar names, member names, token labels, shares and weights are unchanged; `meta$tokens`, the `"<name>.<TIMEFRAME>"` columns of `join_calendar()` and `calendar_id()` of these calendars follow the timeframe name.
 * A calendar whose timeframe `HOUR` does not hold one hour of the year per member is not valid; `calendar_from_leaftable()` and `Calendar()` reject it and name `DAYHOUR`.
 * `CORE_TIMEFRAMES` gains `"DAYHOUR"`. `tsl2hour()`, `hour2HOUR()` and `as_timeframe()` read the hour of the day from `HOUR` or `DAYHOUR`, whichever the calendar holds.
 * A subset made by `filter_calendar()` or `[` has `meta$coverage_class` `"sampled"`, where it kept the class of the calendar it was taken from. `truncated` remains a catalog class (`d360`, `d365`).
@@ -22,10 +22,13 @@
 
 ## New features
 
+* The coverage class `representative` is renamed `averaged`: such a design merges the days of a period into one average day. It can serve as a representative or typical day, as a sample of real days can. A stored calendar is converted on use.
+* The leaftable gains `width`, the length of one occurrence of a timeslice in hours, beside `share` and `weight`. The default is the full length (`share` times the hours of the calendar's year), and one hour where the finest timeframe is `DAYHOUR`; a width outside `0 < width <= share x` hours of the year is an error. `calendar_width()` returns the width and the number of occurrences, a subset keeps the width of its rows, `upgrade_calendar()` adds it to a stored calendar and `summary()` reports its range. `width` is a reserved column name.
+* `gg_calendar()` draws a sample against the calendar it records as its source, so the part of the year it leaves out stays empty; `reference = FALSE` closes it up as before. `fill` accepts `"width"` and `"occurrences"`, and `calendar_layout()` returns both columns.
 * A subset records its source: `filter_calendar()` and `[` store the name and the `calendar_id()` of the calendar they were taken from in `meta$sampled_from`, and a subset of a subset keeps the first record. The calendar itself is kept in the record only when the catalog does not reproduce it (a hand-built calendar, a catalog design built with another `year_start`, `utc_offset_minutes` or `year_fraction`).
 * `calendar_source()` returns the source of a subset, rebuilt from the catalog and checked against the recorded identity, or the stored calendar; `record = TRUE` returns the name and the identity alone. The source dates the timeslices of a subset whose parent is not a catalog calendar, and does not enter `calendar_id()`.
 * `nestedscales::read_scale()` returns a `Calendar` for a definition written from one, and a subset of a catalog calendar is written and read back with its source.
-* `upgrade_calendar()` converts a calendar saved under the earlier layout (bare labels and a `timeslice` column), and one whose timeframe `HOUR` holds the hours of a typical day, which becomes `DAYHOUR`. The functions of the package convert such an object on entry, so it keeps working unconverted.
+* `upgrade_calendar()` converts a calendar saved under the earlier layout (bare labels and a `timeslice` column), and one whose timeframe `HOUR` holds the hours of an average day, which becomes `DAYHOUR`. The functions of the package convert such an object on entry, so it keeps working unconverted.
 * `calendar_id()` gives the identity of a calendar: its name and a hash of its structure.
 * `calendar_tree()` lists the parts of a calendar as a tree and marks each one `fixed` (it enters the identity), `derived` or `mutable`; `str()` prints the same tree.
 

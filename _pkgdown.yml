@@ -68,6 +68,7 @@ reference:
       - calendar_navigate
       - calendar_next
       - calendar_share
+      - calendar_width
       - filter_calendar
       - calendar_source
       - calendar_coverage

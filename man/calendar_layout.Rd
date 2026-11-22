@@ -17,9 +17,11 @@ of the segment, e.g. \code{h00}), \code{timeslice} (the member of the timeframe
 the segment shows, e.g. \code{Q1_h00}), \code{rank} (0 for
 \code{ANNUAL}, then 1 = coarsest), \code{xmin}/\code{xmax} (in \verb{[0, 1]}),
 \code{ymin}/\code{ymax} (bands, top row highest), \code{share} (segment share of the
-year), \code{weight} (segment weight sum), \code{order} (index of the segment's
-first leaf in chronological order), and \code{within} (1-based position
-among its siblings, restarting per parent).
+year), \code{weight} (segment weight sum), \code{width} (hours of one occurrence
+of the segment: the sum of its leaves' widths), \code{occurrences} (how many
+times it occurs in the year: its hours divided by \code{width}), \code{order}
+(index of the segment's first leaf in chronological order), and \code{within}
+(1-based position among its siblings, restarting per parent).
 }
 \description{
 Computes the rectangle geometry of the structure plot as a plain

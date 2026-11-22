@@ -83,5 +83,5 @@ test_that("scale_tree() and scale_id() see the leaf on the finest timeframe", {
   expect_identical(nestedscales::scale_id(cal), calendar_id(cal))
   tr <- nestedscales::scale_tree(cal)
   cols <- tr$part[tr$parent == "leaftable"]
-  expect_setequal(cols, c("MONTH", "DAYHOUR", "share", "weight"))
+  expect_setequal(cols, c("MONTH", "DAYHOUR", "share", "weight", "width"))
 })

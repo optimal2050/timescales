@@ -13,7 +13,7 @@
 #' These correspond to hierarchical time divisions from years down to seconds,
 #' plus week-related axes. `HOUR` and `DAYHOUR` are both the hour of the day
 #' (0-23); as timeframes of a calendar, `HOUR` holds real hours of the year
-#' and `DAYHOUR` the hours of a typical day (see [`calendar_build()`]).
+#' and `DAYHOUR` the hours of an average day (see [`calendar_build()`]).
 #'
 #' @format Character vector of timeframe names.
 #' @returns A character vector of the core timeframe names.
@@ -27,7 +27,7 @@ CORE_TIMEFRAMES <- c(
   "MDAY",    # Day of month (1-31)
   "YDAY",    # Day of year (1-366)
   "HOUR",    # Hour of day (0-23); in a calendar, one real hour of the year
-  "DAYHOUR", # Hour of a typical day (0-23); in a calendar, a group of hours
+  "DAYHOUR", # Hour of an average day (0-23); in a calendar, a group of hours
   "MINUTE",  # Minute of hour (0-59)
   "SECOND",  # Second of minute (0-59)
   "WDAY",    # Day of week (1-7; numbering depends on `week_start`)
@@ -334,7 +334,7 @@ as_timeframe.default <- function(x, timeframe,
 # -----------------------------------------------------------------------------
 # Both are the hour of the day, labelled h00..h23. In a calendar `HOUR` is one
 # real hour of the year: its members are dated hours, each 1/8760 of a 365-day
-# year. `DAYHOUR` is the hour of a typical day, a member that stands for that
+# year. `DAYHOUR` is the hour of an average day, a member that stands for that
 # hour on every day of its parent (a month, a season, a weekday).
 
 .HOUR_TIMEFRAMES <- c("HOUR", "DAYHOUR")
@@ -396,7 +396,7 @@ as_timeframe.default <- function(x, timeframe,
 #' Whether a table holds a timeframe `HOUR` that is not one of real hours
 #'
 #' `TRUE` when `timeframes` holds `HOUR` and the shares of its members are
-#' not each one hour of a year: the hours of a typical day, which belong to
+#' not each one hour of a year: the hours of an average day, which belong to
 #' the timeframe `DAYHOUR`.
 #' @noRd
 .hour_is_dayhour <- function(leaftable, timeframes, year_fraction = 1) {
@@ -439,4 +439,145 @@ as_timeframe.default <- function(x, timeframe,
     tfs[i] <- "DAYHOUR"
   }
   tfs
+}
+
+# -----------------------------------------------------------------------------
+# Width: the length of one occurrence of a timeslice, in hours
+# -----------------------------------------------------------------------------
+# `share` times the hours of the year is everything a timeslice stands for.
+# `width` is one occurrence of it: a `DAYHOUR` member of `s4_h24` stands for
+# 90 hours and is one hour wide. The number of occurrences is the ratio.
+
+# Relative tolerance of the upper bound of `width`
+.WIDTH_TOL <- 1e-8
+
+#' The day count of the year that equal shares are one day or one hour of
+#'
+#' `NA` unless all `share` values are equal and one of them is `1 / D` or
+#' `1 / (24 * D)` for a year of `D` days (`.YEAR_DAYS`). As in
+#' `.is_year_hour()`, the share relative to `year_fraction` is tried as well.
+#' @noRd
+.share_year_days <- function(share, year_fraction = 1) {
+  if (!is.numeric(share) || length(share) == 0L || anyNA(share)) {
+    return(NA_integer_)
+  }
+  rng <- range(share)
+  if (rng[1L] <= 0 || rng[2L] - rng[1L] > 1e-9 * rng[2L]) return(NA_integer_)
+  yf <- year_fraction %||% 1
+  scaled <- is.numeric(yf) && length(yf) == 1L && is.finite(yf) && yf > 0 &&
+    yf != 1
+  for (k in c(1, if (scaled) yf)) {
+    for (per_day in c(24, 1)) {
+      d <- k / (per_day * rng[1L])
+      if (abs(d - round(d)) < 1e-6 && round(d) %in% .YEAR_DAYS) {
+        return(as.integer(round(d)))
+      }
+    }
+  }
+  NA_integer_
+}
+
+#' The hours of the year a leaftable partitions
+#'
+#' `24 * D` when the members of a timeframe, finest first, are each one day
+#' or one hour of a year of `D` days (`d366_h24`: 8784, `m12_md360`: 8640,
+#' `w52_h168`: 8736); 8760 otherwise.
+#' @noRd
+.year_hours <- function(leaftable, timeframes, year_fraction = 1) {
+  finest <- timeframes[length(timeframes)]
+  for (tf in rev(timeframes)) {
+    d <- .share_year_days(.member_shares(leaftable, tf, finest),
+                          year_fraction)
+    if (!is.na(d)) return(24 * d)
+  }
+  8760
+}
+
+#' Whether a leaftable and its timeframes can be given a width
+#' @noRd
+.width_ready <- function(leaftable, timeframes) {
+  is.data.frame(leaftable) && is.numeric(leaftable[["share"]]) &&
+    is.character(timeframes) && length(timeframes) > 0L &&
+    !anyNA(timeframes) && all(timeframes %in% names(leaftable))
+}
+
+#' The hours every leaf timeslice stands for: share times the year hours
+#' @noRd
+.leaf_hours <- function(leaftable, timeframes, year_fraction = 1) {
+  leaftable$share * .year_hours(leaftable, timeframes, year_fraction)
+}
+
+#' The width of a leaf timeslice when none is declared
+#'
+#' One occurrence: all the hours the timeslice stands for. The hours of a
+#' average day (finest timeframe `DAYHOUR`) are one hour wide, or as wide as
+#' the hours they stand for when that is less.
+#' @noRd
+.default_width <- function(leaftable, timeframes, year_fraction = 1) {
+  full <- .leaf_hours(leaftable, timeframes, year_fraction)
+  if (identical(timeframes[length(timeframes)], "DAYHOUR")) {
+    return(pmin(1, full))
+  }
+  full
+}
+
+#' A leaftable with its `width` column, filled by the default when absent
+#'
+#' The column is placed after `weight`. A table that cannot be given a width
+#' (no numeric `share`, a timeframe column missing) is returned as it is.
+#' @noRd
+.with_width <- function(leaftable, timeframes, year_fraction = 1) {
+  if (!.width_ready(leaftable, timeframes) ||
+      "width" %in% names(leaftable) || anyNA(leaftable$share)) {
+    return(leaftable)
+  }
+  width <- .default_width(leaftable, timeframes, year_fraction)
+  at <- match("weight", names(leaftable))
+  if (is.na(at)) at <- match("share", names(leaftable))
+  cols <- names(leaftable)
+  leaftable$width <- width
+  leaftable[c(cols[seq_len(at)], "width", cols[-seq_len(at)])]
+}
+
+#' The validator's messages on the `width` column, or `character()`
+#'
+#' `0 < width <= share * year hours`, the upper bound with the relative
+#' tolerance `.WIDTH_TOL`.
+#' @noRd
+.width_errors <- function(leaftable, timeframes, year_fraction = 1) {
+  w <- leaftable$width
+  if (!is.numeric(w) || any(!is.finite(w))) {
+    return("`leaftable$width` must be finite numeric values (hours)")
+  }
+  full <- .leaf_hours(leaftable, timeframes, year_fraction)
+  ids <- as.character(leaftable[[timeframes[length(timeframes)]]])
+  errs <- character()
+  low <- w <= 0
+  if (any(low)) {
+    errs <- c(errs, sprintf(
+      "`leaftable$width` must be > 0 hours; not so for timeslice(s): %s",
+      .preview(ids[low])))
+  }
+  high <- w > full * (1 + .WIDTH_TOL)
+  if (any(high)) {
+    i <- which(high)[1L]
+    errs <- c(errs, sprintf(
+      paste0("`leaftable$width` must not exceed the hours a timeslice ",
+             "stands for (share x %g hours of the year); it does for ",
+             "timeslice(s): %s (%s: width %g, %g hours)"),
+      .year_hours(leaftable, timeframes, year_fraction),
+      .preview(ids[high]), ids[i], w[i], full[i]))
+  }
+  errs
+}
+
+#' The `year_fraction` the shares of a calendar may be scaled by
+#'
+#' A calendar built with `year_fraction` scales its shares; a subset keeps
+#' the shares of its source and only records their sum, so for a subset the
+#' shares are read as they are.
+#' @noRd
+.share_scale <- function(meta) {
+  if (!is.list(meta) || !is.null(meta[["coverage"]])) return(1)
+  meta[["year_fraction"]] %||% 1
 }

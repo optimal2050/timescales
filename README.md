@@ -13,6 +13,8 @@
 experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 <!-- badges: end -->
 
+Documentation: <https://optimal2050.github.io/timescales/r/>
+
 ## Overview
 
 timescales provides **nested timeframes and calendars** for optimization
@@ -22,7 +24,7 @@ converts it between resolutions, and draws every timeframe at once.
 - [`calendar()`](https://optimal2050.github.io/timescales/r/reference/calendar_build.html)
   builds a `Calendar` — ordered timeframes, their members, and one
   leaftable row per timeslice with duration-proportional shares; 43
-  curated designs, from `d365_h24` to typical-period compressions and
+  curated designs, from `d365_h24` to averaged-period compressions and
   fiscal years, ship pre-built in
   [`calendars`](https://optimal2050.github.io/timescales/r/reference/calendars.html).
 - [`join_calendar()`](https://optimal2050.github.io/timescales/r/reference/join_calendar.html)
@@ -141,7 +143,7 @@ Office) — public domain; extracted with
   — build, inspect, convert, visualize, in 5 minutes.
 - [Types of
   calendars](https://optimal2050.github.io/timescales/r/articles/calendars.html)
-  — the 43-design catalog, from full resolution to typical periods.
+  — the 43-design catalog, from full resolution to averaged periods.
 - [Visualization](https://optimal2050.github.io/timescales/r/articles/visualization.html)
   — heatmaps, wall calendars, profiles, ribbons, and duration curves on
   real weather data.

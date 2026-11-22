@@ -20,7 +20,7 @@ gg_calendar(
   labels = NULL,
   reference = NULL,
   annual = TRUE,
-  fill = c("order", "share", "weight"),
+  fill = c("order", "share", "weight", "width", "occurrences"),
   color_pattern = c("within", "global"),
   max_labels = 60L,
   max_segments = 2000L,
@@ -102,14 +102,17 @@ Wall: \code{TRUE} (default) draws the day numbers. The heatmap has no labels.}
 
 \item{reference}{Icicle only: a complete \code{\link{Calendar}} to draw a sampled
 \code{object} against. The layout is the reference's; segments without a
-timeslice of \code{object} are left empty (grey). \code{TRUE} resolves the
-reference from the source recorded by \code{\link[=filter_calendar]{filter_calendar()}} (see
-\code{\link[=calendar_source]{calendar_source()}}).}
+timeslice of \code{object} are left empty (grey), so a sample shows its gaps.
+\code{NULL} (default) uses the source a sample records (see
+\code{\link[=calendar_source]{calendar_source()}}) and draws any other calendar on its own. \code{TRUE}
+also rebuilds the complete form of a subset that records no source.
+\code{FALSE} draws the sample on its own, closed up.}
 
 \item{annual}{Icicle and stack: include the \code{ANNUAL} root. Default \code{TRUE}.}
 
 \item{fill}{Icicle: what drives the structure fill, \code{"order"}
-(chronological position, default), \code{"share"} or \code{"weight"}. \code{data}
+(chronological position, default), \code{"share"}, \code{"weight"}, \code{"width"}
+(hours of one occurrence) or \code{"occurrences"} (times in the year). \code{data}
 overrides it.}
 
 \item{color_pattern}{Icicle, for \code{fill = "order"}: \code{"within"} (default)
@@ -197,7 +200,11 @@ ggplot; \code{plot()} draws it and returns it invisibly.
 
 One horizontal band per timeframe (\code{ANNUAL} root on top, coarsest
 first), rectangle widths proportional to timeslice shares, x spanning
-the covered year on \verb{[0, 1]}. With \code{data}, each band's rectangles carry
+the covered year on \verb{[0, 1]}. A rectangle covers all the occurrences of
+its timeslice: an hour of an average day fills the hours it stands for
+(\code{width} times \code{occurrences}). A sample is drawn against the calendar it
+was taken from, so the part of the year it leaves out stays empty. With
+\code{data}, each band's rectangles carry
 the value recast to that band's timeframe; dense bands are binned with
 width-weighted means.
 }

@@ -39,7 +39,8 @@ selected by name (\code{timeslice = "m01_h00"}) or by token label
 NOT renormalized: the result is a partial-year calendar whose
 \code{meta$year_fraction} is set to the surviving \code{sum(share)} (use
 \code{\link[=calendar_share]{calendar_share()}} when normalized shares are needed). The members of
-every timeframe are subset to the surviving ones.
+every timeframe are subset to the surviving ones, and each kept timeslice
+keeps its \code{width}.
 }
 \details{
 A real sample (fewer leaves than the parent) is book-kept exactly like
@@ -58,7 +59,7 @@ when the catalog does not reproduce it (read the source with
 \code{\link[=calendar_source]{calendar_source()}}); a subset of a subset keeps the first record. Its
 \code{meta$coverage_class} is
 \code{"sampled"}: the catalog classes (\code{complete}, \code{truncated},
-\code{representative}) describe a design, and a subset is none of them. The
+\code{averaged}) describe a design, and a subset is none of them. The
 timeframes keep their names, so a subset of \code{d365_h24} holds \code{HOUR} and
 one of \code{m12_h24} holds \code{DAYHOUR}.
 

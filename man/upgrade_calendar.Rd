@@ -13,8 +13,8 @@ upgrade_calendar(calendar)
 A \code{\link{Calendar}} in the current form.
 }
 \description{
-Converts a calendar saved by an earlier version of the package. Two
-things are converted; a calendar that needs neither is returned as is.
+Converts a calendar saved by an earlier version of the package. Three
+things are converted; a calendar that needs none is returned as is.
 }
 \details{
 \itemize{
@@ -23,12 +23,16 @@ timeframe columns (\code{h00}) and identifies its rows by a separate
 \code{timeslice} column. The result holds the members of each timeframe in
 its column (\code{m01_h00}), with the finest timeframe as the leaf column.
 The leaf ids are the former \code{timeslice} values, row for row.
-\item \strong{The hours of a typical day.} A timeframe named \code{HOUR} whose members
+\item \strong{The hours of an average day.} A timeframe named \code{HOUR} whose members
 are not each one hour of the year (\code{m12_h24}, \code{s4_h24}, a subset of
 one) is renamed \code{DAYHOUR}, in the leaftable, the members, the tokens
 and the other per-timeframe metadata. Member names stay as they are. A
 calendar of dated hours (\code{d365_h24}, or a subset of it) keeps \code{HOUR}.
 See the section on the two names in \code{\link[=calendar_build]{calendar_build()}}.
+\item \strong{The width.} A calendar stored without the \code{width} column of the
+leaftable gets it by the default rule: the full length of each
+timeslice, and one hour where the finest timeframe is \code{DAYHOUR} (see
+\code{\link{Calendar}}).
 }
 
 Shares, weights and the rest of the metadata are unchanged. A stored

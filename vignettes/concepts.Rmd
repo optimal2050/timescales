@@ -137,7 +137,7 @@ calendar_parents(cal, "DAYHOUR", token = "h00")
 
 A calendar with fewer timeslices than the year has hours is reduced in one of two ways, and the two are not the same object.
 
-A **coarse** calendar groups the year. Every hour of the year belongs to one of its timeslices, and a timeslice stands for all the hours grouped into it. `q4_h24` has 96 timeslices: `Q1_h00` is the first hour of the day on each of the 90 days of the first quarter, and its share is 90 hours out of 8760. The shares sum to 1, and nothing of the year is left out. The hourly timeframe of such a calendar is named `DAYHOUR`, the hour of a typical day.
+A **coarse** calendar groups the year. Every hour of the year belongs to one of its timeslices, and a timeslice stands for all the hours grouped into it. `q4_h24` has 96 timeslices: `Q1_h00` is the first hour of the day on each of the 90 days of the first quarter, and its share is 90 hours out of 8760. The shares sum to 1, and nothing of the year is left out. The hourly timeframe of such a calendar is named `DAYHOUR`, the hour of an average day.
 
 A **sampled** calendar keeps real hours and leaves most of the year out. Twelve days taken from `d365_h24` hold 288 timeslices as well, but each is one dated hour, 1/8760 of the year, and the shares sum to 288/8760. The hourly timeframe keeps the name `HOUR`, which is reserved for a real hour: one hour of the year, in the full calendar and in every subset of it.
 

@@ -3,7 +3,17 @@
 test_that("calendar_layout returns the contracted columns and geometry", {
   d <- calendar_layout(calendar("m12_h24"))
   expect_named(d, c("timeframe", "label", "timeslice", "rank", "xmin", "xmax",
-                    "ymin", "ymax", "share", "weight", "order", "within"))
+                    "ymin", "ymax", "share", "weight", "width",
+                    "occurrences", "order", "within"))
+  # an hour of an average day lasts one hour and occurs on every day of its
+  # month; a month is one average day, as many times; the year is one piece
+  hr <- d[d$timeframe == "DAYHOUR", ]
+  expect_equal(hr$width, rep(1, 288))
+  expect_equal(range(hr$occurrences), c(28, 31))
+  mo <- d[d$timeframe == "MONTH", ]
+  expect_equal(mo$width, rep(24, 12))
+  expect_equal(mo$occurrences, hr$occurrences[seq(1, 288, by = 24)])
+  expect_equal(mo$xmax - mo$xmin, mo$width * mo$occurrences / 8760)
   expect_true(all(d$xmin >= 0 - 1e-12 & d$xmax <= 1 + 1e-12))
   expect_true(all(d$xmax > d$xmin))
 
@@ -108,6 +118,33 @@ test_that("reference draws a sampled calendar against its parent", {
   expect_s3_class(gg_calendar(sub, reference = TRUE), "ggplot")
   expect_error(gg_calendar(sub, reference = calendar("m12")),
                "same timeframes")
+})
+
+test_that("a sample is drawn with its gaps by default, an average day fills", {
+  skip_if_not_installed("ggplot2")
+  cal <- calendar("q4_h24")
+  sub <- filter_calendar(cal, "QUARTER", c("Q1", "Q3"))
+  # the recorded source is the layout: four quarters, two of them empty
+  q <- gg_calendar(sub)$data
+  q <- q[q$timeframe == "QUARTER", ]
+  expect_equal(nrow(q), 4L)
+  expect_identical(is.na(q$.fill), c(FALSE, TRUE, FALSE, TRUE))
+  expect_equal(max(q$xmax), 1)
+  # `reference = FALSE` closes the sample up
+  q0 <- gg_calendar(sub, reference = FALSE)$data
+  q0 <- q0[q0$timeframe == "QUARTER", ]
+  expect_equal(nrow(q0), 2L)
+  expect_equal(max(q0$xmax), 1)
+  # a calendar that covers the year has no source and is drawn as before
+  full <- gg_calendar(cal)$data
+  expect_false(anyNA(full$.fill))
+  expect_equal(sum(full$xmax[full$timeframe == "DAYHOUR"] -
+                     full$xmin[full$timeframe == "DAYHOUR"]), 1)
+  # width and occurrences as fills
+  w <- gg_calendar(cal, fill = "width")$data
+  expect_equal(unique(w$.fill[w$timeframe == "DAYHOUR"]), 1)
+  o <- gg_calendar(cal, fill = "occurrences")$data
+  expect_equal(range(o$.fill[o$timeframe == "DAYHOUR"]), c(90, 92))
 })
 
 test_that("gg_calendar fill styles and binning work", {

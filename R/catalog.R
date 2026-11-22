@@ -14,7 +14,7 @@
 #
 # Entry fields:
 #   tokens        character vector of registered token names (coarse first)
-#   coverage_class "complete" | "truncated" | "representative" (a subset
+#   coverage_class "complete" | "truncated" | "averaged" (a subset
 #                 taken by filter_calendar() is classed "sampled" instead)
 #   regularity    "regular" | "irregular"   (renamed from timeslices'
 #                 symmetric/asymmetric)
@@ -55,9 +55,9 @@
                   regularity = "regular"),
   m12a     = list(tokens = "m12a", coverage_class = "complete",
                   regularity = "regular"),
-  m12_h24  = list(tokens = c("m12", "h24"), coverage_class = "representative",
+  m12_h24  = list(tokens = c("m12", "h24"), coverage_class = "averaged",
                   regularity = "regular"),
-  m12a_h24 = list(tokens = c("m12a", "h24"), coverage_class = "representative",
+  m12a_h24 = list(tokens = c("m12a", "h24"), coverage_class = "averaged",
                   regularity = "regular"),
 
   # month x day-of-month (non-Cartesian: month lengths vary)
@@ -85,9 +85,9 @@
                 regularity = "regular"),
   s4     = list(tokens = "s4", coverage_class = "complete",
                 regularity = "regular"),
-  q4_h24 = list(tokens = c("q4", "h24"), coverage_class = "representative",
+  q4_h24 = list(tokens = c("q4", "h24"), coverage_class = "averaged",
                 regularity = "regular"),
-  s4_h24 = list(tokens = c("s4", "h24"), coverage_class = "representative",
+  s4_h24 = list(tokens = c("s4", "h24"), coverage_class = "averaged",
                 regularity = "regular"),
 
   # weeks
@@ -95,9 +95,9 @@
                   regularity = "regular"),
   w53      = list(tokens = "w53", coverage_class = "complete",
                   regularity = "regular"),
-  w52_h24  = list(tokens = c("w52", "h24"), coverage_class = "representative",
+  w52_h24  = list(tokens = c("w52", "h24"), coverage_class = "averaged",
                   regularity = "regular"),
-  w53_h24  = list(tokens = c("w53", "h24"), coverage_class = "representative",
+  w53_h24  = list(tokens = c("w53", "h24"), coverage_class = "averaged",
                   regularity = "regular"),
   w52_h168 = list(tokens = c("w52", "h168"), coverage_class = "truncated",
                   regularity = "regular"),
@@ -105,13 +105,13 @@
                   regularity = "irregular"),
 
   # weekdays and day types
-  wd7     = list(tokens = "wd7", coverage_class = "representative",
+  wd7     = list(tokens = "wd7", coverage_class = "averaged",
                  regularity = "regular"),
-  wd7_h24 = list(tokens = c("wd7", "h24"), coverage_class = "representative",
+  wd7_h24 = list(tokens = c("wd7", "h24"), coverage_class = "averaged",
                  regularity = "regular"),
-  wk2     = list(tokens = "wk2", coverage_class = "representative",
+  wk2     = list(tokens = "wk2", coverage_class = "averaged",
                  regularity = "regular"),
-  wk2_h24 = list(tokens = c("wk2", "h24"), coverage_class = "representative",
+  wk2_h24 = list(tokens = c("wk2", "h24"), coverage_class = "averaged",
                  regularity = "regular"),
 
   # fiscal years, April-start (India, Japan, ...). The model year spans
@@ -121,14 +121,14 @@
   fy04_m12      = list(tokens = "m12", coverage_class = "complete",
                        regularity = "regular",
                        year_start = list(month = 4L, day = 1L)),
-  fy04_m12_h24  = list(tokens = c("m12", "h24"), coverage_class = "representative",
+  fy04_m12_h24  = list(tokens = c("m12", "h24"), coverage_class = "averaged",
                        regularity = "regular",
                        year_start = list(month = 4L, day = 1L)),
   fy04_q4       = list(tokens = "q4", coverage_class = "complete",
                        regularity = "regular",
                        year_start = list(month = 4L, day = 1L)),
   fy04_q4_h24   = list(tokens = c("q4", "h24"),
-                       coverage_class = "representative",
+                       coverage_class = "averaged",
                        regularity = "regular",
                        year_start = list(month = 4L, day = 1L)),
   fy04_d365     = list(tokens = "d365", coverage_class = "truncated",
@@ -139,15 +139,15 @@
                        year_start = list(month = 4L, day = 1L)),
 
   # hour types
-  hp3      = list(tokens = "hp3", coverage_class = "representative",
+  hp3      = list(tokens = "hp3", coverage_class = "averaged",
                   regularity = "regular"),
-  d365_hp3 = list(tokens = c("d365", "hp3"), coverage_class = "representative",
+  d365_hp3 = list(tokens = c("d365", "hp3"), coverage_class = "averaged",
                   regularity = "regular"),
-  m12a_hp3 = list(tokens = c("m12a", "hp3"), coverage_class = "representative",
+  m12a_hp3 = list(tokens = c("m12a", "hp3"), coverage_class = "averaged",
                   regularity = "regular"),
-  s4_hp3   = list(tokens = c("s4", "hp3"), coverage_class = "representative",
+  s4_hp3   = list(tokens = c("s4", "hp3"), coverage_class = "averaged",
                   regularity = "regular"),
-  q4_hp3   = list(tokens = c("q4", "hp3"), coverage_class = "representative",
+  q4_hp3   = list(tokens = c("q4", "hp3"), coverage_class = "averaged",
                   regularity = "regular")
 )
 
@@ -161,14 +161,16 @@
 #' The coverage class says how a design relates to the year. A `complete`
 #' design enumerates every day of a leap year; a `truncated` one enumerates
 #' dated days or weeks and leaves a part of the year out (`d360`, `d365`,
-#' `w52`); a `representative` one groups the year into typical periods
-#' (`m12_h24`: the hours of a typical day of each month, timeframe
+#' `w52`); an `averaged` one merges the year into average periods
+#' (`m12_h24`: the hours of an average day of each month, timeframe
 #' `DAYHOUR`). A subset taken with [`filter_calendar()`] is none of these and
-#' is classed `sampled`.
+#' is classed `sampled`. A representative or typical day can be modelled
+#' either way: an `averaged` design can serve as one, and so can a sample
+#' of real days.
 #'
 #' @return A `data.frame` with one row per catalog entry: `id`, `tokens`
 #'   (`+`-joined), `timeframes` (`/`-joined), `n_timeslices`, `coverage_class`
-#'   (`complete`/`truncated`/`representative`), `regularity`
+#'   (`complete`/`truncated`/`averaged`), `regularity`
 #'   (`regular`/`irregular`), and a generated `desc`.
 #'
 #' @examples

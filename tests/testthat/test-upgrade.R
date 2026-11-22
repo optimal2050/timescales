@@ -28,7 +28,7 @@ test_that("upgrade_calendar() gives the current layout, row for row", {
     expect_no_error(S7::validate(up))
     lt <- calendar_leaftable(up)
     tfs <- calendar_timeframes(up)
-    # the hours of a typical day (m12_h24) move from HOUR to DAYHOUR; the
+    # the hours of an average day (m12_h24) move from HOUR to DAYHOUR; the
     # dated hours of the sample keep HOUR
     otfs <- attr(old, "frames", exact = TRUE)
     expect_identical(tfs, if (nm == "m12_h24") c("MONTH", "DAYHOUR") else otfs,
@@ -207,9 +207,9 @@ test_that("member tables of an old-form object are re-keyed to the members", {
 })
 
 # --------------------------------------------------------------------------- #
-# Calendars stored while the hours of a typical day were named HOUR
+# Calendars stored while the hours of an average day were named HOUR
 
-test_that("the fixtures name the hours of a typical day HOUR", {
+test_that("the fixtures name the hours of an average day HOUR", {
   for (nm in c("s4_h24", "m12_h24-subset", "d365_h24-subset")) {
     old <- fx_hour_form(nm)
     expect_false(.is_old_layout(old), label = nm)
@@ -221,7 +221,7 @@ test_that("the fixtures name the hours of a typical day HOUR", {
   expect_false(.has_typical_hour(fx_hour_form("d365_h24-subset")))
 })
 
-test_that("a stored typical-day calendar is converted to DAYHOUR", {
+test_that("a stored average-day calendar is converted to DAYHOUR", {
   old <- fx_hour_form("s4_h24")
   olt <- attr(old, "leaftable", exact = TRUE)
   ometa <- attr(old, "meta", exact = TRUE)
@@ -231,8 +231,10 @@ test_that("a stored typical-day calendar is converted to DAYHOUR", {
   expect_identical(S7::prop(up, "leaf"), "DAYHOUR")
   lt <- calendar_leaftable(up)
   # the table is the stored one under the new column name
-  expect_identical(names(lt), c("SEASON", "DAYHOUR", "share", "weight"))
-  expect_identical(unname(as.list(lt)), unname(as.list(olt)))
+  expect_identical(names(lt),
+                   c("SEASON", "DAYHOUR", "share", "weight", "width"))
+  expect_identical(unname(as.list(lt[names(lt) != "width"])),
+                   unname(as.list(olt)))
   expect_identical(unname(S7::prop(up, "members")),
                    unname(attr(old, "members", exact = TRUE)))
   expect_identical(names(S7::prop(up, "members")), c("SEASON", "DAYHOUR"))
@@ -240,8 +242,11 @@ test_that("a stored typical-day calendar is converted to DAYHOUR", {
   meta <- S7::prop(up, "meta")
   expect_identical(meta$tokens, c(SEASON = "s4", DAYHOUR = "h24"))
   expect_identical(unname(meta$tokens), unname(ometa$tokens))
-  rest <- setdiff(names(ometa), "tokens")
+  rest <- setdiff(names(ometa), c("tokens", "coverage_class"))
   expect_identical(meta[rest], ometa[rest])
+  # the coverage class stored as `representative` is `averaged`
+  expect_identical(ometa$coverage_class, "representative")
+  expect_identical(meta$coverage_class, "averaged")
   expect_null(calendar_source(up))
   # it is the calendar the catalog builds now
   new <- calendar("s4_h24")
@@ -251,7 +256,7 @@ test_that("a stored typical-day calendar is converted to DAYHOUR", {
   expect_identical(upgrade_calendar(up), up)
 })
 
-test_that("the functions convert a stored typical-day calendar on entry", {
+test_that("the functions convert a stored average-day calendar on entry", {
   old <- fx_hour_form("s4_h24")
   new <- calendar("s4_h24")
   ts <- calendar_timeslices(new)
@@ -284,9 +289,12 @@ test_that("a stored subset is converted by rule and left without a source", {
   expect_equal(calendar_coverage(up), calendar_coverage(new))
   expect_null(calendar_source(up))
   expect_identical(S7::prop(up, "meta")$parent_name, "m12_h24")
-  # dated hours keep HOUR: the stored object needs no conversion
+  # dated hours keep HOUR: the stored table is kept and gains its width
   d <- fx_hour_form("d365_h24-subset")
-  expect_identical(upgrade_calendar(d), d)
+  dlt <- attr(d, "leaftable", exact = TRUE)
+  ult <- calendar_leaftable(upgrade_calendar(d))
+  expect_identical(ult[names(dlt)], dlt)
+  expect_identical(setdiff(names(ult), names(dlt)), "width")
   expect_identical(calendar_timeframes(d), c("YDAY", "HOUR"))
   expect_null(calendar_source(d))
   expect_identical(

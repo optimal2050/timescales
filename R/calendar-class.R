@@ -4,7 +4,8 @@
 # A `Calendar` is a nested time partition of a (model) year:
 #
 #   * `leaftable`  — flat enumeration of leaf timeslices (one row per leaf,
-#                    one column per timeframe plus `share`, `weight`); each
+#                    one column per timeframe plus `share`, `weight`,
+#                    `width`); each
 #                    timeframe column holds the member of its row at that
 #                    timeframe, so the finest one is the leaf column
 #   * `timeframes` — ordered character vector naming the hierarchy, coarsest
@@ -46,12 +47,30 @@
 #'
 #' Hours of the day are held under one of two timeframe names: `HOUR` for
 #' real hours, each one hour of the year, and `DAYHOUR` for the hours of a
-#' typical day (see the section in [`calendar_build()`]). A timeframe named
+#' average day (see the section in [`calendar_build()`]). A timeframe named
 #' `HOUR` whose members are not each one hour of the year is not valid.
 #'
-#' @param leaftable `data.frame` with columns `share` and `weight` plus one
-#'   column per timeframe in `timeframes`, each holding the member of the row
-#'   at that timeframe. The finest timeframe column must be unique.
+#' @section Share, weight and width:
+#' Three numbers describe a leaf timeslice. `share` is the fraction of the
+#' year it stands for, all its occurrences together. `weight` is the
+#' multiplicity with which a sample is scaled up to the year (by default
+#' `share x 8760`). `width` is the length
+#' of one occurrence, in hours: a `DAYHOUR` member of `s4_h24` stands for 90
+#' hours of the year and is one hour wide, a month of `m12` is as wide as it
+#' is long, and a quarter-hour peak taken on 90 days stands for 22.5 hours
+#' and is 0.25 wide. A width lies in `0 < width <= share x H`, where `H` is
+#' the hours of the calendar's year (8760, or 8784, 8736, 8640 for a year of
+#' 366, 364 or 360 dated days); a value outside that range is an error. A
+#' leaftable without the column gets the default: the full length
+#' `share x H` (one occurrence), and one hour where the finest timeframe is
+#' `DAYHOUR`. The number of occurrences is `share x H / width` (see
+#' [`calendar_width()`]). A subset keeps the widths of the rows it keeps, and
+#' the weight does not depend on the width.
+#'
+#' @param leaftable `data.frame` with columns `share` and `weight`,
+#'   optionally `width` (hours, filled with the default when absent), plus
+#'   one column per timeframe in `timeframes`, each holding the member of the
+#'   row at that timeframe. The finest timeframe column must be unique.
 #' @param timeframes Ordered character vector of timeframe names (coarsest
 #'   first); each name must appear as a column in `leaftable`.
 #' @param members Named list; `members[[tf]]` is the full ordered set of
@@ -91,6 +110,8 @@ Calendar <- S7::new_class(
     }
     # names on `timeframes` would defeat comparisons with the leaf column
     if (is.character(timeframes)) timeframes <- unname(timeframes)
+    # `width` is always present: the default where none is declared
+    leaftable <- .with_width(leaftable, timeframes, .share_scale(meta))
     S7::new_object(
       nestedscales::scale_class()(
         leaftable = leaftable,
@@ -118,7 +139,7 @@ Calendar <- S7::new_class(
     if (!is.data.frame(leaftable)) {
       return("`leaftable` must be a data.frame")
     }
-    required <- c("share", "weight")
+    required <- c("share", "weight", "width")
     missing <- setdiff(required, names(leaftable))
     if (length(missing) > 0) {
       errs <- c(errs, sprintf("`leaftable` missing columns: %s",
@@ -132,12 +153,12 @@ Calendar <- S7::new_class(
     } else if (anyDuplicated(timeframes)) {
       errs <- c(errs, "`timeframes` must be unique")
     } else if (any(timeframes %in% c("slice", "timeslice", "share",
-                                     "weight"))) {
+                                     "weight", "width"))) {
       # reserved leaf-table column names: a timeframe called `share` would
       # silently corrupt the leaftable (`slice` stays reserved as the
       # pre-rename spelling)
       errs <- c(errs, paste0("`timeframes` must not use the reserved names ",
-                             "slice, timeslice, share, weight"))
+                             "slice, timeslice, share, weight, width"))
     } else {
       missing_cols <- setdiff(timeframes, names(leaftable))
       if (length(missing_cols) > 0) {
@@ -198,12 +219,18 @@ Calendar <- S7::new_class(
       }
     }
 
+    # width: one occurrence, within the hours the timeslice stands for --------
+    if (length(errs) == 0L && "width" %in% names(leaftable)) {
+      errs <- c(errs, .width_errors(leaftable, timeframes,
+                                    .share_scale(meta)))
+    }
+
     # HOUR is a real hour ------------------------------------------------------
     if (length(errs) == 0L && is.list(meta) &&
         .hour_is_dayhour(leaftable, timeframes, meta[["year_fraction"]])) {
       errs <- c(errs, paste0(
         "the members of timeframe `HOUR` must each be one hour of the year ",
-        "(share 1/8760 in a 365-day year); the hours of a typical day are ",
+        "(share 1/8760 in a 365-day year); the hours of an average day are ",
         "the timeframe `DAYHOUR`"))
     }
 
@@ -373,7 +400,7 @@ S7::method(print, Calendar) <- print.Calendar
 #' Summarize a Calendar
 #'
 #' Complements [print()] with the quantitative view: coverage of a
-#' sampled calendar, share/weight statistics, and the catalog
+#' sampled calendar, share/weight/width statistics, and the catalog
 #' classification when present. Returns a `"summary_Calendar"` object
 #' (a list) with its own print method — the mirror of
 #' `summary.Geoscale()` in geoscales.
@@ -386,10 +413,11 @@ S7::method(print, Calendar) <- print.Calendar
 #'   token of each timeframe built from one), `n_timeslices`,
 #'   `year_fraction`, `coverage` (see
 #'   [calendar_coverage()]), `sampled`, `parent_name`,
-#'   `coverage_class` (`"complete"`, `"truncated"` or `"representative"`
+#'   `coverage_class` (`"complete"`, `"truncated"` or `"averaged"`
 #'   for a catalog design, `"sampled"` for a subset taken with
 #'   [filter_calendar()]), `regularity` (catalog designs and their
-#'   subsets), `share_range`, `weight_range`, `year_start`,
+#'   subsets), `share_range`, `weight_range`, `width_range` (hours),
+#'   `year_start`,
 #'   `utc_offset_minutes`.
 #' @examples
 #' summary(calendar("m12_h24"))
@@ -416,6 +444,7 @@ summary.Calendar <- function(object, ...) {
     regularity = meta[["regularity"]],
     share_range = range(lf$share),
     weight_range = range(lf$weight),
+    width_range = range(lf$width),
     year_start = meta[["year_start"]],
     utc_offset_minutes = meta[["utc_offset_minutes"]]
   )
@@ -470,6 +499,11 @@ print.summary_Calendar <- function(x, ...) {
   cat("  weight range:   ",
       paste(format(x$weight_range, digits = 4), collapse = " .. "),
       "\n", sep = "")
+  if (!is.null(x$width_range)) {
+    cat("  width range:    ",
+        paste(format(x$width_range, digits = 4), collapse = " .. "),
+        " h\n", sep = "")
+  }
   if (!is.null(x$year_start)) {
     cat(sprintf("  year_start:     month=%d, day=%d\n",
                 as.integer(x$year_start$month),

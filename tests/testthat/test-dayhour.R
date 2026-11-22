@@ -1,5 +1,5 @@
 # =========================================================================== #
-# HOUR and DAYHOUR: a real hour of the year against the hour of a typical day.
+# HOUR and DAYHOUR: a real hour of the year against the hour of an average day.
 # =========================================================================== #
 
 # @covers calendar_build depth=U
@@ -45,7 +45,7 @@ test_that("every HOUR of the catalog is one hour of its year", {
   }
 })
 
-test_that("every typical-day calendar of the catalog holds DAYHOUR", {
+test_that("every average-day calendar of the catalog holds DAYHOUR", {
   for (id in calendar_catalog()$id) {
     e <- .CALENDAR_CATALOG[[id]]
     if (!"h24" %in% e$tokens) next
@@ -59,7 +59,7 @@ test_that("every typical-day calendar of the catalog holds DAYHOUR", {
     # the token is recorded under the timeframe it gave
     expect_identical(unname(S7::prop(cal, "meta")$tokens[tfs[length(tfs)]]),
                      "h24", label = id)
-    # shares and weights of a typical-day calendar still cover the year
+    # shares and weights of an average-day calendar still cover the year
     expect_equal(sum(lt$share), 1, tolerance = 1e-12, label = id)
     expect_equal(S7::prop(cal, "meta")$year_fraction, 1, label = id)
   }
@@ -163,7 +163,7 @@ test_that("the hour of the day is read from HOUR and DAYHOUR alike", {
   expect_identical(as_timeframe(dtm, "DAYHOUR", format = "token"),
                    c("h14", "h23"))
   expect_identical(hour2HOUR(c(0, 20), m), c("h00", "h20"))
-  # a typical-day timeslice is a function of a dated hour
+  # an average-day timeslice is a function of a dated hour
   expect_identical(tsl2month("m04_h20", m), 4L)
 })
 

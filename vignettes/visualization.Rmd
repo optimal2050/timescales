@@ -85,7 +85,7 @@ ggplot(hel) +
   theme_calendar()
 ```
 
-The representative-day view compresses the same year into `m12_h24`
+The average-day view compresses the same year into `m12_h24`
 (month x hour), and the `by=` argument carries the `city` column through
 aggregation so facets work. `calendar_breaks()` keeps the twelve-month
 and 24-hour axes legible inside narrow facets while pinning the end
@@ -193,7 +193,7 @@ irr |> summarise(SWGDN = sum(SWGDN), .by = city)
 
 The same Reykjavik wind year on
 three calendars of decreasing size — the full month × hour grid, one
-representative day per quarter, and four seasons × three hour-types —
+average day per quarter, and four seasons × three hour-types —
 shows exactly what each compression keeps. (The spatial twin of this
 figure — one wind resource at three map resolutions — lives in the
 [geoscales visualization

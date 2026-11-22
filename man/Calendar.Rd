@@ -7,9 +7,10 @@
 Calendar(leaftable, timeframes, members, meta = list())
 }
 \arguments{
-\item{leaftable}{\code{data.frame} with columns \code{share} and \code{weight} plus one
-column per timeframe in \code{timeframes}, each holding the member of the row
-at that timeframe. The finest timeframe column must be unique.}
+\item{leaftable}{\code{data.frame} with columns \code{share} and \code{weight},
+optionally \code{width} (hours, filled with the default when absent), plus
+one column per timeframe in \code{timeframes}, each holding the member of the
+row at that timeframe. The finest timeframe column must be unique.}
 
 \item{timeframes}{Ordered character vector of timeframe names (coarsest
 first); each name must appear as a column in \code{leaftable}.}
@@ -46,6 +47,25 @@ grouping added on top) is allowed anywhere but in the finest position.
 
 Hours of the day are held under one of two timeframe names: \code{HOUR} for
 real hours, each one hour of the year, and \code{DAYHOUR} for the hours of a
-typical day (see the section in \code{\link[=calendar_build]{calendar_build()}}). A timeframe named
+average day (see the section in \code{\link[=calendar_build]{calendar_build()}}). A timeframe named
 \code{HOUR} whose members are not each one hour of the year is not valid.
 }
+\section{Share, weight and width}{
+
+Three numbers describe a leaf timeslice. \code{share} is the fraction of the
+year it stands for, all its occurrences together. \code{weight} is the
+multiplicity with which a sample is scaled up to the year (by default
+\verb{share x 8760}). \code{width} is the length
+of one occurrence, in hours: a \code{DAYHOUR} member of \code{s4_h24} stands for 90
+hours of the year and is one hour wide, a month of \code{m12} is as wide as it
+is long, and a quarter-hour peak taken on 90 days stands for 22.5 hours
+and is 0.25 wide. A width lies in \verb{0 < width <= share x H}, where \code{H} is
+the hours of the calendar's year (8760, or 8784, 8736, 8640 for a year of
+366, 364 or 360 dated days); a value outside that range is an error. A
+leaftable without the column gets the default: the full length
+\verb{share x H} (one occurrence), and one hour where the finest timeframe is
+\code{DAYHOUR}. The number of occurrences is \verb{share x H / width} (see
+\code{\link[=calendar_width]{calendar_width()}}). A subset keeps the widths of the rows it keeps, and
+the weight does not depend on the width.
+}
+

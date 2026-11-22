@@ -26,6 +26,11 @@ contain:
 described below
 \item \code{share} — numeric > 0; sums to \code{year_fraction}
 \item \code{weight} — numeric >= 0; user-defined importance weight
+\item (optional) \code{width} — numeric, the length of one occurrence of the
+timeslice in hours, \verb{0 < width <= share x} the hours of the year;
+when absent it is the full length, and one hour for a finest
+timeframe \code{DAYHOUR} (see the section on the three numbers in
+\code{\link{Calendar}})
 \item (optional, bare labels only) \code{timeslice} — unique character ID of
 each leaf
 }}
@@ -94,7 +99,7 @@ as members unless \code{layout = "bare"} is given.
 A timeframe may be given any name, with one rule for the two names of the
 hour of the day. \code{HOUR} is a real hour: every member of it must hold one
 hour of the year (share 1/8760 in a 365-day year; a subset of such a
-calendar keeps those shares). The hours of a typical day, which stand for
+calendar keeps those shares). The hours of an average day, which stand for
 several days each, are named \code{DAYHOUR}. A table that names them \code{HOUR}
 is an error. See the section of the same name in \code{\link[=calendar_build]{calendar_build()}}.
 }
@@ -117,6 +122,14 @@ bare <- data.frame(
 )
 sn <- calendar_from_leaftable(bare, c("SEASON", "PART"), name = "s2_p2")
 calendar_timeslices(sn)
+
+# A declared width: a quarter-hour peak on each of 90 days, 22.5 hours
+pk <- data.frame(
+  PART  = c("PEAK", "REST"),
+  share = c(22.5, 8737.5) / 8760,
+  width = c(0.25, 8737.5)
+)
+calendar_width(calendar_from_leaftable(pk, "PART", name = "peak"))
 
 # The same calendar from its members
 identical(
