@@ -171,6 +171,8 @@ Construct and inspect Calendar objects.
   : Build a Calendar from token names
 - [`prune_calendar()`](https://optimal2050.github.io/timescales/r/reference/prune_calendar.md)
   : Derive a coarser calendar by truncating the hierarchy at a timeframe
+- [`upgrade_calendar()`](https://optimal2050.github.io/timescales/r/reference/upgrade_calendar.md)
+  : Bring a Calendar to the current layout
 
 ## Navigation and subsetting
 
@@ -186,6 +188,10 @@ Query the timeframe hierarchy and subset calendars.
   [`as.data.frame(`*`<timescales::Calendar>`*`)`](https://optimal2050.github.io/timescales/r/reference/calendar_leaftable.md)
   [`fortify(`*`<Calendar>`*`)`](https://optimal2050.github.io/timescales/r/reference/calendar_leaftable.md)
   : The leaftable of a Calendar
+- [`calendar_id()`](https://optimal2050.github.io/timescales/r/reference/calendar_id.md)
+  : The identity of a Calendar
+- [`calendar_tree()`](https://optimal2050.github.io/timescales/r/reference/calendar_tree.md)
+  : The parts of a Calendar and which of them may change
 - [`calendar_family()`](https://optimal2050.github.io/timescales/r/reference/calendar_family.md)
   : Immediate parent-child pairs of a Calendar hierarchy
 - [`calendar_ancestry()`](https://optimal2050.github.io/timescales/r/reference/calendar_ancestry.md)
@@ -202,7 +208,7 @@ Query the timeframe hierarchy and subset calendars.
 - [`filter_calendar()`](https://optimal2050.github.io/timescales/r/reference/filter_calendar.md)
   [`` `[`( ``*`<Calendar>`*`)`](https://optimal2050.github.io/timescales/r/reference/filter_calendar.md)
   [`` `[`( ``*`<timescales::Calendar>`*`)`](https://optimal2050.github.io/timescales/r/reference/filter_calendar.md)
-  : Filter a Calendar to selected labels
+  : Filter a Calendar to selected members
 - [`calendar_coverage()`](https://optimal2050.github.io/timescales/r/reference/calendar_coverage.md)
   : Coverage of a sampled Calendar
 - [`summary(`*`<Calendar>`*`)`](https://optimal2050.github.io/timescales/r/reference/summary.Calendar.md)
@@ -232,7 +238,7 @@ Reusable label vocabularies for one timeframe.
 
 ## Timeframes
 
-The atomic units underneath every calendar.
+The layers of time resolution a calendar is built from.
 
 - [`CORE_TIMEFRAMES`](https://optimal2050.github.io/timescales/r/reference/CORE_TIMEFRAMES.md)
   : Core timeframe identifiers
@@ -262,8 +268,8 @@ Move data between datetimes and calendars, and between calendars.
 - [`reexports`](https://optimal2050.github.io/timescales/r/reference/reexports.md)
   [`recast`](https://optimal2050.github.io/timescales/r/reference/reexports.md)
   : Objects exported from other packages
-- [`recast_to_timebase()`](https://optimal2050.github.io/timescales/r/reference/recast_to_timebase.md)
-  [`recast_from_timebase()`](https://optimal2050.github.io/timescales/r/reference/recast_to_timebase.md)
+- [`recast_to_datetime()`](https://optimal2050.github.io/timescales/r/reference/recast_to_datetime.md)
+  [`recast_from_datetime()`](https://optimal2050.github.io/timescales/r/reference/recast_to_datetime.md)
   : Recast timeslice data down to the base grid, and back
 - [`calendar_map()`](https://optimal2050.github.io/timescales/r/reference/calendar_map.md)
   : Crosswalk between two timeframes of a calendar
@@ -280,10 +286,6 @@ Move data between datetimes and calendars, and between calendars.
   : Clear the crosswalk cache (and optionally the registered maps)
 - [`join_calendar()`](https://optimal2050.github.io/timescales/r/reference/join_calendar.md)
   : Attach a calendar to a dataset
-- [`bind_calendar()`](https://optimal2050.github.io/timescales/r/reference/bind_calendar.md)
-  [`calendar_link()`](https://optimal2050.github.io/timescales/r/reference/bind_calendar.md)
-  [`calendar_id()`](https://optimal2050.github.io/timescales/r/reference/bind_calendar.md)
-  : Bind a table to a Calendar
 - [`base_calendar()`](https://optimal2050.github.io/timescales/r/reference/base_calendar.md)
   : Enumerate the base instant grid for one or more years
 

@@ -5,7 +5,7 @@
 `timescales` is built around three concentric ideas. Working out from
 the centre:
 
-1.  **Timeframes** — the atomic vocabulary (`YEAR`, `MONTH`, `HOUR`, …).
+1.  **Timeframes** — the basic vocabulary (`YEAR`, `MONTH`, `HOUR`, …).
 2.  **Tokens** — named recipes for the labels at one timeframe
     (e.g. `m12` = `m01..m12`, `m12a` = `JAN..DEC`).
 3.  **Calendars** — the actual partition of a year into labelled leaves,
@@ -15,8 +15,8 @@ Most users only ever touch layer 3.
 
 ## 1. Timeframes
 
-A *timeframe* is a unit of time at which a calendar can carry labels.
-The package ships with a fixed core set:
+A *timeframe* is a layer of time resolution at which a calendar can
+carry labels. The package ships with a fixed core set:
 
 ``` r
 
@@ -130,12 +130,41 @@ intentionally do not cover the full year).
 
 cal <- calendar("q4_h24")
 head(calendar_leaftable(cal), 3)
-#>   QUARTER HOUR      share weight timeslice
-#> 1      Q1  h00 0.01027397     90    Q1_h00
-#> 2      Q1  h01 0.01027397     90    Q1_h01
-#> 3      Q1  h02 0.01027397     90    Q1_h02
+#>   QUARTER   HOUR      share weight
+#> 1      Q1 Q1_h00 0.01027397     90
+#> 2      Q1 Q1_h01 0.01027397     90
+#> 3      Q1 Q1_h02 0.01027397     90
 cat(nrow(calendar_leaftable(cal)), "leaves, share sums to", sum(calendar_leaftable(cal)$share))
 #> 96 leaves, share sums to 1
+```
+
+Each timeframe column holds the **member** of its row at that timeframe.
+A member is a node of the hierarchy: `Q1` at `QUARTER`, `Q1_h00` at
+`HOUR`. A later token is nested in the earlier ones, so `HOUR` has 96
+members, 24 under each quarter, and the finest timeframe identifies the
+rows: its members are the leaf timeslices.
+
+``` r
+
+calendar_timeslices(cal, "QUARTER")
+#> [1] "Q1" "Q2" "Q3" "Q4"
+head(calendar_timeslices(cal, "HOUR"))
+#> [1] "Q1_h00" "Q1_h01" "Q1_h02" "Q1_h03" "Q1_h04" "Q1_h05"
+calendar_parents(cal, "HOUR", "Q3_h05")
+#> [1] "Q3"
+```
+
+The name a token gives a member inside its parent (`h00`, the hour of
+the day) is its **token label**. It is not stored; it is read off the
+member name where it is needed, and the functions that select members
+accept it through `token =`:
+
+``` r
+
+calendar_timeslices(filter_calendar(cal, "HOUR", token = "h00"))
+#> [1] "Q1_h00" "Q2_h00" "Q3_h00" "Q4_h00"
+calendar_parents(cal, "HOUR", token = "h00")
+#> [1] "Q1" "Q2" "Q3" "Q4"
 ```
 
 ## 4. Recasting between calendars
@@ -151,7 +180,7 @@ cal_m <- calendar("m12")     # source: monthly
 cal_q <- calendar("q4")      # target: quarterly
 
 monthly <- data.frame(
-  timeslice = calendar_leaftable(cal_m)$timeslice,
+  timeslice = calendar_timeslices(cal_m),
   load  = c(120, 118, 105,  92,  85,  88,  95, 100,  98,  90, 105, 122)
 )
 
@@ -178,15 +207,15 @@ then a single join-and-aggregate pipeline over it, which is what lets
 the converters run unchanged on a `data.frame`, tibble, `data.table`, or
 an arrow dataset (lazy inputs return uncollected queries).
 
-The two halves of the route are public: `recast_to_timebase(x, cal)`
+The two halves of the route are public: `recast_to_datetime(x, cal)`
 takes timeslice-keyed data down to datetime rows,
-`recast_from_timebase(x, cal)` brings datetime rows up into any
+`recast_from_datetime(x, cal)` brings datetime rows up into any
 calendar, and
 
 ``` r
 
 recast_calendar(x, from, to, year) ==
-  recast_from_timebase(recast_to_timebase(x, from, year), to)
+  recast_from_datetime(recast_to_datetime(x, from, year), to)
 ```
 
 Direct routes between two named calendars can bypass the grid: register
@@ -248,7 +277,7 @@ accepts a timeframe name for `target=`:
 ``` r
 
 cal <- calendar("q4_h24")
-x <- data.frame(timeslice = calendar_leaftable(cal)$timeslice, energy = 1)
+x <- data.frame(timeslice = calendar_timeslices(cal), energy = 1)
 recast_calendar(x, cal, target = "ANNUAL", year = 2025, rule = "sum")
 #>   timeslice energy
 #> 1    ANNUAL     96
@@ -262,20 +291,21 @@ one vocabulary; no word changes meaning between the packages.
 | term | definition | timescales | geoscales | energyRt |
 |----|----|----|----|----|
 | frame | a named axis of resolution; the ordered frames form the hierarchy, coarsest first, with an implicit root | `@timeframes` | `@geoframes` | `commodity@timeframe` / `@geoframe` |
-| members | the per-frame units — bare ordered labels, unique within their frame (`"h00"`; region codes); the components node IDs are made from | `@members[[tf]]` | `@members[[gf]]` | derived |
-| node ID | identity of a cell at any frame. The ID rule: time COMPOSES (members `_`-joined, coarsest to finest: `"d015_h00"`); space AUTHORS (the member is the ID, in its geoframe) | `leaftable$timeslice` | `leaftable$region` | `@timeframes[[f]]` entries |
-| leaftable | the leaf enumeration: one row per finest node — bare members per frame, plus the leaf ID and weights | `@leaftable` | `@leaftable` | `calendar@timetable` (legacy name; the bridge maps 1:1) |
-| nodes at frame f | the leaf IDs of the object pruned at f ([`prune_calendar()`](https://optimal2050.github.io/timescales/r/reference/prune_calendar.md) / `prune_geoscale()`) | derived | derived | stored (cached view) |
+| members | the items of a frame: the nodes of the hierarchy at that frame, ordered and unique within it (`"d015"` at `YDAY`, `"d015_h00"` at `HOUR`; region codes). The members of the finest frame are the leaves | `@members[[tf]]` | `@members[[gf]]` | `@timeframes[[f]]` entries |
+| member name | identity of a member. The naming rule: time COMPOSES (token labels `_`-joined, coarsest to finest: `"d015_h00"`); space AUTHORS (the member is the ID, in its geoframe) | `leaftable[[tf]]` | `leaftable[[gf]]` | `@timeframes[[f]]` entries |
+| token label | the name a token gives a member inside its parent (`"h00"`, the hour of the day). Derived from the member name, never stored; selected with `token =`, attached by `join_calendar(tokens = TRUE)` | derived | — | timetable columns |
+| leaftable | the leaf enumeration: one row per leaf — its member at every frame, plus weights; the finest frame column is the leaf column | `@leaftable` | `@leaftable` | `calendar@timetable` (legacy name; holds token labels per frame) |
+| nodes at frame f | the members of f, which are the leaves of the object pruned at f ([`prune_calendar()`](https://optimal2050.github.io/timescales/r/reference/prune_calendar.md) / `prune_geoscale()`) | `calendar_timeslices(x, f)` | derived | stored (cached view) |
 | share / weight | `share` = fraction of the whole; sums to coverage; aggregates by SUM (universal). Weight conventions are documented side by side; energyRt’s share-weighted-mean parent rule is the solver-facing one | `share`, `weight` columns | named weight columns, share derived | `timeslice_share` |
 | tokens / providers | domain-specific generators (grammar rules / data sources); deliberately separate concepts | token registry | provider registry | — |
 | year-qualified calendar | YEAR as an explicit timeframe (`y2020_m01_h00`). Deferred: year stays an external dimension — the pair `(year, timeslice)` — matching what the solver consumes; `meta$year_qualified` reserves the flag | flag only | — | year = model dimension |
 
 The route halves are named per domain:
-[`recast_to_timebase()`](https://optimal2050.github.io/timescales/r/reference/recast_to_timebase.md)
+[`recast_to_datetime()`](https://optimal2050.github.io/timescales/r/reference/recast_to_datetime.md)
 /
-[`recast_from_timebase()`](https://optimal2050.github.io/timescales/r/reference/recast_to_timebase.md)
+[`recast_from_datetime()`](https://optimal2050.github.io/timescales/r/reference/recast_to_datetime.md)
 route through the base datetime grid; `recast_to_geoatoms()` /
-`recast_from_geoatoms()` route through the atom layer. Both compose into
+`recast_from_geoatoms()` route through the leaf layer. Both compose into
 their package’s fused `recast_*()` verb, and both packages resolve
 aggregation rules the same way: explicit `rule=`, then the registry,
 then an error — never a silent fallback.

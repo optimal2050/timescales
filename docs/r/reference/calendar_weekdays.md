@@ -35,13 +35,14 @@ calendar_weekdays(x, year, week_start = "MON")
 ## Value
 
 A `data.frame`, one row per day of the day layer, in calendar order:
-`timeslice` (day-level node ID), `date` (`Date`, `NA` where the stylized
-day has no real date), `MONTH` (facet key: the calendar's MONTH members
-when present, else the Gregorian `m01..m12` template; fiscal-ordered
-under a nontrivial `year_start`), `mday` (day-of-month number), `wday`
-(factor, vocabulary rotated to `week_start`), `wrow` (week-of-month row,
-1 = first week, breaking on `week_start`), and `wyear` (week-of-year,
-week 1 = the week containing the year anchor).
+`timeslice` (the member of the day timeframe), `date` (`Date`, `NA`
+where the stylized day has no real date), `MONTH` (facet key: the
+calendar's MONTH members when present, else the Gregorian `m01..m12`
+template; fiscal-ordered under a nontrivial `year_start`), `mday`
+(day-of-month number), `wday` (factor, vocabulary rotated to
+`week_start`), `wrow` (week-of-month row, 1 = first week, breaking on
+`week_start`), and `wyear` (week-of-year, week 1 = the week containing
+the year anchor).
 
 ## Details
 

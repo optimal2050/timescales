@@ -125,11 +125,11 @@ plot(x, ...)
 - labels:
 
   What is labelled. `NULL` (default) is the type's own. Icicle: `"name"`
-  (the member value, e.g. `h00`; the default), `"timeslice"` (the full
-  path, e.g. `Q1_h00`) or `"none"`; `TRUE` and `FALSE` are shorthands.
-  Stack: a character vector of timeframes whose member names are drawn
-  on their plane (`TRUE` = all; default none). Wall: `TRUE` (default)
-  draws the day numbers. The heatmap has no labels.
+  (the token label, e.g. `h00`; the default), `"timeslice"` (the member,
+  e.g. `Q1_h00`) or `"none"`; `TRUE` and `FALSE` are shorthands. Stack:
+  a character vector of timeframes whose member names are drawn on their
+  plane (`TRUE` = all; default none). Wall: `TRUE` (default) draws the
+  day numbers. The heatmap has no labels.
 
 - reference:
 
@@ -280,7 +280,9 @@ shares, with segments visibly nesting into the plane above. Without
 
 Data on a timeframe grid: finest timeframe on y, next-finest on x,
 anything coarser as facets (overridable via `x_tf`/`y_tf`/`facet_tf`).
-Without `data`, the calendar's own `share` is drawn.
+The axes carry the token labels of the timeframes, so `m12_h24` is a 12
+x 24 grid of months by hours of the day. Without `data`, the calendar's
+own `share` is drawn.
 
 ## Wall (`type = "wall"`)
 

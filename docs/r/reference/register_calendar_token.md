@@ -1,10 +1,12 @@
 # Register or look up a calendar token
 
 Tokens are named recipes for the labels (and within-year shares) of one
-timeframe in a calendar hierarchy. A handful of built-in tokens covers
-the common cases (`d365`, `m12`, `m12a`, `q4`, `w52`, `w53`, `wd7`,
-`h24`, `h168`, `min60`, `d360`, `d364`, `d366`). Custom tokens may be
-added with `register_calendar_token()`.
+timeframe in a calendar hierarchy. In a calendar, a token's labels name
+the members of its timeframe inside each member of the timeframe before
+it (`h00` becomes `m01_h00`, `m02_h00`, ...). A handful of built-in
+tokens covers the common cases (`d365`, `m12`, `m12a`, `q4`, `w52`,
+`w53`, `wd7`, `h24`, `h168`, `min60`, `d360`, `d364`, `d366`). Custom
+tokens may be added with `register_calendar_token()`.
 
 ## Usage
 

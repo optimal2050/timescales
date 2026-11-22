@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">timescales</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.7.2.9000</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -256,7 +256,10 @@ table.</p>
 </h2>
 <p>Once data lives on timeslices, <code><a href="../reference/geom_calendar.html">geom_calendar_tile()</a></code>
 draws it directly, and <code><a href="../reference/join_calendar.html">join_calendar()</a></code> attaches timeframe
-columns for manual workflows:</p>
+columns for manual workflows. The tile axes are the token labels of the
+two timeframes (months <code>m01</code>..<code>m12</code> by hours
+<code>h00</code>..<code>h23</code>), so the 288 timeslices of
+<code>m12_h24</code> fill a 12 x 24 grid:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cal</span> <span class="op">&lt;-</span> <span class="va">calendars</span><span class="op">$</span><span class="va">m12_h24</span></span>
 <span><span class="va">hel_timeslices</span> <span class="op">&lt;-</span> <span class="va">hel</span> <span class="op">|&gt;</span></span>
@@ -394,13 +397,17 @@ for all cities:</p>
 <p>Diurnal profiles by season come from recasting to <code>s4_h24</code>
 and letting <code><a href="../reference/join_calendar.html">join_calendar()</a></code> attach the timeframe columns
 (prefixed by the calendar’s name, so several calendars can coexist on
-one dataset):</p>
+one dataset). A timeframe column holds the members of the timeframe:
+<code>s4_h24.HOUR</code> is <code>WIN_h00</code>, one value per season
+and hour. The hour of the day is the token label of that member, which
+<code>tokens = TRUE</code> attaches as <code>s4_h24.token.HOUR</code>,
+an ordered factor <code>h00</code>..<code>h23</code>:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">panel</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/recast_calendar.html">recast_calendar</a></span><span class="op">(</span><span class="va">cal</span>, <span class="va">calendars</span><span class="op">$</span><span class="va">s4_h24</span>, year <span class="op">=</span> <span class="fl">2019</span>,</span>
 <span>                  rule <span class="op">=</span> <span class="st">"weighted_mean"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/join_calendar.html">join_calendar</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">s4_h24</span>, timeframes <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">`s4_h24.HOUR`</span>, <span class="va">T10M</span>,</span>
+<span>  <span class="fu"><a href="../reference/join_calendar.html">join_calendar</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">s4_h24</span>, timeframes <span class="op">=</span> <span class="cn">TRUE</span>, tokens <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">`s4_h24.token.HOUR`</span>, <span class="va">T10M</span>,</span>
 <span>             color <span class="op">=</span> <span class="va">`s4_h24.SEASON`</span>, group <span class="op">=</span> <span class="va">`s4_h24.SEASON`</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span>linewidth <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">city</span><span class="op">)</span> <span class="op">+</span></span>

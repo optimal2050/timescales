@@ -55,7 +55,8 @@ recast_calendar(
   [`Calendar`](https://optimal2050.github.io/timescales/r/reference/Calendar.md),
   or a timeframe name of `source` (including `"ANNUAL"`) for
   within-calendar aggregation via
-  [`prune_calendar()`](https://optimal2050.github.io/timescales/r/reference/prune_calendar.md).
+  [`prune_calendar()`](https://optimal2050.github.io/timescales/r/reference/prune_calendar.md);
+  the result is then keyed by the members of that timeframe.
 
 - year:
 
@@ -139,11 +140,11 @@ like `source`'s timeframes are treated as timeslice attributes and
 dropped.
 
 The public halves of the route are
-[`recast_to_timebase()`](https://optimal2050.github.io/timescales/r/reference/recast_to_timebase.md)
+[`recast_to_datetime()`](https://optimal2050.github.io/timescales/r/reference/recast_to_datetime.md)
 and
-[`recast_from_timebase()`](https://optimal2050.github.io/timescales/r/reference/recast_to_timebase.md);
+[`recast_from_datetime()`](https://optimal2050.github.io/timescales/r/reference/recast_to_datetime.md);
 `recast_calendar(x, from, to)` is equivalent to
-`recast_from_timebase(recast_to_timebase(x, from), to)`.
+`recast_from_datetime(recast_to_datetime(x, from), to)`.
 
 Rules (see
 [`CALENDAR_RULES`](https://optimal2050.github.io/timescales/r/reference/CALENDAR_RULES.md)):
@@ -208,7 +209,7 @@ recast_calendar(xp, cal_m, cal_q, year = 2021, rule = "sum")
 
 # Within-calendar aggregation, and the ANNUAL root
 cal <- calendar_build("q4", "h24")
-xh <- data.frame(timeslice = calendar_leaftable(cal)$timeslice, energy = 1)
+xh <- data.frame(timeslice = calendar_timeslices(cal), energy = 1)
 recast_calendar(xh, cal, target = "ANNUAL", year = 2021, rule = "sum")  # 96
 #>   timeslice energy
 #> 1    ANNUAL     96

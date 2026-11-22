@@ -11,7 +11,7 @@ gg_calendar()):"><meta property="og:image" content="https://optimal2050.github.i
 
     <a class="navbar-brand me-2" href="../index.html">timescales</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.7.2.9000</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -153,7 +153,8 @@ emit the discrete axes a calendar heatmap needs. Each function instead
 returns one standard tile layer whose data is derived from the plot (or
 layer) data — nested scales, facets, and themes then work through the
 normal ggplot2 path. The tile fill is the aggregated <code>value</code>; axes are
-vocabulary-ordered factors, so <code><a href="https://ggplot2.tidyverse.org/reference/scale_discrete.html" class="external-link">scale_x_discrete()</a></code> etc. apply as usual.</p>
+factors of the timeframes' token labels (<code>h00</code>..<code>h23</code>) in vocabulary
+order, so <code><a href="https://ggplot2.tidyverse.org/reference/scale_discrete.html" class="external-link">scale_x_discrete()</a></code> etc. apply as usual.</p>
 <p><strong>Faceting</strong>: list the columns the facets need in <code>by=</code> — aggregation
 then happens within each combination and the columns survive into the
 layer data (see the example).</p>
@@ -177,7 +178,7 @@ layer data (see the example).</p>
 <span class="r-in"><span>    <span class="fu">theme_calendar</span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>  <span class="co"># timeslice mode</span></span></span>
-<span class="r-in"><span>  <span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>timeslice <span class="op">=</span> <span class="fu"><a href="calendar_leaftable.html">calendar_leaftable</a></span><span class="op">(</span><span class="va">cal</span><span class="op">)</span><span class="op">$</span><span class="va">timeslice</span>, v <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">288</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>timeslice <span class="op">=</span> <span class="fu"><a href="calendar_queries.html">calendar_timeslices</a></span><span class="op">(</span><span class="va">cal</span><span class="op">)</span>, v <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">288</span><span class="op">)</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">y</span><span class="op">)</span> <span class="op">+</span></span></span>
 <span class="r-in"><span>    <span class="fu">geom_calendar_tile</span><span class="op">(</span>calendar <span class="op">=</span> <span class="va">cal</span>, z <span class="op">=</span> <span class="st">"v"</span><span class="op">)</span> <span class="op">+</span></span></span>
 <span class="r-in"><span>    <span class="fu">theme_calendar</span><span class="op">(</span><span class="op">)</span></span></span>

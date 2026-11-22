@@ -15,7 +15,7 @@ summary.Geoscale() in geoscales.'><meta property="og:image" content="https://opt
 
     <a class="navbar-brand me-2" href="../index.html">timescales</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.7.2.9000</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -95,8 +95,9 @@ classification when present. Returns a <code>"summary_Calendar"</code> object
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p><code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> returns a list of class <code>"summary_Calendar"</code>:
-<code>name</code>, <code>desc</code>, <code>timeframes</code> (named member counts),
-<code>n_timeslices</code>, <code>year_fraction</code>, <code>coverage</code> (see
+<code>name</code>, <code>desc</code>, <code>timeframes</code> (named member counts), <code>tokens</code> (the
+token of each timeframe built from one), <code>n_timeslices</code>,
+<code>year_fraction</code>, <code>coverage</code> (see
 <code><a href="calendar_coverage.html">calendar_coverage()</a></code>), <code>sampled</code>, <code>parent_name</code>,
 <code>coverage_class</code>/<code>regularity</code> (catalog designs only),
 <code>share_range</code>, <code>weight_range</code>, <code>year_start</code>, <code>utc_offset_minutes</code>.</p>
@@ -106,7 +107,8 @@ classification when present. Returns a <code>"summary_Calendar"</code> object
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="fu"><a href="calendar_build.html">calendar</a></span><span class="op">(</span><span class="st">"m12_h24"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;summary of Calendar 'm12_h24' &gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   timeframes:     MONTH (12) / HOUR (24)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   timeframes:     MONTH (12) / HOUR (288)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   tokens:         MONTH = m12, HOUR = h24</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   timeslices:     288</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   year_fraction:  1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   catalog:        representative, regular</span>
@@ -117,6 +119,7 @@ classification when present. Returns a <code>"summary_Calendar"</code> object
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="fu"><a href="filter_calendar.html">filter_calendar</a></span><span class="op">(</span><span class="fu"><a href="calendar_build.html">calendar</a></span><span class="op">(</span><span class="st">"s4_h24"</span><span class="op">)</span>, <span class="st">"SEASON"</span>, <span class="st">"WIN"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;summary of Calendar 's4_h24[SEASON:WIN]' &gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   timeframes:     SEASON (1) / HOUR (24)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   tokens:         SEASON = s4, HOUR = h24</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   timeslices:     24</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   year_fraction:  0.246575</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   SAMPLED:        share 24.7%, weight 24.7% of 's4_h24'</span>

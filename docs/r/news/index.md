@@ -1,35 +1,97 @@
 # Changelog
 
-## timescales (development version)
+## timescales 0.8.0
 
 ### Breaking changes
 
+- [`recast_to_datetime()`](https://optimal2050.github.io/timescales/r/reference/recast_to_datetime.md)
+  and
+  [`recast_from_datetime()`](https://optimal2050.github.io/timescales/r/reference/recast_to_datetime.md)
+  replace `recast_to_timebase()` and `recast_from_timebase()`; arguments
+  and results are unchanged. The old names are gone.
+- Vocabulary, following nestedscales 0.3.0, which is now required: a
+  *timeslice* is a member of any timeframe, a *leaf* (leaf timeslice) is
+  a timeslice of the finest layer and one row of the leaftable. “Atom”,
+  “timebase” and “unit” (as an item of a timeframe) are no longer used;
+  “unit” means a unit of measure only, and `key=` the column of a data
+  table that holds the timeslices or datetimes.
+- The members of a timeframe are the nodes of the hierarchy: `HOUR` of
+  `m12_h24` has 288 members (`m01_h00` …), not 24 labels. Each timeframe
+  column of the leaftable holds the member of its row, a later token is
+  nested in the earlier ones, and the finest timeframe is the leaf
+  column. The `timeslice` column of the leaftable is gone; its values
+  are the members of the finest timeframe. Token labels (`h00`) are
+  derived from the member names, not stored.
+- `filter_calendar(x, timeframe, timeslice =, token =)`: `timeslice`
+  takes members by name, `token` takes token labels and keeps every
+  member carrying one of them. The former third argument `labels` is
+  gone.
+  [`calendar_children()`](https://optimal2050.github.io/timescales/r/reference/calendar_navigate.md),
+  [`calendar_parents()`](https://optimal2050.github.io/timescales/r/reference/calendar_navigate.md),
+  [`calendar_descendants()`](https://optimal2050.github.io/timescales/r/reference/calendar_navigate.md)
+  and
+  [`calendar_ancestors()`](https://optimal2050.github.io/timescales/r/reference/calendar_navigate.md)
+  take the same pair in place of `label`.
+- `calendar_timeslices(x, timeframe)` returns the members of the
+  timeframe; the `qualified` argument is gone.
+- [`calendar_family()`](https://optimal2050.github.io/timescales/r/reference/calendar_family.md),
+  [`calendar_ancestry()`](https://optimal2050.github.io/timescales/r/reference/calendar_ancestry.md),
+  [`calendar_children()`](https://optimal2050.github.io/timescales/r/reference/calendar_navigate.md),
+  [`calendar_parents()`](https://optimal2050.github.io/timescales/r/reference/calendar_navigate.md),
+  [`calendar_descendants()`](https://optimal2050.github.io/timescales/r/reference/calendar_navigate.md),
+  [`calendar_ancestors()`](https://optimal2050.github.io/timescales/r/reference/calendar_navigate.md),
+  [`calendar_share()`](https://optimal2050.github.io/timescales/r/reference/calendar_share.md)
+  and
+  [`calendar_map()`](https://optimal2050.github.io/timescales/r/reference/calendar_map.md)
+  work on members: a member has one parent, and
+  [`calendar_share()`](https://optimal2050.github.io/timescales/r/reference/calendar_share.md)
+  has one row per member.
+  [`calendar_descendants()`](https://optimal2050.github.io/timescales/r/reference/calendar_navigate.md)
+  and
+  [`calendar_ancestors()`](https://optimal2050.github.io/timescales/r/reference/calendar_navigate.md)
+  name their second column `timeslice` (was `label`).
+- [`join_calendar()`](https://optimal2050.github.io/timescales/r/reference/join_calendar.md)
+  attaches members in the `"<name>.<TIMEFRAME>"` columns;
+  `tokens = TRUE` adds the token labels as `"<name>.token.<TIMEFRAME>"`.
+- [`print()`](https://rdrr.io/r/base/print.html) and
+  [`summary()`](https://rdrr.io/r/base/summary.html) count members
+  (`HOUR (288)`); [`summary()`](https://rdrr.io/r/base/summary.html)
+  also returns and prints the tokens.
+- [`calendar_id()`](https://optimal2050.github.io/timescales/r/reference/calendar_id.md)
+  values change for every calendar: the leaf column and the timeframe
+  columns enter the hash.
+- [`calendar_from_leaftable()`](https://optimal2050.github.io/timescales/r/reference/calendar_from_leaftable.md)
+  gains `layout =`. A table of bare labels is still accepted and
+  composed into members; one whose finest column is unique is read as
+  members unless `layout = "bare"`.
+- The inherited property `Calendar@key` is `@leaf` (the name of the
+  finest timeframe), and
+  [`calendar_tree()`](https://optimal2050.github.io/timescales/r/reference/calendar_tree.md)
+  lists that part as `leaf` with the kind `leaf column`. The
+  `nestedscales` functions that take a `Calendar` follow their new names
+  (`scale_members()`, `scale_leaf_column()`, `scale_leaf_frame()`,
+  `recast_to_leaves()`, the `member=` argument).
 - The first argument of
   [`recast_calendar()`](https://optimal2050.github.io/timescales/r/reference/recast_calendar.md),
-  [`recast_to_timebase()`](https://optimal2050.github.io/timescales/r/reference/recast_to_timebase.md),
-  [`recast_from_timebase()`](https://optimal2050.github.io/timescales/r/reference/recast_to_timebase.md)
+  [`recast_to_datetime()`](https://optimal2050.github.io/timescales/r/reference/recast_to_datetime.md),
+  [`recast_from_datetime()`](https://optimal2050.github.io/timescales/r/reference/recast_to_datetime.md)
   and
   [`join_calendar()`](https://optimal2050.github.io/timescales/r/reference/join_calendar.md)
   is `data` (was `x`).
 
 ### New features
 
-- The data link.
-  [`bind_calendar()`](https://optimal2050.github.io/timescales/r/reference/bind_calendar.md)
-  records on a table’s timeslice column which calendar the labels belong
-  to;
-  [`calendar_link()`](https://optimal2050.github.io/timescales/r/reference/bind_calendar.md)
-  reports it and
-  [`calendar_id()`](https://optimal2050.github.io/timescales/r/reference/bind_calendar.md)
-  gives the identity it stores.
-  [`recast_calendar()`](https://optimal2050.github.io/timescales/r/reference/recast_calendar.md),
-  [`recast_to_timebase()`](https://optimal2050.github.io/timescales/r/reference/recast_to_timebase.md),
-  [`join_calendar()`](https://optimal2050.github.io/timescales/r/reference/join_calendar.md)
-  and the `tsl2*()` conversions stop when the data is bound to a
-  different calendar than the one they are given, and
-  [`recast_calendar()`](https://optimal2050.github.io/timescales/r/reference/recast_calendar.md)
-  binds its result to the target calendar. Needs nestedscales 0.3.0 or
-  later; with an earlier version the verbs behave as before.
+- [`upgrade_calendar()`](https://optimal2050.github.io/timescales/r/reference/upgrade_calendar.md)
+  converts a calendar saved under the earlier layout (bare labels and a
+  `timeslice` column). The functions of the package convert such an
+  object on entry, so it keeps working unconverted.
+- [`calendar_id()`](https://optimal2050.github.io/timescales/r/reference/calendar_id.md)
+  gives the identity of a calendar: its name and a hash of its
+  structure.
+- [`calendar_tree()`](https://optimal2050.github.io/timescales/r/reference/calendar_tree.md)
+  lists the parts of a calendar as a tree and marks each one `fixed` (it
+  enters the identity), `derived` or `mutable`;
+  [`str()`](https://rdrr.io/r/utils/str.html) prints the same tree.
 
 ## timescales 0.7.2
 
@@ -326,7 +388,7 @@ aliases are kept – old names are gone, not wrapped.
   `datetime_to_timeslice`) keep `x` = data and the structure as
   `calendar`.
 - `recast_to_timebase(weight = )` is now `attach_weight =` (matching
-  [`geoscales::recast_to_geoatoms()`](https://optimal2050.github.io/geoscales/r/reference/recast_to_geoatoms.html)).
+  `geoscales::recast_to_geoatoms()`).
 - `calendar_autoplot(rule = )` defaults to `"weighted_mean"` (was
   `NULL`), matching `geoscale_autoplot()`.
 - The catalog metadata field `coverage` is renamed `coverage_class`
@@ -413,10 +475,8 @@ sharing one naming convention with the sibling package geoscales.
   is an S7 generic dispatching on the scale object, so pipelines chain
   across packages:
   `x |> recast(cal_a, cal_b) |> recast(gs, to = "country")`.
-- [`recast_to_timebase()`](https://optimal2050.github.io/timescales/r/reference/recast_to_timebase.md)
-  /
-  [`recast_from_timebase()`](https://optimal2050.github.io/timescales/r/reference/recast_to_timebase.md)
-  expose the route halves; their composition equals
+- `recast_to_timebase()` / `recast_from_timebase()` expose the route
+  halves; their composition equals
   [`recast_calendar()`](https://optimal2050.github.io/timescales/r/reference/recast_calendar.md).
 - `calendar_map(from, to, year)` materialises the conversion as a small
   crosswalk table;

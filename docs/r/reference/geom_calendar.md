@@ -107,7 +107,8 @@ Stat cannot emit the discrete axes a calendar heatmap needs. Each
 function instead returns one standard tile layer whose data is derived
 from the plot (or layer) data — nested scales, facets, and themes then
 work through the normal ggplot2 path. The tile fill is the aggregated
-`value`; axes are vocabulary-ordered factors, so
+`value`; axes are factors of the timeframes' token labels (`h00`..`h23`)
+in vocabulary order, so
 [`scale_x_discrete()`](https://ggplot2.tidyverse.org/reference/scale_discrete.html)
 etc. apply as usual.
 
@@ -134,7 +135,7 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
     theme_calendar()
 
   # timeslice mode
-  y <- data.frame(timeslice = calendar_leaftable(cal)$timeslice, v = 1:288)
+  y <- data.frame(timeslice = calendar_timeslices(cal), v = 1:288)
   ggplot(y) +
     geom_calendar_tile(calendar = cal, z = "v") +
     theme_calendar()

@@ -9,7 +9,7 @@ the time-side mirror of geoscales::geoscale_geoframes() and friends."><meta prop
 
     <a class="navbar-brand me-2" href="../index.html">timescales</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.7.2.9000</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -64,7 +64,7 @@ the time-side mirror of <code><a href="https://optimal2050.github.io/geoscales/r
 <span></span>
 <span><span class="fu">calendar_rank</span><span class="op">(</span><span class="va">x</span>, <span class="va">timeframe</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">calendar_timeslices</span><span class="op">(</span><span class="va">x</span>, timeframe <span class="op">=</span> <span class="cn">NULL</span>, qualified <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">calendar_timeslices</span><span class="op">(</span><span class="va">x</span>, timeframe <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -77,19 +77,12 @@ the time-side mirror of <code><a href="https://optimal2050.github.io/geoscales/r
 
 <dt id="arg-finest">finest<a class="anchor" aria-label="anchor" href="#arg-finest"></a></dt>
 <dd><p><code>calendar_timeframes()</code> only: return just the finest
-timeframe (the atom layer) instead of the full ordered vector — the
+timeframe (the leaf layer) instead of the full ordered vector — the
 twin of <code>geoscales::geoscale_geoframes(x, finest = TRUE)</code>.</p></dd>
 
 
 <dt id="arg-timeframe">timeframe<a class="anchor" aria-label="anchor" href="#arg-timeframe"></a></dt>
 <dd><p>A timeframe name (see <code>calendar_timeframes()</code>).</p></dd>
-
-
-<dt id="arg-qualified">qualified<a class="anchor" aria-label="anchor" href="#arg-qualified"></a></dt>
-<dd><p><code>calendar_timeslices()</code> only: return the qualified
-node IDs at <code>timeframe</code> – the leaf IDs of
-<code>prune_calendar(calendar, timeframe)</code> – instead of the bare member
-labels. This is the per-frame node view the energyRt bridge consumes.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -103,8 +96,10 @@ character vector; <code>calendar_rank()</code> an integer.</p>
 <ul><li><p><code>calendar_timeframes()</code> — hierarchy names, coarsest first.</p></li>
 <li><p><code>calendar_rank()</code> — position of a timeframe (1 = coarsest);
 <code>NA</code> for unknown names.</p></li>
-<li><p><code>calendar_timeslices()</code> — with a <code>timeframe</code>, the canonical ordered
-labels in that timeframe; without, the leaf <code>timeslice</code> ids.</p></li>
+<li><p><code>calendar_timeslices()</code> — with a <code>timeframe</code>, its members in
+canonical order: the nodes of the hierarchy at that timeframe (<code>m01</code>
+at <code>MONTH</code>, <code>m01_h00</code> at <code>HOUR</code>), which are the leaf timeslices of
+<code>prune_calendar(x, timeframe)</code>. Without, the leaf timeslices.</p></li>
 <li><p><code><a href="https://rdrr.io/r/base/names.html" class="external-link">names()</a></code> on a Calendar returns the timeframe names (identical to
 <code>calendar_timeframes()</code>), NOT the leaftable column names.</p></li>
 </ul></div>
@@ -118,6 +113,8 @@ labels in that timeframe; without, the leaf <code>timeslice</code> ids.</p></li>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 2</span>
 <span class="r-in"><span><span class="fu">calendar_timeslices</span><span class="op">(</span><span class="va">cal</span>, <span class="st">"QUARTER"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "Q1" "Q2" "Q3" "Q4"</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu">calendar_timeslices</span><span class="op">(</span><span class="va">cal</span>, <span class="st">"HOUR"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "Q1_h00" "Q1_h01" "Q1_h02" "Q1_h03" "Q1_h04" "Q1_h05"</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -1,4 +1,4 @@
-# timescales (development version)
+# timescales 0.8.0
 
 ## Breaking changes
 

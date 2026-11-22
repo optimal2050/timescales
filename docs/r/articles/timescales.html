@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">timescales</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.7.2.9000</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -127,7 +127,7 @@ reporting years):</p>
 <span><span class="co">#&gt; Calendar: m12_h24 </span></span>
 <span><span class="co">#&gt; Timeframes (2):</span></span>
 <span><span class="co">#&gt;   - MONTH (12) [token: m12]</span></span>
-<span><span class="co">#&gt;   - HOUR (24) [token: h24]</span></span>
+<span><span class="co">#&gt;   - HOUR (288) [token: h24]</span></span>
 <span><span class="co">#&gt; Leaf timeslices: 288</span></span>
 <span><span class="co">#&gt; year_fraction: 1</span></span>
 <span><span class="co">#&gt; year_start: month=1, day=1</span></span>
@@ -149,12 +149,12 @@ directly.</p>
 <code class="sourceCode R"><span><span class="va">cal_my</span><span class="op">@</span><span class="va">timeframes</span>               <span class="co"># the timeframe hierarchy, coarsest first</span></span>
 <span><span class="co">#&gt; [1] "MONTH" "HOUR"</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="../reference/calendar_leaftable.html">calendar_leaftable</a></span><span class="op">(</span><span class="va">cal_my</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span>          <span class="co"># the leaf table (one row per timeslice)</span></span>
-<span><span class="co">#&gt;   MONTH HOUR       share weight timeslice</span></span>
-<span><span class="co">#&gt; 1   m01  h00 0.003538813     31   m01_h00</span></span>
-<span><span class="co">#&gt; 2   m01  h01 0.003538813     31   m01_h01</span></span>
-<span><span class="co">#&gt; 3   m01  h02 0.003538813     31   m01_h02</span></span>
-<span><span class="co">#&gt; 4   m01  h03 0.003538813     31   m01_h03</span></span>
-<span><span class="va">cal_my</span><span class="op">@</span><span class="va">members</span><span class="op">$</span><span class="va">MONTH</span>             <span class="co"># ordered label vocabulary per timeframe</span></span>
+<span><span class="co">#&gt;   MONTH    HOUR       share weight</span></span>
+<span><span class="co">#&gt; 1   m01 m01_h00 0.003538813     31</span></span>
+<span><span class="co">#&gt; 2   m01 m01_h01 0.003538813     31</span></span>
+<span><span class="co">#&gt; 3   m01 m01_h02 0.003538813     31</span></span>
+<span><span class="co">#&gt; 4   m01 m01_h03 0.003538813     31</span></span>
+<span><span class="va">cal_my</span><span class="op">@</span><span class="va">members</span><span class="op">$</span><span class="va">MONTH</span>             <span class="co"># the ordered members of a timeframe</span></span>
 <span><span class="co">#&gt;  [1] "m01" "m02" "m03" "m04" "m05" "m06" "m07" "m08" "m09" "m10" "m11" "m12"</span></span>
 <span><span class="va">cal_my</span><span class="op">@</span><span class="va">meta</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"name"</span>, <span class="st">"year_fraction"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt; $name</span></span>
@@ -220,7 +220,7 @@ structure figures (icicles and stacks take
 <code><a href="../articles/visualization.html">vignette("visualization")</a></code>:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
-<span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>timeslice <span class="op">=</span> <span class="fu"><a href="../reference/calendar_leaftable.html">calendar_leaftable</a></span><span class="op">(</span><span class="va">cal_my</span><span class="op">)</span><span class="op">$</span><span class="va">timeslice</span><span class="op">)</span></span>
+<span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>timeslice <span class="op">=</span> <span class="fu"><a href="../reference/calendar_queries.html">calendar_timeslices</a></span><span class="op">(</span><span class="va">cal_my</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">x</span><span class="op">$</span><span class="va">load</span> <span class="op">&lt;-</span> <span class="fl">80</span> <span class="op">+</span> <span class="fl">40</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">6</span> <span class="op">*</span> <span class="va">pi</span>, length.out <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_calendar.html">geom_calendar_tile</a></span><span class="op">(</span>calendar <span class="op">=</span> <span class="va">cal_my</span>, z <span class="op">=</span> <span class="st">"load"</span><span class="op">)</span> <span class="op">+</span></span>

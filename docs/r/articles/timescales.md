@@ -38,7 +38,7 @@ cal_my
 #> Calendar: m12_h24 
 #> Timeframes (2):
 #>   - MONTH (12) [token: m12]
-#>   - HOUR (24) [token: h24]
+#>   - HOUR (288) [token: h24]
 #> Leaf timeslices: 288
 #> year_fraction: 1
 #> year_start: month=1, day=1
@@ -67,12 +67,12 @@ A `Calendar` has four parts:
 cal_my@timeframes               # the timeframe hierarchy, coarsest first
 #> [1] "MONTH" "HOUR"
 head(calendar_leaftable(cal_my), 4)          # the leaf table (one row per timeslice)
-#>   MONTH HOUR       share weight timeslice
-#> 1   m01  h00 0.003538813     31   m01_h00
-#> 2   m01  h01 0.003538813     31   m01_h01
-#> 3   m01  h02 0.003538813     31   m01_h02
-#> 4   m01  h03 0.003538813     31   m01_h03
-cal_my@members$MONTH             # ordered label vocabulary per timeframe
+#>   MONTH    HOUR       share weight
+#> 1   m01 m01_h00 0.003538813     31
+#> 2   m01 m01_h01 0.003538813     31
+#> 3   m01 m01_h02 0.003538813     31
+#> 4   m01 m01_h03 0.003538813     31
+cal_my@members$MONTH             # the ordered members of a timeframe
 #>  [1] "m01" "m02" "m03" "m04" "m05" "m06" "m07" "m08" "m09" "m10" "m11" "m12"
 cal_my@meta[c("name", "year_fraction")]
 #> $name
@@ -140,7 +140,7 @@ figures (icicles and stacks take `data =`/`z =`) in
 ``` r
 
 library(ggplot2)
-x <- data.frame(timeslice = calendar_leaftable(cal_my)$timeslice)
+x <- data.frame(timeslice = calendar_timeslices(cal_my))
 x$load <- 80 + 40 * sin(seq(0, 6 * pi, length.out = nrow(x)))
 ggplot(x) +
   geom_calendar_tile(calendar = cal_my, z = "load") +

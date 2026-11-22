@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">timescales</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.7.2.9000</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -83,6 +83,13 @@
 
         </dt>
         <dd>Derive a coarser calendar by truncating the hierarchy at a timeframe</dd>
+
+        <dt>
+
+          <code><a href="upgrade_calendar.html">upgrade_calendar()</a></code>
+
+        </dt>
+        <dd>Bring a Calendar to the current layout</dd>
       </dl></div><div class="section level2">
       <h2 id="navigation-and-subsetting">Navigation and subsetting<a class="anchor" aria-label="anchor" href="#navigation-and-subsetting"></a></h2>
 
@@ -106,6 +113,20 @@
 
         </dt>
         <dd>The leaftable of a Calendar</dd>
+
+        <dt>
+
+          <code><a href="calendar_id.html">calendar_id()</a></code>
+
+        </dt>
+        <dd>The identity of a Calendar</dd>
+
+        <dt>
+
+          <code><a href="calendar_tree.html">calendar_tree()</a></code>
+
+        </dt>
+        <dd>The parts of a Calendar and which of them may change</dd>
 
         <dt>
 
@@ -147,7 +168,7 @@
           <code><a href="filter_calendar.html">filter_calendar()</a></code> <code><a href="filter_calendar.html">`[`(<i>&lt;Calendar&gt;</i>)</a></code> <code><a href="filter_calendar.html">`[`(<i>&lt;timescales::Calendar&gt;</i>)</a></code>
 
         </dt>
-        <dd>Filter a Calendar to selected labels</dd>
+        <dd>Filter a Calendar to selected members</dd>
 
         <dt>
 
@@ -211,7 +232,7 @@
       </dl></div><div class="section level2">
       <h2 id="timeframes">Timeframes<a class="anchor" aria-label="anchor" href="#timeframes"></a></h2>
 
-      <div class="section-desc"><p>The atomic units underneath every calendar.</p></div>
+      <div class="section-desc"><p>The layers of time resolution a calendar is built from.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -285,7 +306,7 @@
 
         <dt>
 
-          <code><a href="recast_to_timebase.html">recast_to_timebase()</a></code> <code><a href="recast_to_timebase.html">recast_from_timebase()</a></code>
+          <code><a href="recast_to_datetime.html">recast_to_datetime()</a></code> <code><a href="recast_to_datetime.html">recast_from_datetime()</a></code>
 
         </dt>
         <dd>Recast timeslice data down to the base grid, and back</dd>
@@ -331,13 +352,6 @@
 
         </dt>
         <dd>Attach a calendar to a dataset</dd>
-
-        <dt>
-
-          <code><a href="bind_calendar.html">bind_calendar()</a></code> <code><a href="bind_calendar.html">calendar_link()</a></code> <code><a href="bind_calendar.html">calendar_id()</a></code>
-
-        </dt>
-        <dd>Bind a table to a Calendar</dd>
 
         <dt>
 

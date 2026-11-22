@@ -11,7 +11,7 @@ storage level, a ramping limit — and by order-constrained clustering."><meta p
 
     <a class="navbar-brand me-2" href="../index.html">timescales</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.7.2.9000</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -94,10 +94,9 @@ leaving the sequence open.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A <code>data.frame</code> with one row per timeslice at <code>timeframe</code>, in
-chronological order: <code>timeslice</code> and <code>next_timeslice</code>, both qualified
-node ids as <code><a href="calendar_queries.html">calendar_timeslices()</a></code> with <code>qualified = TRUE</code> returns
-them. With <code>wrap = FALSE</code>, <code>next_timeslice</code> is <code>NA</code> on the last row of
-each group.</p>
+chronological order: <code>timeslice</code> and <code>next_timeslice</code>, both members of
+<code>timeframe</code> as <code><a href="calendar_queries.html">calendar_timeslices()</a></code> returns them. With
+<code>wrap = FALSE</code>, <code>next_timeslice</code> is <code>NA</code> on the last row of each group.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -105,9 +104,8 @@ each group.</p>
 <em>typical</em> period rather than a one-off interval: a storage level that must
 return to where it started makes the period repeatable, and an open chain
 lets the model empty the store for free on the last slice.</p>
-<p>Grouping under <code>within</code> uses each node's whole path, not its label, so a
-calendar whose hour labels repeat under every day chains each day
-separately rather than pooling the twenty-four labels into one group.</p>
+<p>Grouping under <code>within</code> is by the member of <code>within</code> each timeslice
+belongs to, so the hours of every day chain separately.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

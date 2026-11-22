@@ -241,7 +241,7 @@ Catalog calendars weight timeslices by real duration:
 ``` r
 
 m12 <- calendars$m12
-data.frame(timeslice = calendar_leaftable(m12)$timeslice, share = round(calendar_leaftable(m12)$share, 4))[1:3, ]
+data.frame(timeslice = calendar_timeslices(m12), share = round(calendar_leaftable(m12)$share, 4))[1:3, ]
 #>   timeslice  share
 #> 1       m01 0.0849
 #> 2       m02 0.0767
@@ -262,7 +262,7 @@ calendars$d365_h24    # 8,760 hourly timeslices, the full-resolution classic
 #> Calendar: d365_h24 
 #> Timeframes (2):
 #>   - YDAY (365) [token: d365, alignment: drop_feb29]
-#>   - HOUR (24) [token: h24]
+#>   - HOUR (8760) [token: h24]
 #> Leaf timeslices: 8760
 #> year_fraction: 1
 #> year_start: month=1, day=1
@@ -271,7 +271,7 @@ calendars$m12_h24     # 288 timeslices: representative day per month
 #> Calendar: m12_h24 
 #> Timeframes (2):
 #>   - MONTH (12) [token: m12]
-#>   - HOUR (24) [token: h24]
+#>   - HOUR (288) [token: h24]
 #> Leaf timeslices: 288
 #> year_fraction: 1
 #> year_start: month=1, day=1
@@ -280,7 +280,7 @@ calendars$q4_h24      # 96 timeslices: representative day per quarter
 #> Calendar: q4_h24 
 #> Timeframes (2):
 #>   - QUARTER (4) [token: q4]
-#>   - HOUR (24) [token: h24]
+#>   - HOUR (96) [token: h24]
 #> Leaf timeslices: 96
 #> year_fraction: 1
 #> year_start: month=1, day=1
@@ -297,12 +297,12 @@ md <- calendars$m12_md365
 nrow(calendar_leaftable(md))
 #> [1] 365
 head(calendar_leaftable(md)[calendar_leaftable(md)$MONTH == "m02", ], 2)
-#>    MONTH MDAY       share timeslice weight
-#> 32   m02  d01 0.002739726   m02_d01     24
-#> 33   m02  d02 0.002739726   m02_d02     24
+#>    MONTH    MDAY       share weight
+#> 32   m02 m02_d01 0.002739726     24
+#> 33   m02 m02_d02 0.002739726     24
 tail(calendar_leaftable(md)[calendar_leaftable(md)$MONTH == "m02", ], 1)   # Feb ends at d28
-#>    MONTH MDAY       share timeslice weight
-#> 59   m02  d28 0.002739726   m02_d28     24
+#>    MONTH    MDAY       share weight
+#> 59   m02 m02_d28 0.002739726     24
 datetime_to_timeslice(as.Date(c("2021-03-15", "2020-02-29")), md)  # Feb 29 -> NA
 #> [1] "m03_d15" NA
 ```
@@ -436,11 +436,15 @@ head(calendar_layout(calendars$q4_h24), 7)
 `gg_calendar(type = "heatmap")` is the data-on-calendar heatmap: it
 takes a `data.frame` keyed by timeslice (or none, which shows the share
 structure). The layout follows the hierarchy — finest timeframe on y,
-next on x, coarser timeframes as facets:
+next on x, coarser timeframes as facets.
+
+The axes carry the token labels of the timeframes, so `m12_h24` is a
+grid of 12 months by 24 hours of the day, although `HOUR` has 288
+members (one per month and hour):
 
 ``` r
 
-x <- data.frame(timeslice = calendar_leaftable(calendars$m12_h24)$timeslice)
+x <- data.frame(timeslice = calendar_timeslices(calendars$m12_h24))
 x$load <- 80 + 40 * sin(seq(0, 6 * pi, length.out = nrow(x)))
 gg_calendar(calendars$m12_h24, data = x, z = "load", palette = "C",
             type = "heatmap")
@@ -469,7 +473,7 @@ fiscal calendars facet April-first:
 ``` r
 
 cal <- calendar("fy04_d365")
-x <- data.frame(timeslice = calendar_leaftable(cal)$timeslice,
+x <- data.frame(timeslice = calendar_timeslices(cal),
                 v = cumsum(rnorm(365)))
 gg_calendar(cal, data = x, z = "v", year = 2021, type = "wall")
 ```
@@ -491,7 +495,7 @@ under `rule = "sum"`:
 
 ``` r
 
-x <- data.frame(timeslice = calendar_leaftable(calendars$m12)$timeslice,
+x <- data.frame(timeslice = calendar_timeslices(calendars$m12),
                 energy = c(310, 280, 300, 250, 220, 230,
                            260, 270, 240, 250, 280, 320))
 recast_calendar(x, calendars$m12, calendars$s4, year = 2021, rule = "sum",

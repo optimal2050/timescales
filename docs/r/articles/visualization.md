@@ -147,7 +147,9 @@ Once data lives on timeslices,
 [`geom_calendar_tile()`](https://optimal2050.github.io/timescales/r/reference/geom_calendar.md)
 draws it directly, and
 [`join_calendar()`](https://optimal2050.github.io/timescales/r/reference/join_calendar.md)
-attaches timeframe columns for manual workflows:
+attaches timeframe columns for manual workflows. The tile axes are the
+token labels of the two timeframes (months `m01`..`m12` by hours
+`h00`..`h23`), so the 288 timeslices of `m12_h24` fill a 12 x 24 grid:
 
 ``` r
 
@@ -300,15 +302,19 @@ panel |>
 Diurnal profiles by season come from recasting to `s4_h24` and letting
 [`join_calendar()`](https://optimal2050.github.io/timescales/r/reference/join_calendar.md)
 attach the timeframe columns (prefixed by the calendar’s name, so
-several calendars can coexist on one dataset):
+several calendars can coexist on one dataset). A timeframe column holds
+the members of the timeframe: `s4_h24.HOUR` is `WIN_h00`, one value per
+season and hour. The hour of the day is the token label of that member,
+which `tokens = TRUE` attaches as `s4_h24.token.HOUR`, an ordered factor
+`h00`..`h23`:
 
 ``` r
 
 panel |>
   recast_calendar(cal, calendars$s4_h24, year = 2019,
                   rule = "weighted_mean") |>
-  join_calendar(calendars$s4_h24, timeframes = TRUE) |>
-  ggplot(aes(`s4_h24.HOUR`, T10M,
+  join_calendar(calendars$s4_h24, timeframes = TRUE, tokens = TRUE) |>
+  ggplot(aes(`s4_h24.token.HOUR`, T10M,
              color = `s4_h24.SEASON`, group = `s4_h24.SEASON`)) +
   geom_line(linewidth = 0.8) +
   facet_wrap(~city) +

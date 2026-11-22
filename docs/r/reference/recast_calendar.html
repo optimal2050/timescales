@@ -27,7 +27,7 @@ the grid route."><meta property="og:image" content="https://optimal2050.github.i
 
     <a class="navbar-brand me-2" href="../index.html">timescales</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.7.2.9000</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -119,7 +119,8 @@ are preserved as identifiers.</p></dd>
 <dt id="arg-target">target<a class="anchor" aria-label="anchor" href="#arg-target"></a></dt>
 <dd><p>Destination <code><a href="Calendar.html">Calendar</a></code>, or a timeframe name of <code>source</code>
 (including <code>"ANNUAL"</code>) for within-calendar aggregation via
-<code><a href="prune_calendar.html">prune_calendar()</a></code>.</p></dd>
+<code><a href="prune_calendar.html">prune_calendar()</a></code>; the result is then keyed by the members of that
+timeframe.</p></dd>
 
 
 <dt id="arg-year">year<a class="anchor" aria-label="anchor" href="#arg-year"></a></dt>
@@ -197,9 +198,9 @@ grouping columns, so panel data recasts correctly in one call; this is
 what makes mixed pipelines like
 <code>x |&gt; recast_calendar(...) |&gt; recast_geoscale(...)</code> work. Columns named like
 <code>source</code>'s timeframes are treated as timeslice attributes and dropped.</p>
-<p>The public halves of the route are <code><a href="recast_to_timebase.html">recast_to_timebase()</a></code> and
-<code><a href="recast_to_timebase.html">recast_from_timebase()</a></code>; <code>recast_calendar(x, from, to)</code> is equivalent to
-<code>recast_from_timebase(recast_to_timebase(x, from), to)</code>.</p>
+<p>The public halves of the route are <code><a href="recast_to_datetime.html">recast_to_datetime()</a></code> and
+<code><a href="recast_to_datetime.html">recast_from_datetime()</a></code>; <code>recast_calendar(x, from, to)</code> is equivalent to
+<code>recast_from_datetime(recast_to_datetime(x, from), to)</code>.</p>
 <p>Rules (see <code><a href="CALENDAR_RULES.html">CALENDAR_RULES</a></code>): <code>"sum"</code> splits each source value equally
 across its timeslice's grid points before summing up, so totals are
 conserved. <code>"weighted_mean"</code> weights by the declared <code>leaves$share</code> of
@@ -262,7 +263,7 @@ the result is materialised.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Within-calendar aggregation, and the ANNUAL root</span></span></span>
 <span class="r-in"><span><span class="va">cal</span> <span class="op">&lt;-</span> <span class="fu"><a href="calendar_build.html">calendar_build</a></span><span class="op">(</span><span class="st">"q4"</span>, <span class="st">"h24"</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="va">xh</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>timeslice <span class="op">=</span> <span class="fu"><a href="calendar_leaftable.html">calendar_leaftable</a></span><span class="op">(</span><span class="va">cal</span><span class="op">)</span><span class="op">$</span><span class="va">timeslice</span>, energy <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">xh</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>timeslice <span class="op">=</span> <span class="fu"><a href="calendar_queries.html">calendar_timeslices</a></span><span class="op">(</span><span class="va">cal</span><span class="op">)</span>, energy <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">recast_calendar</span><span class="op">(</span><span class="va">xh</span>, <span class="va">cal</span>, target <span class="op">=</span> <span class="st">"ANNUAL"</span>, year <span class="op">=</span> <span class="fl">2021</span>, rule <span class="op">=</span> <span class="st">"sum"</span><span class="op">)</span>  <span class="co"># 96</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   timeslice energy</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1    ANNUAL     96</span>

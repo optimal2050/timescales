@@ -1,17 +1,17 @@
 # Recast timeslice data down to the base grid, and back
 
 The two public halves of the `A -> base -> B` route:
-`recast_to_timebase()` projects timeslice-keyed data DOWN to the base
-datetime grid (one row per grid point), and `recast_from_timebase()`
+`recast_to_datetime()` projects timeslice-keyed data DOWN to the base
+datetime grid (one row per grid point), and `recast_from_datetime()`
 aggregates datetime-keyed data UP into a calendar's timeslices. Their
 composition is
 [`recast_calendar()`](https://optimal2050.github.io/timescales/r/reference/recast_calendar.md):
-`recast_from_timebase(recast_to_timebase(x, from), to)`.
+`recast_from_datetime(recast_to_datetime(x, from), to)`.
 
 ## Usage
 
 ``` r
-recast_to_timebase(
+recast_to_datetime(
   data,
   calendar,
   year = NULL,
@@ -24,7 +24,7 @@ recast_to_timebase(
   collect = NULL
 )
 
-recast_from_timebase(
+recast_from_datetime(
   data,
   calendar,
   year = NULL,
@@ -42,28 +42,29 @@ recast_from_timebase(
 
 - data:
 
-  The data: for `recast_to_timebase()` keyed by timeslice (`key` column,
+  The data: for `recast_to_datetime()` keyed by timeslice (`key` column,
   plus an optional `year` column for multi-year data); for
-  `recast_from_timebase()` keyed by a POSIXct `datetime` column.
+  `recast_from_datetime()` keyed by a POSIXct `datetime` column.
 
 - calendar:
 
   The
   [`Calendar`](https://optimal2050.github.io/timescales/r/reference/Calendar.md)
-  the data is keyed in (`to_base`) or aggregated into (`from_base`).
+  the data is keyed in (`to_datetime`) or aggregated into
+  (`from_datetime`).
 
 - year:
 
-  Model year(s) for the grid. `recast_to_timebase()`: defaults to the
+  Model year(s) for the grid. `recast_to_datetime()`: defaults to the
   distinct values of `data$year` when present (required otherwise).
-  `recast_from_timebase()`: defaults to the span of years observed in
+  `recast_from_datetime()`: defaults to the span of years observed in
   `data$datetime` (padded one year each side for year_start offsets).
 
 - key:
 
-  `to_base`: the timeslice key column, default `"timeslice"` (falling
-  back to a column named like the calendar). `from_base`: the datetime
-  column, default `"datetime"`.
+  `to_datetime`: the timeslice key column, default `"timeslice"`
+  (falling back to a column named like the calendar). `from_datetime`:
+  the datetime column, default `"datetime"`.
 
 - values, rule, by, tz:
 
@@ -72,7 +73,7 @@ recast_from_timebase(
 
 - attach_weight:
 
-  `to_base` only: attach the `weight` column (default `TRUE`).
+  `to_datetime` only: attach the `weight` column (default `TRUE`).
 
 - collect:
 
@@ -80,15 +81,15 @@ recast_from_timebase(
 
 - na_action:
 
-  `from_base` only: what to do with rows whose datetime the calendar
+  `from_datetime` only: what to do with rows whose datetime the calendar
   does not cover – `"drop"` (default, warning), `"error"`, or `"keep"`
   (an `NA` timeslice row).
 
 ## Value
 
-`recast_to_timebase()`: one row per (grid point x identifier
+`recast_to_datetime()`: one row per (grid point x identifier
 combination) with columns `datetime`, `year`, identifiers, values (and
-`weight`). `recast_from_timebase()`: one row per (year x timeslice x
+`weight`). `recast_from_datetime()`: one row per (year x timeslice x
 identifier combination) with columns `key`-named timeslice, `year`,
 identifiers, values. Both in the input's class; lazy in, lazy out.
 
@@ -116,7 +117,7 @@ grid.
 ``` r
 m12 <- calendar_build("m12")
 x <- data.frame(timeslice = sprintf("m%02d", 1:12), energy = 1:12)
-g <- recast_to_timebase(x, m12, year = 2021, rule = "sum", by = "day")
+g <- recast_to_datetime(x, m12, year = 2021, rule = "sum", by = "day")
 head(g)
 #>     datetime year     energy      weight
 #> 1 2021-01-01 2021 0.03225806 0.002739726
@@ -129,7 +130,7 @@ sum(g$energy)  # 78 -- totals conserve
 #> [1] 78
 
 q4 <- calendar_build("q4")
-recast_from_timebase(g, q4, rule = "sum", by = "day")
+recast_from_datetime(g, q4, rule = "sum", by = "day")
 #>   timeslice year energy
 #> 1        Q1 2021      6
 #> 2        Q2 2021     15

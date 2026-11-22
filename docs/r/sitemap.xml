@@ -17,7 +17,6 @@
 <url><loc>https://optimal2050.github.io/timescales/r/reference/ALIGNMENT_RULES.html</loc></url>
 <url><loc>https://optimal2050.github.io/timescales/r/reference/as_timeframe.html</loc></url>
 <url><loc>https://optimal2050.github.io/timescales/r/reference/base_calendar.html</loc></url>
-<url><loc>https://optimal2050.github.io/timescales/r/reference/bind_calendar.html</loc></url>
 <url><loc>https://optimal2050.github.io/timescales/r/reference/Calendar.html</loc></url>
 <url><loc>https://optimal2050.github.io/timescales/r/reference/calendars.html</loc></url>
 <url><loc>https://optimal2050.github.io/timescales/r/reference/calendar_ancestry.html</loc></url>
@@ -27,6 +26,7 @@
 <url><loc>https://optimal2050.github.io/timescales/r/reference/calendar_coverage.html</loc></url>
 <url><loc>https://optimal2050.github.io/timescales/r/reference/calendar_family.html</loc></url>
 <url><loc>https://optimal2050.github.io/timescales/r/reference/calendar_from_leaftable.html</loc></url>
+<url><loc>https://optimal2050.github.io/timescales/r/reference/calendar_id.html</loc></url>
 <url><loc>https://optimal2050.github.io/timescales/r/reference/calendar_layout.html</loc></url>
 <url><loc>https://optimal2050.github.io/timescales/r/reference/calendar_leaftable.html</loc></url>
 <url><loc>https://optimal2050.github.io/timescales/r/reference/calendar_map.html</loc></url>
@@ -36,6 +36,7 @@
 <url><loc>https://optimal2050.github.io/timescales/r/reference/calendar_queries.html</loc></url>
 <url><loc>https://optimal2050.github.io/timescales/r/reference/CALENDAR_RULES.html</loc></url>
 <url><loc>https://optimal2050.github.io/timescales/r/reference/calendar_share.html</loc></url>
+<url><loc>https://optimal2050.github.io/timescales/r/reference/calendar_tree.html</loc></url>
 <url><loc>https://optimal2050.github.io/timescales/r/reference/calendar_wall_layout.html</loc></url>
 <url><loc>https://optimal2050.github.io/timescales/r/reference/calendar_weekdays.html</loc></url>
 <url><loc>https://optimal2050.github.io/timescales/r/reference/clear_calendar_maps.html</loc></url>
@@ -54,7 +55,7 @@
 <url><loc>https://optimal2050.github.io/timescales/r/reference/merra2_cities.html</loc></url>
 <url><loc>https://optimal2050.github.io/timescales/r/reference/prune_calendar.html</loc></url>
 <url><loc>https://optimal2050.github.io/timescales/r/reference/recast_calendar.html</loc></url>
-<url><loc>https://optimal2050.github.io/timescales/r/reference/recast_to_timebase.html</loc></url>
+<url><loc>https://optimal2050.github.io/timescales/r/reference/recast_to_datetime.html</loc></url>
 <url><loc>https://optimal2050.github.io/timescales/r/reference/reexports.html</loc></url>
 <url><loc>https://optimal2050.github.io/timescales/r/reference/register_calendar_conversion.html</loc></url>
 <url><loc>https://optimal2050.github.io/timescales/r/reference/register_calendar_map.html</loc></url>
@@ -64,5 +65,6 @@
 <url><loc>https://optimal2050.github.io/timescales/r/reference/timescales-package.html</loc></url>
 <url><loc>https://optimal2050.github.io/timescales/r/reference/timeslice_conversions.html</loc></url>
 <url><loc>https://optimal2050.github.io/timescales/r/reference/timeslice_datetime.html</loc></url>
+<url><loc>https://optimal2050.github.io/timescales/r/reference/upgrade_calendar.html</loc></url>
 </urlset>
 

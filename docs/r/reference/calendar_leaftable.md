@@ -54,25 +54,26 @@ fortify(model, data, ...)
 ## Value
 
 A `data.frame`: one row per timeslice, with the timeframe columns plus
-`timeslice`, `share`, `weight`.
+`share` and `weight`. Each timeframe column holds the member of the row
+at that timeframe; the finest one holds the leaf timeslices.
 
 ## Examples
 
 ``` r
 head(calendar_leaftable(calendar("m12")))
-#>   MONTH      share weight timeslice
-#> 1   m01 0.08493151    744       m01
-#> 2   m02 0.07671233    672       m02
-#> 3   m03 0.08493151    744       m03
-#> 4   m04 0.08219178    720       m04
-#> 5   m05 0.08493151    744       m05
-#> 6   m06 0.08219178    720       m06
+#>   MONTH      share weight
+#> 1   m01 0.08493151    744
+#> 2   m02 0.07671233    672
+#> 3   m03 0.08493151    744
+#> 4   m04 0.08219178    720
+#> 5   m05 0.08493151    744
+#> 6   m06 0.08219178    720
 head(as.data.frame(calendar("m12")))
-#>   MONTH      share weight timeslice
-#> 1   m01 0.08493151    744       m01
-#> 2   m02 0.07671233    672       m02
-#> 3   m03 0.08493151    744       m03
-#> 4   m04 0.08219178    720       m04
-#> 5   m05 0.08493151    744       m05
-#> 6   m06 0.08219178    720       m06
+#>   MONTH      share weight
+#> 1   m01 0.08493151    744
+#> 2   m02 0.07671233    672
+#> 3   m03 0.08493151    744
+#> 4   m04 0.08219178    720
+#> 5   m05 0.08493151    744
+#> 6   m06 0.08219178    720
 ```

@@ -11,7 +11,7 @@ optionally pin down the per-timeframe vocabulary and model-level metadata."><met
 
     <a class="navbar-brand me-2" href="../index.html">timescales</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.7.2.9000</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -70,6 +70,7 @@ optionally pin down the per-timeframe vocabulary and model-level metadata.</p>
 <span>  utc_offset_minutes <span class="op">=</span> <span class="fl">0L</span>,</span>
 <span>  year_fraction <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  row_order <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"nested"</span>, <span class="st">"given"</span><span class="op">)</span>,</span>
+<span>  layout <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"nested"</span>, <span class="st">"bare"</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -80,10 +81,12 @@ optionally pin down the per-timeframe vocabulary and model-level metadata.</p>
 
 <dl><dt id="arg-leaftable">leaftable<a class="anchor" aria-label="anchor" href="#arg-leaftable"></a></dt>
 <dd><p>A <code>data.frame</code> with one row per leaf timeslice. Must
-contain:</p><ul><li><p>one column per timeframe named in <code>timeframes</code></p></li>
+contain:</p><ul><li><p>one column per timeframe named in <code>timeframes</code>, in either form
+described below</p></li>
 <li><p><code>share</code> — numeric &gt; 0; sums to <code>year_fraction</code></p></li>
 <li><p><code>weight</code> — numeric &gt;= 0; user-defined importance weight</p></li>
-<li><p>(optional) <code>timeslice</code> — unique character ID; auto-generated if missing</p></li>
+<li><p>(optional, bare labels only) <code>timeslice</code> — unique character ID of
+each leaf</p></li>
 </ul></dd>
 
 
@@ -93,8 +96,9 @@ first). Each must appear as a column in <code>leaftable</code>.</p></dd>
 
 
 <dt id="arg-members">members<a class="anchor" aria-label="anchor" href="#arg-members"></a></dt>
-<dd><p>Optional named list giving the full ordered member set per
-timeframe. If <code>NULL</code>, derived from <code>unique(leaftable[[tf]])</code> in
+<dd><p>Optional named list giving the full ordered set of values
+per timeframe column (members, or bare labels in that form); it fixes
+the member order. If <code>NULL</code>, derived from <code>unique(leaftable[[tf]])</code> in
 first-appearance order.</p></dd>
 
 
@@ -121,6 +125,11 @@ first, each in its member order (for a calendar, chronological order);
 <code>"given"</code> keeps the rows as supplied.</p></dd>
 
 
+<dt id="arg-layout">layout<a class="anchor" aria-label="anchor" href="#arg-layout"></a></dt>
+<dd><p>How the timeframe columns are read: <code>"auto"</code> (default),
+<code>"nested"</code> or <code>"bare"</code>; see the section below.</p></dd>
+
+
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Additional named entries appended to <code>meta</code> (free-form).</p></dd>
 
@@ -128,6 +137,28 @@ first, each in its member order (for a calendar, chronological order);
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A <code><a href="Calendar.html">Calendar</a></code> object.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="two-forms-of-the-table">Two forms of the table<a class="anchor" aria-label="anchor" href="#two-forms-of-the-table"></a></h2>
+
+
+<p>The timeframe columns are read in one of two forms.</p><ul><li><p><strong>Members</strong> (<code>layout = "nested"</code>). Each timeframe column holds the member
+of its row at that timeframe: <code>MONTH</code> = <code>m01</code>, <code>HOUR</code> = <code>m01_h00</code>. The
+finest column identifies the rows. This is the layout a <code><a href="Calendar.html">Calendar</a></code>
+stores, and what <code><a href="calendar_leaftable.html">calendar_leaftable()</a></code> returns. A column whose codes
+cross-cut the others (a grouping added on top) is kept as given.</p></li>
+<li><p><strong>Bare labels</strong> (<code>layout = "bare"</code>). Each timeframe column holds the
+label of its row inside the parent: <code>MONTH</code> = <code>m01</code>, <code>HOUR</code> = <code>h00</code>,
+repeated under every month. The members are composed from them as the
+<code>_</code>-joined path of the row (<code>m01_h00</code>). A <code>timeslice</code> column, when
+present, names the leaf timeslices instead; the labels of the finest
+timeframe are then kept in <code>meta$member_labels</code>, since they cannot be
+read off those names.</p></li>
+</ul><p><code>layout = "auto"</code> (default) reads the table as bare labels when it has a
+<code>timeslice</code> column or when the finest timeframe column does not identify
+the rows, and as members otherwise. A table of bare labels whose finest
+column happens to be unique (quarters and months, say) is therefore taken
+as members unless <code>layout = "bare"</code> is given.</p>
     </div>
 
     <div class="section level2">
@@ -147,6 +178,24 @@ first, each in its member order (for a calendar, chronological order);
 <span class="r-out co"><span class="r-pr">#&gt;</span> year_fraction: 1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> year_start: month=1, day=1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> utc_offset_minutes: 0</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Bare labels: two seasons by day and night</span></span></span>
+<span class="r-in"><span><span class="va">bare</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  SEASON <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"WIN"</span>, <span class="st">"SUM"</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">2</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  PART   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"DAY"</span>, <span class="st">"NIGHT"</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  share  <span class="op">=</span> <span class="fl">0.25</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">sn</span> <span class="op">&lt;-</span> <span class="fu">calendar_from_leaftable</span><span class="op">(</span><span class="va">bare</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"SEASON"</span>, <span class="st">"PART"</span><span class="op">)</span>, name <span class="op">=</span> <span class="st">"s2_p2"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="calendar_queries.html">calendar_timeslices</a></span><span class="op">(</span><span class="va">sn</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "WIN_DAY"   "WIN_NIGHT" "SUM_DAY"   "SUM_NIGHT"</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># The same calendar from its members</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="calendar_queries.html">calendar_timeslices</a></span><span class="op">(</span><span class="fu">calendar_from_leaftable</span><span class="op">(</span></span></span>
+<span class="r-in"><span>    <span class="fu"><a href="calendar_leaftable.html">calendar_leaftable</a></span><span class="op">(</span><span class="va">sn</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"SEASON"</span>, <span class="st">"PART"</span><span class="op">)</span>, name <span class="op">=</span> <span class="st">"s2_p2"</span><span class="op">)</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  <span class="fu"><a href="calendar_queries.html">calendar_timeslices</a></span><span class="op">(</span><span class="va">sn</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

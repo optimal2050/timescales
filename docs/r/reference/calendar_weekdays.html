@@ -17,7 +17,7 @@ fiscal weeks from April 1) and meta$utc_offset_minutes."><meta property="og:imag
 
     <a class="navbar-brand me-2" href="../index.html">timescales</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.7.2.9000</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -94,7 +94,8 @@ layer via <code><a href="prune_calendar.html">prune_calendar()</a></code>.</p></
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A <code>data.frame</code>, one row per day of the day layer, in calendar
-order: <code>timeslice</code> (day-level node ID), <code>date</code> (<code>Date</code>, <code>NA</code> where
+order: <code>timeslice</code> (the member of the day timeframe), <code>date</code> (<code>Date</code>,
+<code>NA</code> where
 the stylized day has no real date), <code>MONTH</code> (facet key: the
 calendar's MONTH members when present, else the Gregorian
 <code>m01..m12</code> template; fiscal-ordered under a nontrivial

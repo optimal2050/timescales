@@ -1,8 +1,12 @@
 # Navigate a Calendar hierarchy
 
-Labels related to `label` across timeframes — the time-side mirror of
+Members related to the selected members across timeframes — the
+time-side mirror of
 [`geoscales::geoscale_children()`](https://optimal2050.github.io/geoscales/r/reference/geoscale_navigate.html)
-and friends. Timeframes nest strictly, so these are exact partitions:
+and friends. Members are nodes of the hierarchy (`m01` at `MONTH`,
+`m01_h00` at `HOUR`), so these are exact partitions: the parent of
+`m01_h00` at `MONTH` is `m01`, and the children of `m01` at `HOUR` are
+its 24 hours.
 
 ## Usage
 
@@ -10,32 +14,36 @@ and friends. Timeframes nest strictly, so these are exact partitions:
 calendar_children(
   x,
   timeframe,
-  label,
+  timeslice = NULL,
   target = NULL,
+  token = NULL,
   to = lifecycle::deprecated()
 )
 
 calendar_parents(
   x,
   timeframe,
-  label,
+  timeslice = NULL,
   target = NULL,
+  token = NULL,
   to = lifecycle::deprecated()
 )
 
 calendar_descendants(
   x,
   timeframe,
-  label,
+  timeslice = NULL,
   target = NULL,
+  token = NULL,
   to = lifecycle::deprecated()
 )
 
 calendar_ancestors(
   x,
   timeframe,
-  label,
+  timeslice = NULL,
   target = NULL,
+  token = NULL,
   to = lifecycle::deprecated()
 )
 ```
@@ -49,11 +57,11 @@ calendar_ancestors(
 
 - timeframe:
 
-  The timeframe `label` lives at.
+  The timeframe the selected members live at.
 
-- label:
+- timeslice:
 
-  One or more labels at `timeframe`.
+  One or more members of `timeframe`, by name.
 
 - target:
 
@@ -61,15 +69,22 @@ calendar_ancestors(
   (children/parents) or the full transitive range
   (descendants/ancestors).
 
+- token:
+
+  One or more token labels of `timeframe` (`"h00"`); selects every
+  member carrying one of them (hour 0 of every month). Give `timeslice`
+  or `token`, not both; `token` on a timeframe without a token is an
+  error.
+
 - to:
 
   Deprecated name of `target`.
 
 ## Value
 
-`calendar_children()` / `calendar_parents()` return a character vector;
-`calendar_descendants()` / `calendar_ancestors()` a
-`data.frame(timeframe, label)`.
+`calendar_children()` / `calendar_parents()` return a character vector
+of members; `calendar_descendants()` / `calendar_ancestors()` a
+`data.frame(timeframe, timeslice)`.
 
 ## Details
 
@@ -86,8 +101,11 @@ calendar_ancestors(
 ``` r
 cal <- calendar("q4_h24")
 calendar_children(cal, "QUARTER", "Q1")
-#>  [1] "h00" "h01" "h02" "h03" "h04" "h05" "h06" "h07" "h08" "h09" "h10" "h11"
-#> [13] "h12" "h13" "h14" "h15" "h16" "h17" "h18" "h19" "h20" "h21" "h22" "h23"
-calendar_parents(cal, "HOUR", "h00")
+#>  [1] "Q1_h00" "Q1_h01" "Q1_h02" "Q1_h03" "Q1_h04" "Q1_h05" "Q1_h06" "Q1_h07"
+#>  [9] "Q1_h08" "Q1_h09" "Q1_h10" "Q1_h11" "Q1_h12" "Q1_h13" "Q1_h14" "Q1_h15"
+#> [17] "Q1_h16" "Q1_h17" "Q1_h18" "Q1_h19" "Q1_h20" "Q1_h21" "Q1_h22" "Q1_h23"
+calendar_parents(cal, "HOUR", "Q1_h00")
+#> [1] "Q1"
+calendar_parents(cal, "HOUR", token = "h00")
 #> [1] "Q1" "Q2" "Q3" "Q4"
 ```

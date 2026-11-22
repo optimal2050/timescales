@@ -38,7 +38,8 @@ print(x, ...)
 
 [`summary()`](https://rdrr.io/r/base/summary.html) returns a list of
 class `"summary_Calendar"`: `name`, `desc`, `timeframes` (named member
-counts), `n_timeslices`, `year_fraction`, `coverage` (see
+counts), `tokens` (the token of each timeframe built from one),
+`n_timeslices`, `year_fraction`, `coverage` (see
 [`calendar_coverage()`](https://optimal2050.github.io/timescales/r/reference/calendar_coverage.md)),
 `sampled`, `parent_name`, `coverage_class`/`regularity` (catalog designs
 only), `share_range`, `weight_range`, `year_start`,
@@ -49,7 +50,8 @@ only), `share_range`, `weight_range`, `year_start`,
 ``` r
 summary(calendar("m12_h24"))
 #> <summary of Calendar 'm12_h24' >
-#>   timeframes:     MONTH (12) / HOUR (24)
+#>   timeframes:     MONTH (12) / HOUR (288)
+#>   tokens:         MONTH = m12, HOUR = h24
 #>   timeslices:     288
 #>   year_fraction:  1
 #>   catalog:        representative, regular
@@ -60,6 +62,7 @@ summary(calendar("m12_h24"))
 summary(filter_calendar(calendar("s4_h24"), "SEASON", "WIN"))
 #> <summary of Calendar 's4_h24[SEASON:WIN]' >
 #>   timeframes:     SEASON (1) / HOUR (24)
+#>   tokens:         SEASON = s4, HOUR = h24
 #>   timeslices:     24
 #>   year_fraction:  0.246575
 #>   SAMPLED:        share 24.7%, weight 24.7% of 's4_h24'

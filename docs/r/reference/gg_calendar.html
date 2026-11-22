@@ -13,7 +13,7 @@ ggplot; plot() draws it and returns it invisibly."><meta property="og:image" con
 
     <a class="navbar-brand me-2" href="../index.html">timescales</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.7.2.9000</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -174,8 +174,8 @@ adds no fill scale at all, so a custom one can be supplied.</p></dd>
 
 <dt id="arg-labels">labels<a class="anchor" aria-label="anchor" href="#arg-labels"></a></dt>
 <dd><p>What is labelled. <code>NULL</code> (default) is the type's own.
-Icicle: <code>"name"</code> (the member value, e.g. <code>h00</code>; the default),
-<code>"timeslice"</code> (the full path, e.g. <code>Q1_h00</code>) or <code>"none"</code>; <code>TRUE</code> and
+Icicle: <code>"name"</code> (the token label, e.g. <code>h00</code>; the default),
+<code>"timeslice"</code> (the member, e.g. <code>Q1_h00</code>) or <code>"none"</code>; <code>TRUE</code> and
 <code>FALSE</code> are shorthands. Stack: a character vector of timeframes whose
 member names are drawn on their plane (<code>TRUE</code> = all; default none).
 Wall: <code>TRUE</code> (default) draws the day numbers. The heatmap has no labels.</p></dd>
@@ -336,7 +336,9 @@ shares, with segments visibly nesting into the plane above. Without
 
 <p>Data on a timeframe grid: finest timeframe on y, next-finest on x,
 anything coarser as facets (overridable via <code>x_tf</code>/<code>y_tf</code>/<code>facet_tf</code>).
-Without <code>data</code>, the calendar's own <code>share</code> is drawn.</p>
+The axes carry the token labels of the timeframes, so <code>m12_h24</code> is a
+12 x 24 grid of months by hours of the day. Without <code>data</code>, the
+calendar's own <code>share</code> is drawn.</p>
     </div>
     <div class="section level2">
     <h2 id="wall-type-wall-">Wall (<code>type = "wall"</code>)<a class="anchor" aria-label="anchor" href="#wall-type-wall-"></a></h2>

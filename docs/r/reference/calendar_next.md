@@ -40,11 +40,11 @@ calendar_next(x, timeframe = NULL, within = NULL, wrap = TRUE)
 ## Value
 
 A `data.frame` with one row per timeslice at `timeframe`, in
-chronological order: `timeslice` and `next_timeslice`, both qualified
-node ids as
+chronological order: `timeslice` and `next_timeslice`, both members of
+`timeframe` as
 [`calendar_timeslices()`](https://optimal2050.github.io/timescales/r/reference/calendar_queries.md)
-with `qualified = TRUE` returns them. With `wrap = FALSE`,
-`next_timeslice` is `NA` on the last row of each group.
+returns them. With `wrap = FALSE`, `next_timeslice` is `NA` on the last
+row of each group.
 
 ## Details
 
@@ -53,9 +53,8 @@ A cycle is the default because an energy-system calendar represents a
 must return to where it started makes the period repeatable, and an open
 chain lets the model empty the store for free on the last slice.
 
-Grouping under `within` uses each node's whole path, not its label, so a
-calendar whose hour labels repeat under every day chains each day
-separately rather than pooling the twenty-four labels into one group.
+Grouping under `within` is by the member of `within` each timeslice
+belongs to, so the hours of every day chain separately.
 
 ## See also
 

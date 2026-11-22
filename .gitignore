@@ -63,3 +63,6 @@ Thumbs.db
 # Working / temp
 tmp/
 .positai
+
+# archived material, not part of the package
+/drafts/

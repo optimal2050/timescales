@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">timescales</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.7.2.9000</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -48,14 +48,38 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="timescales-development-version">timescales (development version)<a class="anchor" aria-label="anchor" href="#timescales-development-version"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.8.0" id="timescales-080">timescales 0.8.0<a class="anchor" aria-label="anchor" href="#timescales-080"></a></h2>
 <div class="section level3">
-<h3 id="breaking-changes-development-version">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-development-version"></a></h3>
-<ul><li>The first argument of <code><a href="../reference/recast_calendar.html">recast_calendar()</a></code>, <code><a href="../reference/recast_to_timebase.html">recast_to_timebase()</a></code>, <code><a href="../reference/recast_to_timebase.html">recast_from_timebase()</a></code> and <code><a href="../reference/join_calendar.html">join_calendar()</a></code> is <code>data</code> (was <code>x</code>).</li>
+<h3 id="breaking-changes-0-8-0">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-0-8-0"></a></h3>
+<ul><li>
+<code><a href="../reference/recast_to_datetime.html">recast_to_datetime()</a></code> and <code><a href="../reference/recast_to_datetime.html">recast_from_datetime()</a></code> replace <code>recast_to_timebase()</code> and <code>recast_from_timebase()</code>; arguments and results are unchanged. The old names are gone.</li>
+<li>Vocabulary, following nestedscales 0.3.0, which is now required: a <em>timeslice</em> is a member of any timeframe, a <em>leaf</em> (leaf timeslice) is a timeslice of the finest layer and one row of the leaftable. “Atom”, “timebase” and “unit” (as an item of a timeframe) are no longer used; “unit” means a unit of measure only, and <code>key=</code> the column of a data table that holds the timeslices or datetimes.</li>
+<li>The members of a timeframe are the nodes of the hierarchy: <code>HOUR</code> of <code>m12_h24</code> has 288 members (<code>m01_h00</code> …), not 24 labels. Each timeframe column of the leaftable holds the member of its row, a later token is nested in the earlier ones, and the finest timeframe is the leaf column. The <code>timeslice</code> column of the leaftable is gone; its values are the members of the finest timeframe. Token labels (<code>h00</code>) are derived from the member names, not stored.</li>
+<li>
+<code>filter_calendar(x, timeframe, timeslice =, token =)</code>: <code>timeslice</code> takes members by name, <code>token</code> takes token labels and keeps every member carrying one of them. The former third argument <code>labels</code> is gone. <code><a href="../reference/calendar_navigate.html">calendar_children()</a></code>, <code><a href="../reference/calendar_navigate.html">calendar_parents()</a></code>, <code><a href="../reference/calendar_navigate.html">calendar_descendants()</a></code> and <code><a href="../reference/calendar_navigate.html">calendar_ancestors()</a></code> take the same pair in place of <code>label</code>.</li>
+<li>
+<code>calendar_timeslices(x, timeframe)</code> returns the members of the timeframe; the <code>qualified</code> argument is gone.</li>
+<li>
+<code><a href="../reference/calendar_family.html">calendar_family()</a></code>, <code><a href="../reference/calendar_ancestry.html">calendar_ancestry()</a></code>, <code><a href="../reference/calendar_navigate.html">calendar_children()</a></code>, <code><a href="../reference/calendar_navigate.html">calendar_parents()</a></code>, <code><a href="../reference/calendar_navigate.html">calendar_descendants()</a></code>, <code><a href="../reference/calendar_navigate.html">calendar_ancestors()</a></code>, <code><a href="../reference/calendar_share.html">calendar_share()</a></code> and <code><a href="../reference/calendar_map.html">calendar_map()</a></code> work on members: a member has one parent, and <code><a href="../reference/calendar_share.html">calendar_share()</a></code> has one row per member. <code><a href="../reference/calendar_navigate.html">calendar_descendants()</a></code> and <code><a href="../reference/calendar_navigate.html">calendar_ancestors()</a></code> name their second column <code>timeslice</code> (was <code>label</code>).</li>
+<li>
+<code><a href="../reference/join_calendar.html">join_calendar()</a></code> attaches members in the <code>"&lt;name&gt;.&lt;TIMEFRAME&gt;"</code> columns; <code>tokens = TRUE</code> adds the token labels as <code>"&lt;name&gt;.token.&lt;TIMEFRAME&gt;"</code>.</li>
+<li>
+<code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> count members (<code>HOUR (288)</code>); <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> also returns and prints the tokens.</li>
+<li>
+<code><a href="../reference/calendar_id.html">calendar_id()</a></code> values change for every calendar: the leaf column and the timeframe columns enter the hash.</li>
+<li>
+<code><a href="../reference/calendar_from_leaftable.html">calendar_from_leaftable()</a></code> gains <code>layout =</code>. A table of bare labels is still accepted and composed into members; one whose finest column is unique is read as members unless <code>layout = "bare"</code>.</li>
+<li>The inherited property <code>Calendar@key</code> is <code>@leaf</code> (the name of the finest timeframe), and <code><a href="../reference/calendar_tree.html">calendar_tree()</a></code> lists that part as <code>leaf</code> with the kind <code>leaf column</code>. The <code>nestedscales</code> functions that take a <code>Calendar</code> follow their new names (<code>scale_members()</code>, <code>scale_leaf_column()</code>, <code>scale_leaf_frame()</code>, <code>recast_to_leaves()</code>, the <code>member=</code> argument).</li>
+<li>The first argument of <code><a href="../reference/recast_calendar.html">recast_calendar()</a></code>, <code><a href="../reference/recast_to_datetime.html">recast_to_datetime()</a></code>, <code><a href="../reference/recast_to_datetime.html">recast_from_datetime()</a></code> and <code><a href="../reference/join_calendar.html">join_calendar()</a></code> is <code>data</code> (was <code>x</code>).</li>
 </ul></div>
 <div class="section level3">
-<h3 id="new-features-development-version">New features<a class="anchor" aria-label="anchor" href="#new-features-development-version"></a></h3>
-<ul><li>The data link. <code><a href="../reference/bind_calendar.html">bind_calendar()</a></code> records on a table’s timeslice column which calendar the labels belong to; <code><a href="../reference/bind_calendar.html">calendar_link()</a></code> reports it and <code><a href="../reference/bind_calendar.html">calendar_id()</a></code> gives the identity it stores. <code><a href="../reference/recast_calendar.html">recast_calendar()</a></code>, <code><a href="../reference/recast_to_timebase.html">recast_to_timebase()</a></code>, <code><a href="../reference/join_calendar.html">join_calendar()</a></code> and the <code>tsl2*()</code> conversions stop when the data is bound to a different calendar than the one they are given, and <code><a href="../reference/recast_calendar.html">recast_calendar()</a></code> binds its result to the target calendar. Needs nestedscales 0.3.0 or later; with an earlier version the verbs behave as before.</li>
+<h3 id="new-features-0-8-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-8-0"></a></h3>
+<ul><li>
+<code><a href="../reference/upgrade_calendar.html">upgrade_calendar()</a></code> converts a calendar saved under the earlier layout (bare labels and a <code>timeslice</code> column). The functions of the package convert such an object on entry, so it keeps working unconverted.</li>
+<li>
+<code><a href="../reference/calendar_id.html">calendar_id()</a></code> gives the identity of a calendar: its name and a hash of its structure.</li>
+<li>
+<code><a href="../reference/calendar_tree.html">calendar_tree()</a></code> lists the parts of a calendar as a tree and marks each one <code>fixed</code> (it enters the identity), <code>derived</code> or <code>mutable</code>; <code><a href="https://rdrr.io/r/utils/str.html" class="external-link">str()</a></code> prints the same tree.</li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -185,7 +209,7 @@
 <li>The deprecated shim family is REMOVED: <code>instant_to_slice</code>, <code>instant_to_timeslice</code>, <code>calendar_at_level</code>, <code>calendar_join</code>, <code>calendar_recast</code>, <code>calendar_from_leaves</code> (archived under <code>drafts/</code>).</li>
 <li>The structure-object argument is <code>x</code> everywhere (was <code>calendar</code> or <code>object</code>): navigation/queries, <code>filter_calendar</code>, <code>prune_calendar</code>, <code>expand_calendar</code>, the wall family, and <code>calendar_autoplot</code>. Data-first verbs (<code>join_calendar</code>, <code>recast_*</code>, <code>datetime_to_timeslice</code>) keep <code>x</code> = data and the structure as <code>calendar</code>.</li>
 <li>
-<code>recast_to_timebase(weight = )</code> is now <code>attach_weight =</code> (matching <code><a href="https://optimal2050.github.io/geoscales/r/reference/recast_to_geoatoms.html" class="external-link">geoscales::recast_to_geoatoms()</a></code>).</li>
+<code>recast_to_timebase(weight = )</code> is now <code>attach_weight =</code> (matching <code>geoscales::recast_to_geoatoms()</code>).</li>
 <li>
 <code>calendar_autoplot(rule = )</code> defaults to <code>"weighted_mean"</code> (was <code>NULL</code>), matching <code>geoscale_autoplot()</code>.</li>
 <li>The catalog metadata field <code>coverage</code> is renamed <code>coverage_class</code> (<code>"complete"</code>/<code>"truncated"</code>/<code>"representative"</code>, in <code><a href="../reference/calendar_catalog.html">calendar_catalog()</a></code> and <code>meta$coverage_class</code>) – <code>meta$coverage</code> now belongs to sample bookkeeping (below), mirroring geoscales.</li>
@@ -233,7 +257,7 @@
 <li>
 <code><a href="https://optimal2050.github.io/nestedscales/r/reference/recast.html" class="external-link">recast()</a></code> is an S7 generic dispatching on the scale object, so pipelines chain across packages: <code>x |&gt; recast(cal_a, cal_b) |&gt; recast(gs, to = "country")</code>.</li>
 <li>
-<code><a href="../reference/recast_to_timebase.html">recast_to_timebase()</a></code> / <code><a href="../reference/recast_to_timebase.html">recast_from_timebase()</a></code> expose the route halves; their composition equals <code><a href="../reference/recast_calendar.html">recast_calendar()</a></code>.</li>
+<code>recast_to_timebase()</code> / <code>recast_from_timebase()</code> expose the route halves; their composition equals <code><a href="../reference/recast_calendar.html">recast_calendar()</a></code>.</li>
 <li>
 <code>calendar_map(from, to, year)</code> materialises the conversion as a small crosswalk table; <code><a href="../reference/register_calendar_map.html">register_calendar_map()</a></code> installs exact crosswalks and <code>register_conversion()</code> functional overrides, both keyed by calendar names.</li>
 <li>All converters run over <code>data.frame</code>, tibble, <code>data.table</code>, dtplyr, and arrow inputs; results come back in the input’s class, and lazy inputs return the uncollected query unless <code>collect = TRUE</code>.</li>

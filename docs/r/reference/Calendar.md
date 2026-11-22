@@ -13,8 +13,9 @@ Calendar(leaftable, timeframes, members, meta = list())
 
 - leaftable:
 
-  `data.frame` with columns `timeslice`, `share`, `weight`, plus one
-  column per timeframe in `timeframes`.
+  `data.frame` with columns `share` and `weight` plus one column per
+  timeframe in `timeframes`, each holding the member of the row at that
+  timeframe. The finest timeframe column must be unique.
 
 - timeframes:
 
@@ -23,8 +24,8 @@ Calendar(leaftable, timeframes, members, meta = list())
 
 - members:
 
-  Named list; `members[[tf]]` is the full ordered set of allowed labels
-  at timeframe `tf`. Must equal `unique(leaftable[[tf]])` as a set.
+  Named list; `members[[tf]]` is the full ordered set of members at
+  timeframe `tf`. Must equal `unique(leaftable[[tf]])` as a set.
 
 - meta:
 
@@ -45,3 +46,13 @@ from the catalog,
 from tokens, or
 [`calendar_from_leaftable()`](https://optimal2050.github.io/timescales/r/reference/calendar_from_leaftable.md)
 from a leaftable.
+
+The members of a timeframe are the nodes of the hierarchy at that
+timeframe: `m01` at `MONTH`, `m01_h00` at `HOUR`. Each timeframe column
+of the leaftable holds the member of its row, so a later timeframe nests
+in the earlier ones and the finest timeframe identifies the rows: it is
+the leaf column, and its members are the leaf timeslices. The label a
+token gives a member inside its parent (`h00`) is not stored; it is read
+off the member name where needed. A timeframe whose codes cross-cut the
+others (a grouping added on top) is allowed anywhere but in the finest
+position.

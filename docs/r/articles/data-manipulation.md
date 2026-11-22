@@ -8,7 +8,7 @@
 | [`expand_calendar()`](https://optimal2050.github.io/timescales/r/reference/expand_calendar.md) | calendar → grid | enumerate the base datetime grid of a model year |
 | [`join_calendar()`](https://optimal2050.github.io/timescales/r/reference/join_calendar.md) | calendar → columns | *attach* labels, timeframe columns, share/weight to a table (no aggregation) |
 | [`recast_calendar()`](https://optimal2050.github.io/timescales/r/reference/recast_calendar.md) | calendar A → calendar B | *convert* values between two resolutions, one rule per column |
-| [`recast_to_timebase()`](https://optimal2050.github.io/timescales/r/reference/recast_to_timebase.md) / [`recast_from_timebase()`](https://optimal2050.github.io/timescales/r/reference/recast_to_timebase.md) | the route halves | project down to the base grid / aggregate up from it |
+| [`recast_to_datetime()`](https://optimal2050.github.io/timescales/r/reference/recast_to_datetime.md) / [`recast_from_datetime()`](https://optimal2050.github.io/timescales/r/reference/recast_to_datetime.md) | the route halves | project down to the base grid / aggregate up from it |
 | [`calendar_map_between()`](https://optimal2050.github.io/timescales/r/reference/calendar_map_between.md) | A → B crosswalk | the conversion, materialised as a small table |
 | [`register_calendar_rule()`](https://optimal2050.github.io/timescales/r/reference/register_calendar_rule.md) / [`register_calendar_map_between()`](https://optimal2050.github.io/timescales/r/reference/register_calendar_map.md) / [`register_calendar_conversion()`](https://optimal2050.github.io/timescales/r/reference/register_calendar_conversion.md) | registries | per-column rules, exact crosswalks, functional overrides |
 
@@ -60,7 +60,9 @@ expand_calendar(calendars$m12, year = 2020, by = "day") |> head(3)
 the calendar**, plus optional timeframe columns and share/weight, all
 `"<name>."`-prefixed. Keys are auto-detected — a column named like the
 calendar, else `timeslice`, else a `datetime` column (labels then
-computed on the base grid):
+computed on the base grid). A timeframe column holds the member of the
+row at that timeframe (`m01_h00` at `HOUR`); `tokens = TRUE` adds the
+token label (`h00`) as `"<name>.token.<TIMEFRAME>"`:
 
 ``` r
 
@@ -72,9 +74,9 @@ panel |>
   join_calendar(cal, timeframes = TRUE, meta = TRUE) |>
   head(3)
 #>      city timeslice      T10M    SWGDN m12_h24 m12_h24.MONTH m12_h24.HOUR
-#> 1 Beijing   m01_h00 -6.064516 115.1290 m01_h00           m01          h00
-#> 2 Beijing   m01_h01 -4.193548 253.3226 m01_h01           m01          h01
-#> 3 Beijing   m01_h02 -1.774194 364.8065 m01_h02           m01          h02
+#> 1 Beijing   m01_h00 -6.064516 115.1290 m01_h00           m01      m01_h00
+#> 2 Beijing   m01_h01 -4.193548 253.3226 m01_h01           m01      m01_h01
+#> 3 Beijing   m01_h02 -1.774194 364.8065 m01_h02           m01      m01_h02
 #>   m12_h24.share m12_h24.weight
 #> 1   0.003538813             31
 #> 2   0.003538813             31
@@ -190,10 +192,10 @@ joins see a stable schema.
 
 [`recast_calendar()`](https://optimal2050.github.io/timescales/r/reference/recast_calendar.md)
 is the fused route; its halves are public.
-[`recast_to_timebase()`](https://optimal2050.github.io/timescales/r/reference/recast_to_timebase.md)
+[`recast_to_datetime()`](https://optimal2050.github.io/timescales/r/reference/recast_to_datetime.md)
 projects timeslice data DOWN to the base grid (extensive columns split
 so totals conserve; a `weight` column carries the source shares), and
-[`recast_from_timebase()`](https://optimal2050.github.io/timescales/r/reference/recast_to_timebase.md)
+[`recast_from_datetime()`](https://optimal2050.github.io/timescales/r/reference/recast_to_datetime.md)
 aggregates datetime-keyed rows UP into any calendar — their composition
 is exactly
 [`recast_calendar()`](https://optimal2050.github.io/timescales/r/reference/recast_calendar.md):
@@ -203,7 +205,7 @@ is exactly
 m <- data.frame(timeslice = sprintf("m%02d", 1:12), energy = 1:12)
 
 g <- m |>
-  recast_to_timebase(calendars$m12, year = 2019, rule = "sum", by = "day")
+  recast_to_datetime(calendars$m12, year = 2019, rule = "sum", by = "day")
 head(g, 2)
 #>     datetime year     energy      weight
 #> 1 2019-01-01 2019 0.03225806 0.002739726
@@ -212,7 +214,7 @@ sum(g$energy)                      # 78 -- conserved on the grid
 #> [1] 78
 
 g |>
-  recast_from_timebase(calendars$q4, rule = "sum", by = "day")
+  recast_from_datetime(calendars$q4, rule = "sum", by = "day")
 #>   timeslice year energy
 #> 1        Q1 2019      6
 #> 2        Q2 2019     15

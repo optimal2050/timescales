@@ -1,10 +1,11 @@
 # Derive a coarser calendar by truncating the hierarchy at a timeframe
 
 Aggregates a calendar to one of its own timeframes: leaves are grouped
-by the timeframes down to (and including) `timeframe`, and their
-`share`/`weight` are summed. `timeframe = "ANNUAL"` returns the implicit
-whole-year root — a one-timeslice calendar (the root is named `ANNUAL`,
-never `YEAR`, which is reserved for the Gregorian-year axis).
+by their member at `timeframe`, and their `share`/`weight` are summed.
+The members of `timeframe` become the leaf timeslices of the result.
+`timeframe = "ANNUAL"` returns the implicit whole-year root — a
+one-timeslice calendar (the root is named `ANNUAL`, never `YEAR`, which
+is reserved for the Gregorian-year axis).
 
 ## Usage
 
@@ -27,7 +28,8 @@ prune_calendar(x, timeframe)
 
 A
 [`Calendar`](https://optimal2050.github.io/timescales/r/reference/Calendar.md)
-whose hierarchy stops at `timeframe`.
+whose hierarchy stops at `timeframe`. A coarser timeframe that
+`timeframe` does not nest in (a cross-cutting grouping) is dropped.
 
 ## Details
 

@@ -17,7 +17,7 @@ backs gg_calendar()."><meta property="og:image" content="https://optimal2050.git
 
     <a class="navbar-brand me-2" href="../index.html">timescales</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.7.2.9000</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -86,8 +86,9 @@ backs <code><a href="gg_calendar.html">gg_calendar()</a></code>.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A <code>data.frame</code> with columns <code>timeframe</code>, <code>label</code> (the member value
-of the segment), <code>timeslice</code> (the full prefix path id), <code>rank</code> (0 for
+    <p>A <code>data.frame</code> with columns <code>timeframe</code>, <code>label</code> (the token label
+of the segment, e.g. <code>h00</code>), <code>timeslice</code> (the member of the timeframe
+the segment shows, e.g. <code>Q1_h00</code>), <code>rank</code> (0 for
 <code>ANNUAL</code>, then 1 = coarsest), <code>xmin</code>/<code>xmax</code> (in <code>[0, 1]</code>),
 <code>ymin</code>/<code>ymax</code> (bands, top row highest), <code>share</code> (segment share of the
 year), <code>weight</code> (segment weight sum), <code>order</code> (index of the segment's

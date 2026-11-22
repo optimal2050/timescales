@@ -28,7 +28,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">timescales</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.7.2.9000</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Unreleased version">0.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -127,8 +127,8 @@ column</td>
 </tr>
 <tr class="odd">
 <td>
-<code><a href="../reference/recast_to_timebase.html">recast_to_timebase()</a></code> /
-<code><a href="../reference/recast_to_timebase.html">recast_from_timebase()</a></code>
+<code><a href="../reference/recast_to_datetime.html">recast_to_datetime()</a></code> /
+<code><a href="../reference/recast_to_datetime.html">recast_from_datetime()</a></code>
 </td>
 <td>the route halves</td>
 <td>project down to the base grid / aggregate up from it</td>
@@ -192,8 +192,11 @@ it adds a label column <strong>named after the calendar</strong>, plus
 optional timeframe columns and share/weight, all
 <code>"&lt;name&gt;."</code>-prefixed. Keys are auto-detected — a column
 named like the calendar, else <code>timeslice</code>, else a
-<code>datetime</code> column (labels then computed on the base
-grid):</p>
+<code>datetime</code> column (labels then computed on the base grid). A
+timeframe column holds the member of the row at that timeframe
+(<code>m01_h00</code> at <code>HOUR</code>); <code>tokens = TRUE</code>
+adds the token label (<code>h00</code>) as
+<code>"&lt;name&gt;.token.&lt;TIMEFRAME&gt;"</code>:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">panel</span> <span class="op">&lt;-</span> <span class="va">merra2_cities</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>timeslice <span class="op">=</span> <span class="fu"><a href="../reference/datetime_to_timeslice.html">datetime_to_timeslice</a></span><span class="op">(</span><span class="va">datetime</span>, <span class="va">cal</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -203,9 +206,9 @@ grid):</p>
 <span>  <span class="fu"><a href="../reference/join_calendar.html">join_calendar</a></span><span class="op">(</span><span class="va">cal</span>, timeframes <span class="op">=</span> <span class="cn">TRUE</span>, meta <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
 <span><span class="co">#&gt;      city timeslice      T10M    SWGDN m12_h24 m12_h24.MONTH m12_h24.HOUR</span></span>
-<span><span class="co">#&gt; 1 Beijing   m01_h00 -6.064516 115.1290 m01_h00           m01          h00</span></span>
-<span><span class="co">#&gt; 2 Beijing   m01_h01 -4.193548 253.3226 m01_h01           m01          h01</span></span>
-<span><span class="co">#&gt; 3 Beijing   m01_h02 -1.774194 364.8065 m01_h02           m01          h02</span></span>
+<span><span class="co">#&gt; 1 Beijing   m01_h00 -6.064516 115.1290 m01_h00           m01      m01_h00</span></span>
+<span><span class="co">#&gt; 2 Beijing   m01_h01 -4.193548 253.3226 m01_h01           m01      m01_h01</span></span>
+<span><span class="co">#&gt; 3 Beijing   m01_h02 -1.774194 364.8065 m01_h02           m01      m01_h02</span></span>
 <span><span class="co">#&gt;   m12_h24.share m12_h24.weight</span></span>
 <span><span class="co">#&gt; 1   0.003538813             31</span></span>
 <span><span class="co">#&gt; 2   0.003538813             31</span></span>
@@ -330,17 +333,17 @@ landed), so downstream joins see a stable schema.</p>
 <h2 id="the-route-halves">The route halves<a class="anchor" aria-label="anchor" href="#the-route-halves"></a>
 </h2>
 <p><code><a href="../reference/recast_calendar.html">recast_calendar()</a></code> is the fused route; its halves are
-public. <code><a href="../reference/recast_to_timebase.html">recast_to_timebase()</a></code> projects timeslice data DOWN
+public. <code><a href="../reference/recast_to_datetime.html">recast_to_datetime()</a></code> projects timeslice data DOWN
 to the base grid (extensive columns split so totals conserve; a
 <code>weight</code> column carries the source shares), and
-<code><a href="../reference/recast_to_timebase.html">recast_from_timebase()</a></code> aggregates datetime-keyed rows UP
+<code><a href="../reference/recast_to_datetime.html">recast_from_datetime()</a></code> aggregates datetime-keyed rows UP
 into any calendar — their composition is exactly
 <code><a href="../reference/recast_calendar.html">recast_calendar()</a></code>:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>timeslice <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"m%02d"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">12</span><span class="op">)</span>, energy <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">12</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">g</span> <span class="op">&lt;-</span> <span class="va">m</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/recast_to_timebase.html">recast_to_timebase</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">m12</span>, year <span class="op">=</span> <span class="fl">2019</span>, rule <span class="op">=</span> <span class="st">"sum"</span>, by <span class="op">=</span> <span class="st">"day"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/recast_to_datetime.html">recast_to_datetime</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">m12</span>, year <span class="op">=</span> <span class="fl">2019</span>, rule <span class="op">=</span> <span class="st">"sum"</span>, by <span class="op">=</span> <span class="st">"day"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">g</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="co">#&gt;     datetime year     energy      weight</span></span>
 <span><span class="co">#&gt; 1 2019-01-01 2019 0.03225806 0.002739726</span></span>
@@ -349,7 +352,7 @@ into any calendar — their composition is exactly
 <span><span class="co">#&gt; [1] 78</span></span>
 <span></span>
 <span><span class="va">g</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/recast_to_timebase.html">recast_from_timebase</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">q4</span>, rule <span class="op">=</span> <span class="st">"sum"</span>, by <span class="op">=</span> <span class="st">"day"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/recast_to_datetime.html">recast_from_datetime</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">q4</span>, rule <span class="op">=</span> <span class="st">"sum"</span>, by <span class="op">=</span> <span class="st">"day"</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   timeslice year energy</span></span>
 <span><span class="co">#&gt; 1        Q1 2019      6</span></span>
 <span><span class="co">#&gt; 2        Q2 2019     15</span></span>

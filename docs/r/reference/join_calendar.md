@@ -1,11 +1,14 @@
 # Attach a calendar to a dataset
 
-Adds a timeslice-label column named after the calendar (its
-`meta$name`), plus optionally the calendar's timeframe columns and
-share/weight, all prefixed `"<name>."`. Because every calendar attaches
-under its own name, several calendars can be joined to the same dataset
-– and a dataset carrying two label columns is a direct crosswalk between
-those calendars.
+Adds a timeslice column named after the calendar (its `meta$name`), plus
+optionally the calendar's timeframe columns, their token labels and
+share/weight, all prefixed `"<name>."`. A timeframe column holds the
+member of the row at that timeframe (`m01_h00` at `HOUR`);
+`tokens = TRUE` adds the token label (`h00`) beside it, which is what an
+hour-of-day or month axis needs. Because every calendar attaches under
+its own name, several calendars can be joined to the same dataset – and
+a dataset carrying two label columns is a direct crosswalk between those
+calendars.
 
 ## Usage
 
@@ -20,7 +23,8 @@ join_calendar(
   year = NULL,
   by = NULL,
   tz = "UTC",
-  collect = NULL
+  collect = NULL,
+  tokens = FALSE
 )
 ```
 
@@ -46,7 +50,7 @@ join_calendar(
 
   Character vector of the calendar's timeframes to attach as
   `"<name>.<TIMEFRAME>"` columns (default: none). `TRUE` attaches all of
-  them.
+  them. The columns hold members.
 
 - meta:
 
@@ -73,6 +77,12 @@ join_calendar(
 
   For lazy inputs: materialise (`TRUE`) or return the query (default).
 
+- tokens:
+
+  Also attach the token label of each attached timeframe as
+  `"<name>.token.<TIMEFRAME>"` (default `FALSE`): `h00` for the member
+  `m01_h00`. With `as_factor`, an ordered factor in vocabulary order.
+
 ## Value
 
 `data` with the new column(s) appended, in the input's class (lazy in,
@@ -92,7 +102,7 @@ Existing columns are never overwritten; the join errors instead.
 
 ``` r
 cal <- calendar("m12_h24")
-x <- data.frame(timeslice = S7::prop(cal, "leaftable")$timeslice, load = 1)
+x <- data.frame(timeslice = calendar_timeslices(cal), load = 1)
 head(join_calendar(x, cal))                    # adds `m12_h24`
 #>   timeslice load m12_h24
 #> 1   m01_h00    1 m01_h00
@@ -103,12 +113,21 @@ head(join_calendar(x, cal))                    # adds `m12_h24`
 #> 6   m01_h05    1 m01_h05
 head(join_calendar(x, cal, timeframes = TRUE)) # + m12_h24.MONTH, ...
 #>   timeslice load m12_h24 m12_h24.MONTH m12_h24.HOUR
-#> 1   m01_h00    1 m01_h00           m01          h00
-#> 2   m01_h01    1 m01_h01           m01          h01
-#> 3   m01_h02    1 m01_h02           m01          h02
-#> 4   m01_h03    1 m01_h03           m01          h03
-#> 5   m01_h04    1 m01_h04           m01          h04
-#> 6   m01_h05    1 m01_h05           m01          h05
+#> 1   m01_h00    1 m01_h00           m01      m01_h00
+#> 2   m01_h01    1 m01_h01           m01      m01_h01
+#> 3   m01_h02    1 m01_h02           m01      m01_h02
+#> 4   m01_h03    1 m01_h03           m01      m01_h03
+#> 5   m01_h04    1 m01_h04           m01      m01_h04
+#> 6   m01_h05    1 m01_h05           m01      m01_h05
+# ... and the token labels: m12_h24.token.HOUR is the hour of the day
+head(join_calendar(x, cal, timeframes = "HOUR", tokens = TRUE))
+#>   timeslice load m12_h24 m12_h24.HOUR m12_h24.token.HOUR
+#> 1   m01_h00    1 m01_h00      m01_h00                h00
+#> 2   m01_h01    1 m01_h01      m01_h01                h01
+#> 3   m01_h02    1 m01_h02      m01_h02                h02
+#> 4   m01_h03    1 m01_h03      m01_h03                h03
+#> 5   m01_h04    1 m01_h04      m01_h04                h04
+#> 6   m01_h05    1 m01_h05      m01_h05                h05
 
 # two calendars on one dataset = a direct crosswalk between them
 xt <- data.frame(datetime = seq(as.POSIXct("2021-01-01", tz = "UTC"),

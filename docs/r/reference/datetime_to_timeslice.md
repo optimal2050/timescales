@@ -3,8 +3,9 @@
 Extracts each calendar timeframe's component from `dtm`, applies the
 calendar's alignment rules (`meta$alignment`, see
 [`ALIGNMENT_RULES`](https://optimal2050.github.io/timescales/r/reference/ALIGNMENT_RULES.md)),
-and looks the resulting tuple up in `calendar@leaftable`. Datetimes that
-produce a tuple not present in the calendar return `NA`.
+and looks the resulting tuple of token labels up among the leaf
+timeslices (whose own token labels are read off their member names).
+Datetimes that produce a tuple not present in the calendar return `NA`.
 
 ## Usage
 
