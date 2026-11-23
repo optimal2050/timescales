@@ -77,10 +77,10 @@ panel |>
 #> 1 Beijing   m01_h00 -6.064516 115.1290 m01_h00           m01      m01_h00
 #> 2 Beijing   m01_h01 -4.193548 253.3226 m01_h01           m01      m01_h01
 #> 3 Beijing   m01_h02 -1.774194 364.8065 m01_h02           m01      m01_h02
-#>   m12_h24.share m12_h24.weight
-#> 1   0.003538813             31
-#> 2   0.003538813             31
-#> 3   0.003538813             31
+#>   m12_h24.share m12_h24.width m12_h24.weight m12_h24.total
+#> 1  0.0001141553             1             31   0.003538813
+#> 2  0.0001141553             1             31   0.003538813
+#> 3  0.0001141553             1             31   0.003538813
 ```
 
 Because every calendar attaches under its own name, several can coexist

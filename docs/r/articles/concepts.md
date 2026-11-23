@@ -21,9 +21,8 @@ carry labels. The package ships with a fixed core set:
 ``` r
 
 CORE_TIMEFRAMES
-#>  [1] "YEAR"     "QUARTER"  "MONTH"    "MDAY"     "YDAY"     "HOUR"    
-#>  [7] "MINUTE"   "SECOND"   "WDAY"     "WHOUR"    "MWEEK"    "WEEK"    
-#> [13] "SEASON"   "DAYTYPE"  "HOURTYPE"
+#>  [1] "YEAR"    "QUARTER" "MONTH"   "MDAY"    "YDAY"    "HOUR"    "MINUTE" 
+#>  [8] "SECOND"  "WDAY"    "WHOUR"   "MWEEK"   "WEEK"    "SEASON"  "DAYTYPE"
 ```
 
 The function
@@ -71,16 +70,16 @@ get_calendar_token("h24")$expand() |> head(3)
 
 A few built-ins:
 
-| Token  | Timeframe | Labels       | Notes                             |
-|--------|-----------|--------------|-----------------------------------|
-| `d365` | YDAY      | `d001..d365` | day-of-year; aligns `drop_feb29`  |
-| `d360` | YDAY      | `d001..d360` | stylised year; aligns `drop_last` |
-| `m12`  | MONTH     | `m01..m12`   | numeric month                     |
-| `m12a` | MONTH     | `JAN..DEC`   | abbreviated month                 |
-| `q4`   | QUARTER   | `Q1..Q4`     | day-weighted shares               |
-| `wd7`  | WDAY      | `MON..SUN`   | ISO weekday order                 |
-| `h24`  | HOUR      | `h00..h23`   | hour-of-day                       |
-| `h168` | WHOUR     | `h000..h167` | hour-of-week (Mon 00:00 = `h000`) |
+| Token | Timeframe | Labels | Notes |
+|----|----|----|----|
+| `d365` | YDAY | `d001..d365` | day-of-year; aligns `drop_feb29` |
+| `d360` | YDAY | `d001..d360` | stylised year; aligns `drop_last` |
+| `m12` | MONTH | `m01..m12` | numeric month |
+| `m12a` | MONTH | `JAN..DEC` | abbreviated month |
+| `q4` | QUARTER | `Q1..Q4` | day-weighted shares |
+| `wd7` | WDAY | `MON..SUN` | ISO weekday order |
+| `h24` | HOUR | `h00..h23` | hour-of-day; one hour long, with the days it repeats on as its weight |
+| `h168` | WHOUR | `h000..h167` | hour-of-week (Mon 00:00 = `h000`) |
 
 Custom tokens are added with
 [`register_calendar_token()`](https://optimal2050.github.io/timescales/r/reference/register_calendar_token.md),
@@ -130,12 +129,12 @@ intentionally do not cover the full year).
 
 cal <- calendar("q4_h24")
 head(calendar_leaftable(cal), 3)
-#>   QUARTER   HOUR      share weight
-#> 1      Q1 Q1_h00 0.01027397     90
-#> 2      Q1 Q1_h01 0.01027397     90
-#> 3      Q1 Q1_h02 0.01027397     90
+#>   QUARTER   HOUR        share width weight      total
+#> 1      Q1 Q1_h00 0.0001141553     1     90 0.01027397
+#> 2      Q1 Q1_h01 0.0001141553     1     90 0.01027397
+#> 3      Q1 Q1_h02 0.0001141553     1     90 0.01027397
 cat(nrow(calendar_leaftable(cal)), "leaves, share sums to", sum(calendar_leaftable(cal)$share))
-#> 96 leaves, share sums to 1
+#> 96 leaves, share sums to 0.0109589
 ```
 
 Each timeframe column holds the **member** of its row at that timeframe.
@@ -165,6 +164,110 @@ calendar_timeslices(filter_calendar(cal, "HOUR", token = "h00"))
 #> [1] "Q1_h00" "Q2_h00" "Q3_h00" "Q4_h00"
 calendar_parents(cal, "HOUR", token = "h00")
 #> [1] "Q1" "Q2" "Q3" "Q4"
+```
+
+### Two kinds of calendar: coarse and sampled
+
+A calendar with fewer timeslices than the year has hours is reduced in
+one of two ways, and the two are not the same object.
+
+A **coarse** calendar groups the year. Every hour of the year belongs to
+one of its timeslices, and a timeslice stands for all the hours grouped
+into it. `q4_h24` has 96 timeslices: `Q1_h00` is the first hour of the
+day on each of the 90 days of the first quarter: one hour (`share`)
+repeated 90 times (`weight`), 90 hours out of 8760 in all (`total`). The
+totals sum to 1, and nothing of the year is left out.
+
+A **sampled** calendar keeps real hours and leaves most of the year out.
+Twelve days taken from `d365_h24` hold 288 timeslices as well, but each
+is one dated hour, 1/8760 of the year, there once, and the totals sum to
+288/8760. The timeframe is `HOUR` in both: a timeslice of it is one hour
+long in every calendar, and the weight tells an hour that repeats from
+one that is dated.
+
+``` r
+
+coarse <- calendar("m12_h24")
+days <- sprintf("d%03d", c(15, 46, 74, 105, 135, 166, 196, 227, 258, 288,
+                           319, 349))
+sampled <- filter_calendar(calendar("d365_h24"), "YDAY", days)
+
+calendar_timeframes(coarse)
+#> [1] "MONTH" "HOUR"
+calendar_timeframes(sampled)
+#> [1] "YDAY" "HOUR"
+c(coarse = nrow(calendar_leaftable(coarse)),
+  sampled = nrow(calendar_leaftable(sampled)))
+#>  coarse sampled 
+#>     288     288
+range(calendar_leaftable(coarse)$share) * 8760    # one hour in both
+#> [1] 1 1
+range(calendar_leaftable(sampled)$share) * 8760
+#> [1] 1 1
+range(calendar_leaftable(coarse)$weight)          # the days an hour repeats
+#> [1] 28 31
+range(calendar_leaftable(sampled)$weight)
+#> [1] 1 1
+c(coarse = sum(calendar_leaftable(coarse)$total),
+  sampled = sum(calendar_leaftable(sampled)$total))
+#>     coarse    sampled 
+#> 1.00000000 0.03287671
+```
+
+The token `h24` gives the timeframe `HOUR` in both: with weight 1 after
+a token of dated days (`d360`, `d364`, `d365`, `d366`) and in the
+`m12_md*` designs, which enumerate dated days by month and day, and with
+the days the hour stands for as its weight after anything else. The hour
+of the day is read the same way from either:
+
+``` r
+
+tsl2hour("m04_h20", coarse)
+#> [1] 20
+tsl2hour("d105_h20", sampled)
+#> [1] 20
+```
+
+A sampled calendar records where it comes from.
+[`filter_calendar()`](https://optimal2050.github.io/timescales/r/reference/filter_calendar.md)
+and `[` record the name and the identity of the calendar they subset,
+and
+[`calendar_source()`](https://optimal2050.github.io/timescales/r/reference/calendar_source.md)
+returns that calendar, rebuilt from the catalog; a subset of a subset
+keeps the first record. A source the catalog does not reproduce (a
+hand-built calendar, a catalog design built with another year start or
+UTC offset) is kept in the record as an object. The source is what
+places the sampled timeslices in the year. The coverage class of a
+subset is `sampled`, whatever the class of its source.
+
+``` r
+
+calendar_source(sampled, record = TRUE)
+#> $name
+#> [1] "d365_h24"
+#> 
+#> $id
+#> [1] "d365_h24@bdfea512"
+src <- calendar_source(sampled)
+S7::prop(src, "meta")$name
+#> [1] "d365_h24"
+calendar_coverage(sampled)
+#>      total 
+#> 0.03287671
+summary(sampled)
+#> <summary of Calendar 'd365_h24[YDAY:12~6495af7e]' >
+#>   timeframes:     YDAY (12) / HOUR (288)
+#>   tokens:         YDAY = d365, HOUR = h24
+#>   timeslices:     288
+#>   year_fraction:  0.0328767
+#>   SAMPLED:        3.3% of the year of 'd365_h24'
+#>   class:          sampled
+#>   share range:    0.0001142 .. 0.0001142
+#>   width range:    1 .. 1 (units of 1 h)
+#>   weight range:   1 .. 1
+#>   total range:    0.0001142 .. 0.0001142
+#>   year_start:     month=1, day=1
+#>   utc offset:     0 min
 ```
 
 ## 4. Recasting between calendars
@@ -296,7 +399,7 @@ one vocabulary; no word changes meaning between the packages.
 | token label | the name a token gives a member inside its parent (`"h00"`, the hour of the day). Derived from the member name, never stored; selected with `token =`, attached by `join_calendar(tokens = TRUE)` | derived | — | timetable columns |
 | leaftable | the leaf enumeration: one row per leaf — its member at every frame, plus weights; the finest frame column is the leaf column | `@leaftable` | `@leaftable` | `calendar@timetable` (legacy name; holds token labels per frame) |
 | nodes at frame f | the members of f, which are the leaves of the object pruned at f ([`prune_calendar()`](https://optimal2050.github.io/timescales/r/reference/prune_calendar.md) / `prune_geoscale()`) | `calendar_timeslices(x, f)` | derived | stored (cached view) |
-| share / weight | `share` = fraction of the whole; sums to coverage; aggregates by SUM (universal). Weight conventions are documented side by side; energyRt’s share-weighted-mean parent rule is the solver-facing one | `share`, `weight` columns | named weight columns, share derived | `timeslice_share` |
+| share / width / weight | time: `share` = one unit of the timeframe as a fraction of the year, `width` = the length in units, `weight` = the times the timeslice repeats; their product `total` is the part of the whole, sums to coverage and aggregates by SUM (universal). energyRt’s share-weighted-mean parent rule is the solver-facing one | `share`, `width`, `weight`, `total` columns | named weight columns, share derived | `timeslice_share` |
 | tokens / providers | domain-specific generators (grammar rules / data sources); deliberately separate concepts | token registry | provider registry | — |
 | year-qualified calendar | YEAR as an explicit timeframe (`y2020_m01_h00`). Deferred: year stays an external dimension — the pair `(year, timeslice)` — matching what the solver consumes; `meta$year_qualified` reserves the flag | flag only | — | year = model dimension |
 

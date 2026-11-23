@@ -101,15 +101,17 @@ function that changes it is named where there is one.</p></li>
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">calendar_tree</span><span class="op">(</span><span class="fu"><a href="calendar_build.html">calendar</a></span><span class="op">(</span><span class="st">"m12_h24"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;Calendar&gt; m12_h24@c15c0ad6</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ├─ leaftable   data.frame [288 x 4]           one row per leaf</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ├─ leaftable   data.frame [288 x 6]           one row per leaf</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> │  ├─ HOUR     leaf column           fixed</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> │  ├─ MONTH    frame                 fixed</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> │  ├─ share    weight                mutable  fraction of the year</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> │  └─ weight   weight                mutable  hours represented</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> │  ├─ total    weight                mutable  share x width x weight: the part of the year it stands for</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> │  ├─ share    column                mutable  one unit of HOUR (1 h), as a fraction of the year</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> │  ├─ width    column                mutable  length on the time axis, in units</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> │  └─ weight   column                mutable  times the timeslice repeats; 0 leaves it out</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ├─ timeframes  chr [2]               fixed    MONTH, HOUR</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ├─ members     list [2]              derived  from leaftable: MONTH 12, HOUR 288</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ├─ leaf        chr [1]               fixed    HOUR</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ├─ meta        list [10]             mutable  name, desc, year_start, utc_offset_minutes, year_fraction, tokens, weights, default_weight, ... (10 total)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ├─ meta        list [11]             mutable  name, desc, year_start, utc_offset_minutes, year_fraction, tokens, units, weights, ... (11 total)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ├─ attributes  data.frame [0 x 10]   mutable  attach_attributes_scale()</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ├─ aliases     data.frame [0 x 4]    mutable  attach_aliases_scale()</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> └─ labels      data.frame [0 x 4]    mutable  attach_labels_scale()</span>

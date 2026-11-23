@@ -70,8 +70,21 @@ with duration-proportional shares. Every id here can be built with
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A <code>data.frame</code> with one row per catalog entry: <code>id</code>, <code>tokens</code>
 (<code>+</code>-joined), <code>timeframes</code> (<code>/</code>-joined), <code>n_timeslices</code>, <code>coverage_class</code>
-(<code>complete</code>/<code>truncated</code>/<code>representative</code>), <code>regularity</code>
+(<code>complete</code>/<code>truncated</code>/<code>averaged</code>), <code>regularity</code>
 (<code>regular</code>/<code>irregular</code>), and a generated <code>desc</code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>The coverage class says how a design relates to the year. A <code>complete</code>
+design enumerates every day of a leap year; a <code>truncated</code> one enumerates
+dated days or weeks and leaves a part of the year out (<code>d360</code>, <code>d365</code>,
+<code>w52</code>); an <code>averaged</code> one merges the year into average periods
+(<code>m12_h24</code>: the hours of an average day of each month, each one hour
+with the days of the month as its weight). A subset taken with
+<code><a href="filter_calendar.html">filter_calendar()</a></code> is none of these and
+is classed <code>sampled</code>. A representative or typical day can be modelled
+either way: an <code>averaged</code> design can serve as one, and so can a sample
+of real days.</p>
     </div>
 
     <div class="section level2">

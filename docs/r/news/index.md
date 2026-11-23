@@ -4,17 +4,92 @@
 
 ### Breaking changes
 
+- The leaftable states the length of a timeslice by three numbers, and
+  `weight` has a new meaning. `share` is one unit of the timeslice’s
+  timeframe as a fraction of the year (one hour for a timeslice counted
+  in hours, the timeslice’s own length for a month, a season, a day or a
+  week), `width` the length of the timeslice in those units (default 1,
+  any value above 0) and `weight` the number of times it repeats
+  (default 1). `weight` is no longer the timeslice in hours
+  (`share * 8760`), and `share` is no longer the part of the year a
+  timeslice stands for: that is `share x width x weight`, kept in the
+  new derived column `total`, which sums to `meta$year_fraction`. A
+  table with `share` alone still describes timeslices that are their own
+  unit; a table that also gives the old `weight` in hours is rejected.
+
+- `HOUR` is a timeslice one hour long in every calendar. The hours of an
+  average day (`m12_h24`, `m12a_h24`, `q4_h24`, `s4_h24`, `w52_h24`,
+  `w53_h24`, `wd7_h24`, `wk2_h24`, `fy04_m12_h24`, `fy04_q4_h24`) are
+  `HOUR` with `share` one hour and the days the hour stands for as
+  `weight` (31 for `m01_h00` of `m12_h24`); a dated hour (`d365_h24`,
+  the `m12_md*_h24` designs) has weight 1. A calendar that puts the days
+  into the share of `HOUR` is not valid. The timeframe `HOURTYPE` is
+  gone: the hour types of `hp3` (`DAY`, `NIGHT`, `PEAK`) are timeslices
+  of `HOUR` several hours wide, so the hour-type designs (`hp3`,
+  `d365_hp3`, `m12a_hp3`, `s4_hp3`, `q4_hp3`) hold `HOUR` with `share`
+  one hour, `width` the hours of the block in a day and `weight` the
+  days, and their
+  [`calendar_id()`](https://optimal2050.github.io/timescales/r/reference/calendar_id.md)
+  changes.
+  [`tsl2hour()`](https://optimal2050.github.io/timescales/r/reference/timeslice_conversions.md)
+  reads the hour of the day from single hours and is an error for a
+  block;
+  [`hour2HOUR()`](https://optimal2050.github.io/timescales/r/reference/timeslice_conversions.md)
+  gives the block an hour falls in; `as_timeframe(x, "HOURTYPE")` still
+  answers and is deprecated; `wd7` and `wk2` have their piece of a week
+  as `share` and the number of weeks as `weight`. Calendar names, member
+  names, token labels and the part of the year every timeslice stands
+  for are unchanged, and so are the results of recasts, conversions,
+  coverage and figures.
+
+- The hour-type blocks changed. Hour 21 moves from `DAY` to `NIGHT`, so
+  `DAY` is h06 to h16 (11 hours, one piece), `PEAK` h17 to h20 (4 hours)
+  and `NIGHT` h21 to h05 (9 hours), and the blocks follow in the order
+  `DAY`, `PEAK`, `NIGHT` (was `DAY`, `NIGHT`, `PEAK` with 12, 8 and 4
+  hours). In the five hour-type designs the parts of the year of `DAY`
+  and `NIGHT`, the row order,
+  [`calendar_next()`](https://optimal2050.github.io/timescales/r/reference/calendar_next.md),
+  the block numbers and the figures change accordingly; member names do
+  not. The default grid step of a calendar of blocks is the hour (it was
+  the day, which put only the block at midnight on the grid), so
+  [`expand_calendar()`](https://optimal2050.github.io/timescales/r/reference/expand_calendar.md),
+  [`recast_to_datetime()`](https://optimal2050.github.io/timescales/r/reference/recast_to_datetime.md),
+  [`recast_from_datetime()`](https://optimal2050.github.io/timescales/r/reference/recast_to_datetime.md)
+  and the conversions that go through the grid cover every block without
+  `by = "hour"`. A calendar stored with the earlier blocks keeps them
+  and their hours (`meta$hour_blocks`) when it is converted.
+
+- [`calendar_coverage()`](https://optimal2050.github.io/timescales/r/reference/calendar_coverage.md)
+  returns one figure, `c(total = )`, the part of the year a calendar
+  stands for as a fraction of its parent; `"share"` and `"weight"` as
+  `weight =` give the same number. `meta$coverage` and
+  `meta$parent_totals` of a subset are named `total`.
+  `join_calendar(meta = TRUE)` attaches `.share`, `.width`, `.weight`
+  and `.total`; the part of the year formerly read from `.share` is
+  `.total`.
+  [`calendar_layout()`](https://optimal2050.github.io/timescales/r/reference/calendar_layout.md)
+  and [`summary()`](https://rdrr.io/r/base/summary.html) report `total`
+  beside the three numbers.
+
+- A subset made by
+  [`filter_calendar()`](https://optimal2050.github.io/timescales/r/reference/filter_calendar.md)
+  or `[` has `meta$coverage_class` `"sampled"`, where it kept the class
+  of the calendar it was taken from. `truncated` remains a catalog class
+  (`d360`, `d365`).
+
 - [`recast_to_datetime()`](https://optimal2050.github.io/timescales/r/reference/recast_to_datetime.md)
   and
   [`recast_from_datetime()`](https://optimal2050.github.io/timescales/r/reference/recast_to_datetime.md)
   replace `recast_to_timebase()` and `recast_from_timebase()`; arguments
   and results are unchanged. The old names are gone.
+
 - Vocabulary, following nestedscales 0.3.0, which is now required: a
   *timeslice* is a member of any timeframe, a *leaf* (leaf timeslice) is
   a timeslice of the finest layer and one row of the leaftable. “Atom”,
   “timebase” and “unit” (as an item of a timeframe) are no longer used;
   “unit” means a unit of measure only, and `key=` the column of a data
   table that holds the timeslices or datetimes.
+
 - The members of a timeframe are the nodes of the hierarchy: `HOUR` of
   `m12_h24` has 288 members (`m01_h00` …), not 24 labels. Each timeframe
   column of the leaftable holds the member of its row, a later token is
@@ -22,6 +97,7 @@
   column. The `timeslice` column of the leaftable is gone; its values
   are the members of the finest timeframe. Token labels (`h00`) are
   derived from the member names, not stored.
+
 - `filter_calendar(x, timeframe, timeslice =, token =)`: `timeslice`
   takes members by name, `token` takes token labels and keeps every
   member carrying one of them. The former third argument `labels` is
@@ -32,8 +108,10 @@
   and
   [`calendar_ancestors()`](https://optimal2050.github.io/timescales/r/reference/calendar_navigate.md)
   take the same pair in place of `label`.
+
 - `calendar_timeslices(x, timeframe)` returns the members of the
   timeframe; the `qualified` argument is gone.
+
 - [`calendar_family()`](https://optimal2050.github.io/timescales/r/reference/calendar_family.md),
   [`calendar_ancestry()`](https://optimal2050.github.io/timescales/r/reference/calendar_ancestry.md),
   [`calendar_children()`](https://optimal2050.github.io/timescales/r/reference/calendar_navigate.md),
@@ -50,20 +128,25 @@
   and
   [`calendar_ancestors()`](https://optimal2050.github.io/timescales/r/reference/calendar_navigate.md)
   name their second column `timeslice` (was `label`).
+
 - [`join_calendar()`](https://optimal2050.github.io/timescales/r/reference/join_calendar.md)
   attaches members in the `"<name>.<TIMEFRAME>"` columns;
   `tokens = TRUE` adds the token labels as `"<name>.token.<TIMEFRAME>"`.
+
 - [`print()`](https://rdrr.io/r/base/print.html) and
   [`summary()`](https://rdrr.io/r/base/summary.html) count members
   (`HOUR (288)`); [`summary()`](https://rdrr.io/r/base/summary.html)
   also returns and prints the tokens.
+
 - [`calendar_id()`](https://optimal2050.github.io/timescales/r/reference/calendar_id.md)
   values change for every calendar: the leaf column and the timeframe
   columns enter the hash.
+
 - [`calendar_from_leaftable()`](https://optimal2050.github.io/timescales/r/reference/calendar_from_leaftable.md)
   gains `layout =`. A table of bare labels is still accepted and
   composed into members; one whose finest column is unique is read as
   members unless `layout = "bare"`.
+
 - The inherited property `Calendar@key` is `@leaf` (the name of the
   finest timeframe), and
   [`calendar_tree()`](https://optimal2050.github.io/timescales/r/reference/calendar_tree.md)
@@ -71,6 +154,7 @@
   `nestedscales` functions that take a `Calendar` follow their new names
   (`scale_members()`, `scale_leaf_column()`, `scale_leaf_frame()`,
   `recast_to_leaves()`, the `member=` argument).
+
 - The first argument of
   [`recast_calendar()`](https://optimal2050.github.io/timescales/r/reference/recast_calendar.md),
   [`recast_to_datetime()`](https://optimal2050.github.io/timescales/r/reference/recast_to_datetime.md),
@@ -81,10 +165,74 @@
 
 ### New features
 
+- The coverage class `representative` is renamed `averaged`: such a
+  design merges the days of a period into one average day. It can serve
+  as a representative or typical day, as a sample of real days can. A
+  stored calendar is converted on use.
+- The unit of a timeframe may be declared in `meta$units`, a named
+  numeric vector of hours (`c(HOUR = 1)`): the share of the timeslices
+  of that timeframe is then the unit and `width` counts it, while a
+  timeframe without one is its own unit.
+  [`calendar_from_leaftable()`](https://optimal2050.github.io/timescales/r/reference/calendar_from_leaftable.md)
+  and
+  [`register_calendar_token()`](https://optimal2050.github.io/timescales/r/reference/register_calendar_token.md)
+  take `units` / `unit`; `h24` and `hp3` declare one hour, and `HOUR`
+  has that unit declared or not. A month as 744 hours with width 1 and
+  as one hour with width 744 and `units = c(MONTH = 1)` are the same
+  calendar. The units do not enter
+  [`calendar_id()`](https://optimal2050.github.io/timescales/r/reference/calendar_id.md).
+- [`calendar_width()`](https://optimal2050.github.io/timescales/r/reference/calendar_width.md)
+  returns, per leaf timeslice, the unit in hours (`unit_hours`),
+  `width`, `weight` and their product `hours`.
+  [`summary()`](https://rdrr.io/r/base/summary.html) reports the ranges
+  of the three numbers and of `total`, and
+  [`print()`](https://rdrr.io/r/base/print.html) the declared units.
+- A timeslice of weight 0 is left out of the sample while the calendar
+  keeps its row, so the calendar holds the whole structure of the year.
+  It stands for nothing:
+  [`calendar_coverage()`](https://optimal2050.github.io/timescales/r/reference/calendar_coverage.md),
+  [`calendar_share()`](https://optimal2050.github.io/timescales/r/reference/calendar_share.md)
+  and
+  [`recast_calendar()`](https://optimal2050.github.io/timescales/r/reference/recast_calendar.md)
+  pass it by, [`summary()`](https://rdrr.io/r/base/summary.html) reports
+  the number left out (`n_left_out`) and the icicle of
+  [`gg_calendar()`](https://optimal2050.github.io/timescales/r/reference/gg_calendar.md)
+  draws it empty. Datetimes still match it.
+- [`gg_calendar()`](https://optimal2050.github.io/timescales/r/reference/gg_calendar.md)
+  draws a sample against the calendar it records as its source, so the
+  part of the year it leaves out stays empty; `reference = FALSE` closes
+  it up as before. `fill` accepts the columns of
+  [`calendar_layout()`](https://optimal2050.github.io/timescales/r/reference/calendar_layout.md):
+  `"total"`, `"share"`, `"width"` and `"weight"`.
+- A subset records its source:
+  [`filter_calendar()`](https://optimal2050.github.io/timescales/r/reference/filter_calendar.md)
+  and `[` store the name and the
+  [`calendar_id()`](https://optimal2050.github.io/timescales/r/reference/calendar_id.md)
+  of the calendar they were taken from in `meta$sampled_from`, and a
+  subset of a subset keeps the first record. The calendar itself is kept
+  in the record only when the catalog does not reproduce it (a
+  hand-built calendar, a catalog design built with another `year_start`,
+  `utc_offset_minutes` or `year_fraction`).
+- [`calendar_source()`](https://optimal2050.github.io/timescales/r/reference/calendar_source.md)
+  returns the source of a subset, rebuilt from the catalog and checked
+  against the recorded identity, or the stored calendar; `record = TRUE`
+  returns the name and the identity alone. The source dates the
+  timeslices of a subset whose parent is not a catalog calendar, and
+  does not enter
+  [`calendar_id()`](https://optimal2050.github.io/timescales/r/reference/calendar_id.md).
+- [`nestedscales::read_scale()`](https://optimal2050.github.io/nestedscales/r/reference/write_scale.html)
+  returns a `Calendar` for a definition written from one, and a subset
+  of a catalog calendar is written and read back with its source.
 - [`upgrade_calendar()`](https://optimal2050.github.io/timescales/r/reference/upgrade_calendar.md)
-  converts a calendar saved under the earlier layout (bare labels and a
-  `timeslice` column). The functions of the package convert such an
-  object on entry, so it keeps working unconverted.
+  converts a calendar saved in an earlier form: the earlier layout (bare
+  labels and a `timeslice` column), the timeframes `DAYHOUR` of the
+  development versions and `HOURTYPE`, which are `HOUR`, and a leaftable
+  that kept the part of the year in `share` and hours in `weight`, which
+  is stated as share, width and weight with the units recorded. The
+  functions of the package convert such an object on entry, and
+  [`nestedscales::read_scale()`](https://optimal2050.github.io/nestedscales/r/reference/write_scale.html)
+  a definition file written in that form, so both keep working
+  unconverted.
 - [`calendar_id()`](https://optimal2050.github.io/timescales/r/reference/calendar_id.md)
   gives the identity of a calendar: its name and a hash of its
   structure.

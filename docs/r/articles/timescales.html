@@ -91,10 +91,10 @@
 </h2>
 <p>Energy-system, climate, and operations models all carve the year into
 discrete <em>timeslices</em>. Different models pick different slicings:
-365 days, 12 months, 4 quarters × 24 hours, 168 hours of a
-representative week, and so on. The timeslice <strong>labels</strong>
-are arbitrary, the <strong>shares of a year</strong> are model-defined,
-and converting data between slicings is error-prone.</p>
+365 days, 12 months, 4 quarters × 24 hours, 168 hours of an average
+week, and so on. The timeslice <strong>labels</strong> are arbitrary,
+the <strong>shares of a year</strong> are model-defined, and converting
+data between slicings is error-prone.</p>
 <p><code>timescales</code> represents any such slicing as a
 <strong>Calendar</strong>: an ordered hierarchy of <em>timeframes</em>
 (<code>YEAR</code>, <code>MONTH</code>, <code>HOUR</code>, …) whose
@@ -118,16 +118,16 @@ calendars.</li>
 </h3>
 <p>The fastest path uses <strong>token-based names</strong> — 43 curated
 designs ship in the catalog (<code><a href="../reference/calendar_catalog.html">calendar_catalog()</a></code>), from
-<code>d365_h24</code> down to typical-period compressions, including the
-April-anchored fiscal family (<code>calendar("fy04_m12")</code> — Indian
-reporting years):</p>
+<code>d365_h24</code> down to averaged-period compressions, including
+the April-anchored fiscal family (<code>calendar("fy04_m12")</code> —
+Indian reporting years):</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cal_my</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calendar_build.html">calendar</a></span><span class="op">(</span><span class="st">"m12_h24"</span><span class="op">)</span>    <span class="co"># 12 months × 24 hours = 288 timeslices</span></span>
 <span><span class="va">cal_my</span></span>
 <span><span class="co">#&gt; Calendar: m12_h24 </span></span>
 <span><span class="co">#&gt; Timeframes (2):</span></span>
 <span><span class="co">#&gt;   - MONTH (12) [token: m12]</span></span>
-<span><span class="co">#&gt;   - HOUR (288) [token: h24]</span></span>
+<span><span class="co">#&gt;   - HOUR (288) [token: h24, unit: 1 h]</span></span>
 <span><span class="co">#&gt; Leaf timeslices: 288</span></span>
 <span><span class="co">#&gt; year_fraction: 1</span></span>
 <span><span class="co">#&gt; year_start: month=1, day=1</span></span>
@@ -149,11 +149,11 @@ directly.</p>
 <code class="sourceCode R"><span><span class="va">cal_my</span><span class="op">@</span><span class="va">timeframes</span>               <span class="co"># the timeframe hierarchy, coarsest first</span></span>
 <span><span class="co">#&gt; [1] "MONTH" "HOUR"</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="../reference/calendar_leaftable.html">calendar_leaftable</a></span><span class="op">(</span><span class="va">cal_my</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span>          <span class="co"># the leaf table (one row per timeslice)</span></span>
-<span><span class="co">#&gt;   MONTH    HOUR       share weight</span></span>
-<span><span class="co">#&gt; 1   m01 m01_h00 0.003538813     31</span></span>
-<span><span class="co">#&gt; 2   m01 m01_h01 0.003538813     31</span></span>
-<span><span class="co">#&gt; 3   m01 m01_h02 0.003538813     31</span></span>
-<span><span class="co">#&gt; 4   m01 m01_h03 0.003538813     31</span></span>
+<span><span class="co">#&gt;   MONTH    HOUR        share width weight       total</span></span>
+<span><span class="co">#&gt; 1   m01 m01_h00 0.0001141553     1     31 0.003538813</span></span>
+<span><span class="co">#&gt; 2   m01 m01_h01 0.0001141553     1     31 0.003538813</span></span>
+<span><span class="co">#&gt; 3   m01 m01_h02 0.0001141553     1     31 0.003538813</span></span>
+<span><span class="co">#&gt; 4   m01 m01_h03 0.0001141553     1     31 0.003538813</span></span>
 <span><span class="va">cal_my</span><span class="op">@</span><span class="va">members</span><span class="op">$</span><span class="va">MONTH</span>             <span class="co"># the ordered members of a timeframe</span></span>
 <span><span class="co">#&gt;  [1] "m01" "m02" "m03" "m04" "m05" "m06" "m07" "m08" "m09" "m10" "m11" "m12"</span></span>
 <span><span class="va">cal_my</span><span class="op">@</span><span class="va">meta</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"name"</span>, <span class="st">"year_fraction"</span><span class="op">)</span><span class="op">]</span></span>
@@ -168,10 +168,19 @@ is one timeslice, with columns:</p>
 <li>
 <code>timeslice</code> — the unique timeslice ID,</li>
 <li>
-<code>share</code> — fraction of a year,</li>
+<code>share</code> — one unit of the timeslice’s timeframe, as a
+fraction of the year: one hour of the year for a timeslice counted in
+hours, the timeslice’s own length for a month, a season, a day or a
+week,</li>
 <li>
-<code>weight</code> — timeslice weight in hours (default
-<code>share * 8760</code>),</li>
+<code>width</code> — the length of the timeslice on the time axis,
+in those units (default 1),</li>
+<li>
+<code>weight</code> — the number of times the timeslice repeats
+(default 1; 0 leaves it out),</li>
+<li>
+<code>total</code> — <code>share x width x weight</code>, the part
+of the year the timeslice stands for (derived),</li>
 <li>one column per timeframe — the corresponding member label.</li>
 </ul>
 </div>

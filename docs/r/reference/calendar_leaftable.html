@@ -105,29 +105,29 @@ equivalent, so <code>ggplot(cal) + geom_*()</code> pipelines work directly.</p>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A <code>data.frame</code>: one row per timeslice, with the timeframe
-columns plus <code>share</code> and <code>weight</code>. Each timeframe column holds the
-member of the row at that timeframe; the finest one holds the leaf
-timeslices.</p>
+columns plus <code>share</code>, <code>width</code>, <code>weight</code> and <code>total</code>. Each timeframe
+column holds the member of the row at that timeframe; the finest one
+holds the leaf timeslices.</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu">calendar_leaftable</span><span class="op">(</span><span class="fu"><a href="calendar_build.html">calendar</a></span><span class="op">(</span><span class="st">"m12"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   MONTH      share weight</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1   m01 0.08493151    744</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2   m02 0.07671233    672</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3   m03 0.08493151    744</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4   m04 0.08219178    720</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5   m05 0.08493151    744</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6   m06 0.08219178    720</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   MONTH      share width weight      total</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   m01 0.08493151     1      1 0.08493151</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2   m02 0.07671233     1      1 0.07671233</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3   m03 0.08493151     1      1 0.08493151</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4   m04 0.08219178     1      1 0.08219178</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5   m05 0.08493151     1      1 0.08493151</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6   m06 0.08219178     1      1 0.08219178</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu"><a href="calendar_build.html">calendar</a></span><span class="op">(</span><span class="st">"m12"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   MONTH      share weight</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1   m01 0.08493151    744</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2   m02 0.07671233    672</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3   m03 0.08493151    744</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4   m04 0.08219178    720</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5   m05 0.08493151    744</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6   m06 0.08219178    720</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   MONTH      share width weight      total</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   m01 0.08493151     1      1 0.08493151</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2   m02 0.07671233     1      1 0.07671233</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3   m03 0.08493151     1      1 0.08493151</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4   m04 0.08219178     1      1 0.08219178</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5   m05 0.08493151     1      1 0.08493151</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6   m06 0.08219178     1      1 0.08219178</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

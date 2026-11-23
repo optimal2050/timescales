@@ -11,7 +11,7 @@ tokens may be added with `register_calendar_token()`.
 ## Usage
 
 ``` r
-register_calendar_token(name, timeframe, expand, alignment = NULL)
+register_calendar_token(name, timeframe, expand, alignment = NULL, unit = NULL)
 
 get_calendar_token(name)
 
@@ -42,13 +42,29 @@ list_calendar_tokens()
   (e.g. `"drop_feb29"` for `d365`). Calendars built from the token
   inherit it in `meta$alignment`.
 
+- unit:
+
+  Optional length of one unit of the timeframe, in hours (a single
+  positive number). Calendars whose finest timeframe comes from the
+  token record it in `meta$units`.
+
 ## Value
 
 `register_calendar_token()` invisibly returns the token name.
 `get_calendar_token()` returns the token definition (a list with
-`timeframe`, `expand`, and optionally `alignment`).
+`timeframe`, `expand`, and optionally `alignment` and `unit`).
 `list_calendar_tokens()` returns a character vector of all registered
 token names.
+
+## Details
+
+A token may state the unit of its timeframe, in hours. The `share` of a
+leaf timeslice of that timeframe is then one unit, and the calendar
+records the unit in `meta$units`. The built-in `h24` and `hp3` state one
+hour; a token of quarter-hours would state 0.25. A token without a unit
+leaves each timeslice its own unit (see the section on share, width and
+weight in
+[`Calendar`](https://optimal2050.github.io/timescales/r/reference/Calendar.md)).
 
 ## Examples
 

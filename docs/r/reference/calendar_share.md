@@ -1,11 +1,13 @@
 # Duration shares at a timeframe
 
-Leaf shares summed to the members of a timeframe and normalized — the
-time-side mirror of
+The parts of the year the leaf timeslices stand for (`total`, that is
+`share x width x weight`) summed to the members of a timeframe and
+normalized — the time-side mirror of
 [`geoscales::geoscale_share()`](https://optimal2050.github.io/geoscales/r/reference/geoscale_share.html).
 One row per member (`m01_h00` at `HOUR`). Without `within`, shares sum
 to 1 over the whole calendar; with `within` (a coarser timeframe), they
-sum to 1 inside each parent member.
+sum to 1 inside each parent member. A timeslice left out (weight 0) has
+the share 0.
 
 ## Usage
 

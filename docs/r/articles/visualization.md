@@ -91,8 +91,8 @@ ggplot(hel) +
 
 ![](visualization_files/figure-html/wind-heatmap-1.png)
 
-The representative-day view compresses the same year into `m12_h24`
-(month x hour), and the `by=` argument carries the `city` column through
+The average-day view compresses the same year into `m12_h24` (month x
+hour), and the `by=` argument carries the `city` column through
 aggregation so facets work.
 [`calendar_breaks()`](https://optimal2050.github.io/timescales/r/reference/calendar_breaks.md)
 keeps the twelve-month and 24-hour axes legible inside narrow facets
@@ -190,12 +190,12 @@ panel |>
                   rule = "weighted_mean") |>
   head(6)
 #>   timeslice    city      T10M     W50M
-#> 1    Q1_DAY Beijing  2.541667 5.709537
-#> 2  Q1_NIGHT Beijing  1.844444 5.310000
-#> 3   Q1_PEAK Beijing -1.886111 5.897778
-#> 4    Q2_DAY Beijing 21.282967 5.738462
-#> 5  Q2_NIGHT Beijing 21.416209 4.363736
-#> 6   Q2_PEAK Beijing 15.096154 4.604945
+#> 1    Q1_DAY Beijing  3.052525 5.680707
+#> 2   Q1_PEAK Beijing -1.886111 5.897778
+#> 3  Q1_NIGHT Beijing  1.297531 5.389630
+#> 4    Q2_DAY Beijing 21.954046 5.824176
+#> 5   Q2_PEAK Beijing 15.096154 4.604945
+#> 6  Q2_NIGHT Beijing 20.581197 4.411722
 
 # ... and to the seasonal view
 panel |>
@@ -255,10 +255,10 @@ irr |> summarise(SWGDN = sum(SWGDN), .by = city)
 ## One resource, three calendars
 
 The same Reykjavik wind year on three calendars of decreasing size — the
-full month × hour grid, one representative day per quarter, and four
-seasons × three hour-types — shows exactly what each compression keeps.
-(The spatial twin of this figure — one wind resource at three map
-resolutions — lives in the [geoscales visualization
+full month × hour grid, one average day per quarter, and four seasons ×
+three hour-types — shows exactly what each compression keeps. (The
+spatial twin of this figure — one wind resource at three map resolutions
+— lives in the [geoscales visualization
 article](https://optimal2050.github.io/geoscales/r/articles/visualization.html).)
 
 ``` r

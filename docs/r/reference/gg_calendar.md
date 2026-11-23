@@ -27,7 +27,7 @@ gg_calendar(
   labels = NULL,
   reference = NULL,
   annual = TRUE,
-  fill = c("order", "share", "weight"),
+  fill = c("order", "total", "share", "width", "weight"),
   color_pattern = c("within", "global"),
   max_labels = 60L,
   max_segments = 2000L,
@@ -136,9 +136,13 @@ plot(x, ...)
   Icicle only: a complete
   [`Calendar`](https://optimal2050.github.io/timescales/r/reference/Calendar.md)
   to draw a sampled `object` against. The layout is the reference's;
-  segments without a timeslice of `object` are left empty (grey). `TRUE`
-  resolves the reference from `meta$parent_name`, as recorded by
-  [`filter_calendar()`](https://optimal2050.github.io/timescales/r/reference/filter_calendar.md).
+  segments without a timeslice of `object` are left empty (grey), so a
+  sample shows its gaps. `NULL` (default) uses the source a sample
+  records (see
+  [`calendar_source()`](https://optimal2050.github.io/timescales/r/reference/calendar_source.md))
+  and draws any other calendar on its own. `TRUE` also rebuilds the
+  complete form of a subset that records no source. `FALSE` draws the
+  sample on its own, closed up.
 
 - annual:
 
@@ -147,7 +151,10 @@ plot(x, ...)
 - fill:
 
   Icicle: what drives the structure fill, `"order"` (chronological
-  position, default), `"share"` or `"weight"`. `data` overrides it.
+  position, default), or a column of
+  [`calendar_layout()`](https://optimal2050.github.io/timescales/r/reference/calendar_layout.md):
+  `"total"` (the part of the year a segment stands for), `"share"`,
+  `"width"` or `"weight"`. `data` overrides it.
 
 - color_pattern:
 
@@ -264,9 +271,14 @@ A ggplot object.
 ## Icicle (`type = "icicle"`)
 
 One horizontal band per timeframe (`ANNUAL` root on top, coarsest
-first), rectangle widths proportional to timeslice shares, x spanning
-the covered year on `[0, 1]`. With `data`, each band's rectangles carry
-the value recast to that band's timeframe; dense bands are binned with
+first), a rectangle as long as the part of the year its timeslice stands
+for (`share x width x weight`), x spanning the covered year on `[0, 1]`:
+an hour of an average day fills the hours of all the days it stands for.
+A sample is drawn against the calendar it was taken from, so the part of
+the year it leaves out stays empty. A timeslice of weight 0 is drawn
+empty in the same grey, in every band whose segment holds no timeslice
+of positive weight. With `data`, each band's rectangles carry the value
+recast to that band's timeframe; dense bands are binned with
 width-weighted means.
 
 ## Stack (`type = "stack"`)

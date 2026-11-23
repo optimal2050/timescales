@@ -1,11 +1,20 @@
 # Derive a coarser calendar by truncating the hierarchy at a timeframe
 
 Aggregates a calendar to one of its own timeframes: leaves are grouped
-by their member at `timeframe`, and their `share`/`weight` are summed.
-The members of `timeframe` become the leaf timeslices of the result.
-`timeframe = "ANNUAL"` returns the implicit whole-year root — a
-one-timeslice calendar (the root is named `ANNUAL`, never `YEAR`, which
-is reserved for the Gregorian-year axis).
+by their member at `timeframe`, and the parts of the year they stand for
+(`total`) are summed. The members of `timeframe` become the leaf
+timeslices of the result. A merged timeslice is its own unit: its
+`share` is the part of the year it stands for, with `width` 1 and
+`weight` 1 (a month of `m12_h24` is 31 days long, once). Where the
+timeframe has a declared unit (see
+[`Calendar`](https://optimal2050.github.io/timescales/r/reference/Calendar.md))
+the share is that unit, the width the length of one cycle of the merged
+timeslices in units and the weight the number of times it repeats. A
+member whose timeslices are all left out (weight 0) keeps weight 0;
+timeslices left out take no part in the sums. `timeframe = "ANNUAL"`
+returns the implicit whole-year root — a one-timeslice calendar (the
+root is named `ANNUAL`, never `YEAR`, which is reserved for the
+Gregorian-year axis).
 
 ## Usage
 

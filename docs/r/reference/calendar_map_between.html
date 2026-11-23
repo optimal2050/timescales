@@ -105,10 +105,13 @@ timeframe of the two calendars.</p></dd>
 <ul><li><p><code>n_from</code> – grid points in the <code>source</code> timeslice (its full set, before
 any target coverage is considered),</p></li>
 <li><p><code>n_overlap</code> – grid points the pair shares,</p></li>
-<li><p><code>w</code> – the share weight of the overlap
-(<code>leaves$share[from] * n_overlap / n_from</code>), the quantity
+<li><p><code>w</code> – the weight of the overlap
+(<code>leaves$total[from] * n_overlap / n_from</code>, with <code>total</code> the part of
+the year the source timeslice stands for), the quantity
 <code>"weighted_mean"</code> aggregation uses.</p></li>
-</ul><p>The two label columns are named by the calendars' names (so the map
+</ul><p>A timeslice of the source that is left out (weight 0) stands for nothing
+and has no row: its grid points are no part of the crosswalk.</p>
+<p>The two label columns are named by the calendars' names (so the map
 joins directly onto datasets labelled by <code><a href="join_calendar.html">join_calendar()</a></code>); rows with
 an <code>NA</code> target label are grid points <code>target</code> does not cover. A crosswalk
 registered with <code><a href="register_calendar_map.html">register_calendar_map_between()</a></code> is returned as-is

@@ -54,9 +54,13 @@ A `data.frame` with columns `year`, `<source name>`, `<target name>`
 
 - `n_overlap` – grid points the pair shares,
 
-- `w` – the share weight of the overlap
-  (`leaves$share[from] * n_overlap / n_from`), the quantity
+- `w` – the weight of the overlap
+  (`leaves$total[from] * n_overlap / n_from`, with `total` the part of
+  the year the source timeslice stands for), the quantity
   `"weighted_mean"` aggregation uses.
+
+A timeslice of the source that is left out (weight 0) stands for nothing
+and has no row: its grid points are no part of the crosswalk.
 
 The two label columns are named by the calendars' names (so the map
 joins directly onto datasets labelled by

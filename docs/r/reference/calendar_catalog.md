@@ -17,8 +17,21 @@ calendar_catalog()
 
 A `data.frame` with one row per catalog entry: `id`, `tokens`
 (`+`-joined), `timeframes` (`/`-joined), `n_timeslices`,
-`coverage_class` (`complete`/`truncated`/`representative`), `regularity`
+`coverage_class` (`complete`/`truncated`/`averaged`), `regularity`
 (`regular`/`irregular`), and a generated `desc`.
+
+## Details
+
+The coverage class says how a design relates to the year. A `complete`
+design enumerates every day of a leap year; a `truncated` one enumerates
+dated days or weeks and leaves a part of the year out (`d360`, `d365`,
+`w52`); an `averaged` one merges the year into average periods
+(`m12_h24`: the hours of an average day of each month, each one hour
+with the days of the month as its weight). A subset taken with
+[`filter_calendar()`](https://optimal2050.github.io/timescales/r/reference/filter_calendar.md)
+is none of these and is classed `sampled`. A representative or typical
+day can be modelled either way: an `averaged` design can serve as one,
+and so can a sample of real days.
 
 ## Examples
 

@@ -156,8 +156,9 @@ identifiers, values. Both in the input's class; lazy in, lazy out.</p>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Going down, extensive columns (rule <code>"sum"</code>) are split equally across a
 timeslice's grid points so totals conserve; intensive columns are
-repeated. A <code>weight</code> column (the source timeslice's <code>share</code> divided by
-its grid-point count) is attached by default so that the return trip's
+repeated. A <code>weight</code> column (the part of the year the source timeslice
+stands for, its <code>total</code>, divided by its grid-point count) is attached by
+default so that the return trip's
 <code>"weighted_mean"</code> reproduces the source calendar's weighting exactly;
 pass <code>attach_weight = FALSE</code> to omit it.</p>
 <p>Going up, rules act on the grid rows directly: <code>"sum"</code> sums,

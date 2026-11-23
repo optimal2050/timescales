@@ -210,7 +210,7 @@ ramp:</p>
 <span>       title <span class="op">=</span> <span class="st">"Helsinki wind speed at 50 m, 2019"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_calendar.html">theme_calendar</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p><img src="visualization_files/figure-html/wind-heatmap-1.png" class="r-plt" alt="" width="768"></p>
-<p>The representative-day view compresses the same year into
+<p>The average-day view compresses the same year into
 <code>m12_h24</code> (month x hour), and the <code>by=</code> argument
 carries the <code>city</code> column through aggregation so facets work.
 <code><a href="../reference/calendar_breaks.html">calendar_breaks()</a></code> keeps the twelve-month and 24-hour axes
@@ -296,12 +296,12 @@ moved across resolutions:</p>
 <span>                  rule <span class="op">=</span> <span class="st">"weighted_mean"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fl">6</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   timeslice    city      T10M     W50M</span></span>
-<span><span class="co">#&gt; 1    Q1_DAY Beijing  2.541667 5.709537</span></span>
-<span><span class="co">#&gt; 2  Q1_NIGHT Beijing  1.844444 5.310000</span></span>
-<span><span class="co">#&gt; 3   Q1_PEAK Beijing -1.886111 5.897778</span></span>
-<span><span class="co">#&gt; 4    Q2_DAY Beijing 21.282967 5.738462</span></span>
-<span><span class="co">#&gt; 5  Q2_NIGHT Beijing 21.416209 4.363736</span></span>
-<span><span class="co">#&gt; 6   Q2_PEAK Beijing 15.096154 4.604945</span></span>
+<span><span class="co">#&gt; 1    Q1_DAY Beijing  3.052525 5.680707</span></span>
+<span><span class="co">#&gt; 2   Q1_PEAK Beijing -1.886111 5.897778</span></span>
+<span><span class="co">#&gt; 3  Q1_NIGHT Beijing  1.297531 5.389630</span></span>
+<span><span class="co">#&gt; 4    Q2_DAY Beijing 21.954046 5.824176</span></span>
+<span><span class="co">#&gt; 5   Q2_PEAK Beijing 15.096154 4.604945</span></span>
+<span><span class="co">#&gt; 6  Q2_NIGHT Beijing 20.581197 4.411722</span></span>
 <span></span>
 <span><span class="co"># ... and to the seasonal view</span></span>
 <span><span class="va">panel</span> <span class="op">|&gt;</span></span>
@@ -358,7 +358,7 @@ timeslice), each city’s annual total survives the trip to
 <h2 id="one-resource-three-calendars">One resource, three calendars<a class="anchor" aria-label="anchor" href="#one-resource-three-calendars"></a>
 </h2>
 <p>The same Reykjavik wind year on three calendars of decreasing size —
-the full month × hour grid, one representative day per quarter, and four
+the full month × hour grid, one average day per quarter, and four
 seasons × three hour-types — shows exactly what each compression keeps.
 (The spatial twin of this figure — one wind resource at three map
 resolutions — lives in the <a href="https://optimal2050.github.io/geoscales/r/articles/visualization.html" class="external-link">geoscales

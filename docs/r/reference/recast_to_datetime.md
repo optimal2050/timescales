@@ -97,10 +97,11 @@ identifiers, values. Both in the input's class; lazy in, lazy out.
 
 Going down, extensive columns (rule `"sum"`) are split equally across a
 timeslice's grid points so totals conserve; intensive columns are
-repeated. A `weight` column (the source timeslice's `share` divided by
-its grid-point count) is attached by default so that the return trip's
-`"weighted_mean"` reproduces the source calendar's weighting exactly;
-pass `attach_weight = FALSE` to omit it.
+repeated. A `weight` column (the part of the year the source timeslice
+stands for, its `total`, divided by its grid-point count) is attached by
+default so that the return trip's `"weighted_mean"` reproduces the
+source calendar's weighting exactly; pass `attach_weight = FALSE` to
+omit it.
 
 Going up, rules act on the grid rows directly: `"sum"` sums, `"mean"`
 averages, `"weighted_mean"` uses the `weight` column when present (else

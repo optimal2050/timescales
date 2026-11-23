@@ -2,11 +2,12 @@
 
 Declarative constructor: name the timeframe vocabulary tokens in
 coarsest- to-finest order. The Cartesian product of their labels becomes
-the leaf table; each leaf's share is the product of its tokens' shares,
-scaled to `year_fraction`. A later token is nested in the earlier ones:
-the members of its timeframe are named by the path of labels down to it
-(`m01_h00` for hour `h00` of month `m01`), and those of the last token
-are the leaf timeslices.
+the leaf table; the part of the year a leaf stands for is the product of
+its tokens' shares, scaled to `year_fraction`, and is stated as `share`,
+`width` and `weight` (see the section below). A later token is nested in
+the earlier ones: the members of its timeframe are named by the path of
+labels down to it (`m01_h00` for hour `h00` of month `m01`), and those
+of the last token are the leaf timeslices.
 
 Convenience shortcut. Names listed in
 [`calendar_catalog()`](https://optimal2050.github.io/timescales/r/reference/calendar_catalog.md)
@@ -72,6 +73,42 @@ A
 A
 [`Calendar`](https://optimal2050.github.io/timescales/r/reference/Calendar.md).
 
+## Share, width and weight of the built calendar
+
+The finest token decides how the length of a leaf timeslice is stated
+(see the section of the same name in
+[`Calendar`](https://optimal2050.github.io/timescales/r/reference/Calendar.md)).
+
+- An hourly token (`h24`) gives the timeframe `HOUR`, whose unit is one
+  hour: `share` is one hour of the year (1/8760 of a 365-day year;
+  1/8784, 1/8736 or 1/8640 for a year of 366, 364 or 360 dated days),
+  `width` is 1 and `weight` is the number of times the hour repeats.
+  After a token of dated days (`d365_h24`) that is 1. Otherwise the hour
+  is one of an average day and the weight is the days it stands for: 31
+  for `m01_h00` of `m12_h24`, 90 for `WIN_h12` of `s4_h24`.
+
+- A token of hour types (`hp3`) gives the timeframe `HOUR` as well, with
+  timeslices that are blocks of hours, in their order within a day:
+  `DAY` (h06-h16) is 11 hours wide, `PEAK` (h17-h20) 4 and `NIGHT`
+  (h21-h05) 9. The share is one hour and the weight is the days the
+  block stands for (1 on `d365_hp3`, 90 on `s4_hp3`).
+
+- A token of weekdays or day types (`wd7`, `wk2`) has no unit: the share
+  of a timeslice is its own length within a week (one day for a weekday,
+  five days for `WORKDAY`), the width is 1 and the weight is the number
+  of weeks.
+
+- Any other finest token (`m12`, `q4`, `d365`, `w52`, ...) gives
+  timeslices that are their own unit: the share is the timeslice's own
+  length, width 1, weight 1.
+
+The units stated by tokens are recorded in `meta$units` (`HOUR = 1`).
+The share of a timeslice of `HOUR` is one hour in every calendar, and a
+calendar that gives it another share is rejected; the hours a timeslice
+spans are its width. The hour of the day is read from single hours
+([`tsl2hour()`](https://optimal2050.github.io/timescales/r/reference/timeslice_conversions.md));
+it is not defined for a block.
+
 ## Fiscal calendars
 
 The catalog ships April-start fiscal designs – `fy04_m12`,
@@ -95,7 +132,7 @@ cal
 #> Calendar: d365_h24 
 #> Timeframes (2):
 #>   - YDAY (365) [token: d365, alignment: drop_feb29]
-#>   - HOUR (8760) [token: h24]
+#>   - HOUR (8760) [token: h24, unit: 1 h]
 #> Leaf timeslices: 8760
 #> year_fraction: 1
 #> year_start: month=1, day=1
@@ -106,7 +143,7 @@ cal2
 #> Calendar: m12_h24 
 #> Timeframes (2):
 #>   - MONTH (12) [token: m12]
-#>   - HOUR (288) [token: h24]
+#>   - HOUR (288) [token: h24, unit: 1 h]
 #> Leaf timeslices: 288
 #> year_fraction: 1
 #> year_start: month=1, day=1
@@ -115,7 +152,7 @@ calendar("d365_h24")
 #> Calendar: d365_h24 
 #> Timeframes (2):
 #>   - YDAY (365) [token: d365, alignment: drop_feb29]
-#>   - HOUR (8760) [token: h24]
+#>   - HOUR (8760) [token: h24, unit: 1 h]
 #> Leaf timeslices: 8760
 #> year_fraction: 1
 #> year_start: month=1, day=1
@@ -124,7 +161,7 @@ calendar("m12_h24")
 #> Calendar: m12_h24 
 #> Timeframes (2):
 #>   - MONTH (12) [token: m12]
-#>   - HOUR (288) [token: h24]
+#>   - HOUR (288) [token: h24, unit: 1 h]
 #> Leaf timeslices: 288
 #> year_fraction: 1
 #> year_start: month=1, day=1

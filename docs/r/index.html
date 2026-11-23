@@ -80,13 +80,14 @@
 </div>
 <!-- badges: start -->
 
+<p>Documentation: <a href="https://optimal2050.github.io/timescales/r/" class="uri">https://optimal2050.github.io/timescales/r/</a></p>
 <div class="section level2">
 <h2 id="overview">Overview<a class="anchor" aria-label="anchor" href="#overview"></a>
 </h2>
 <p>timescales provides <strong>nested timeframes and calendars</strong> for optimization and simulation models: it organizes the time dimension of model data, converts it between resolutions, and draws every timeframe at once.</p>
 <ul>
 <li>
-<a href="https://optimal2050.github.io/timescales/r/reference/calendar_build.html"><code>calendar()</code></a> builds a <code>Calendar</code> — ordered timeframes, their members, and one leaftable row per timeslice with duration-proportional shares; 43 curated designs, from <code>d365_h24</code> to typical-period compressions and fiscal years, ship pre-built in <a href="https://optimal2050.github.io/timescales/r/reference/calendars.html"><code>calendars</code></a>.</li>
+<a href="https://optimal2050.github.io/timescales/r/reference/calendar_build.html"><code>calendar()</code></a> builds a <code>Calendar</code> — ordered timeframes, their members, and one leaftable row per timeslice with duration-proportional shares; 43 curated designs, from <code>d365_h24</code> to averaged-period compressions and fiscal years, ship pre-built in <a href="https://optimal2050.github.io/timescales/r/reference/calendars.html"><code>calendars</code></a>.</li>
 <li>
 <a href="https://optimal2050.github.io/timescales/r/reference/join_calendar.html"><code>join_calendar()</code></a> decorates a table keyed by timeslices with the calendar’s label and share/weight columns — tables stay tables (data.frame, tibble, data.table, dtplyr/arrow in; the same class out).</li>
 <li>
@@ -124,14 +125,11 @@
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>timeslice <span class="op">=</span> <span class="fu"><a href="reference/datetime_to_timeslice.html">datetime_to_timeslice</a></span><span class="op">(</span><span class="va">datetime</span>, <span class="va">cal</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>W50M <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">W50M</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">timeslice</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="reference/gg_calendar.html">gg_calendar</a></span><span class="op">(</span><span class="va">cal</span>, type <span class="op">=</span> <span class="st">"stack"</span>, palette <span class="op">=</span> <span class="cn">NA</span>,</span>
+<span><span class="fu"><a href="reference/gg_calendar.html">gg_calendar</a></span><span class="op">(</span><span class="va">cal</span>, type <span class="op">=</span> <span class="st">"icicle"</span>, palette <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>            data <span class="op">=</span> <span class="va">wind</span>, z <span class="op">=</span> <span class="st">"W50M"</span>,</span>
-<span>            rule <span class="op">=</span> <span class="st">"weighted_mean"</span>, year <span class="op">=</span> <span class="fl">2019</span>,</span>
-<span>            labels <span class="op">=</span> <span class="st">"MONTH"</span>,</span>
-<span>            colour <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"grey35"</span>, <span class="st">"grey35"</span>, <span class="cn">NA</span><span class="op">)</span>,  <span class="co"># no borders on the</span></span>
-<span>            frame <span class="op">=</span> <span class="cn">TRUE</span>,                        <span class="co"># dense HOUR plane</span></span>
-<span>            frame_fill <span class="op">=</span> <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://scales.r-lib.org/reference/alpha.html" class="external-link">alpha</a></span><span class="op">(</span><span class="st">"#6FA8DC"</span>, <span class="fl">0.15</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu">energypal</span><span class="fu">::</span><span class="fu"><a href="https://optimal2050.github.io/energypal/reference/scale_energy.html" class="external-link">scale_fill_energy_b</a></span><span class="op">(</span>limits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3.5</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>            rule <span class="op">=</span> <span class="st">"mean"</span>, year <span class="op">=</span> <span class="fl">2025</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="co"># energypal::scale_fill_energy_b(limits = c(3.5, 15), palette = "windatlas") +</span></span>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">scale_fill_viridis_c</a></span><span class="op">(</span>option <span class="op">=</span> <span class="st">"H"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"m/s at 50m"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-hero-reykjavik-wind-1.png" alt="" width="100%"></p>
 <p>Datetime data lands on any calendar as one ggplot2 layer — the same wind year at its full 365 x 24 resolution:</p>
@@ -164,7 +162,7 @@
 <ul>
 <li>The <a href="https://optimal2050.github.io/timescales/r/articles/timescales.html">get-started vignette</a> — build, inspect, convert, visualize, in 5 minutes.</li>
 <li>
-<a href="https://optimal2050.github.io/timescales/r/articles/calendars.html">Types of calendars</a> — the 43-design catalog, from full resolution to typical periods.</li>
+<a href="https://optimal2050.github.io/timescales/r/articles/calendars.html">Types of calendars</a> — the 43-design catalog, from full resolution to averaged periods.</li>
 <li>
 <a href="https://optimal2050.github.io/timescales/r/articles/visualization.html">Visualization</a> — heatmaps, wall calendars, profiles, ribbons, and duration curves on real weather data.</li>
 <li>The <a href="https://optimal2050.github.io/timescales/" class="external-link">project site</a> — entry point for all language flavours — and the <a href="https://optimal2050.github.io/timescales/r/reference/">R reference</a>.</li>

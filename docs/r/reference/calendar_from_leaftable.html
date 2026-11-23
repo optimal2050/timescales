@@ -71,6 +71,7 @@ optionally pin down the per-timeframe vocabulary and model-level metadata.</p>
 <span>  year_fraction <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  row_order <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"nested"</span>, <span class="st">"given"</span><span class="op">)</span>,</span>
 <span>  layout <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"auto"</span>, <span class="st">"nested"</span>, <span class="st">"bare"</span><span class="op">)</span>,</span>
+<span>  units <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -83,8 +84,16 @@ optionally pin down the per-timeframe vocabulary and model-level metadata.</p>
 <dd><p>A <code>data.frame</code> with one row per leaf timeslice. Must
 contain:</p><ul><li><p>one column per timeframe named in <code>timeframes</code>, in either form
 described below</p></li>
-<li><p><code>share</code> — numeric &gt; 0; sums to <code>year_fraction</code></p></li>
-<li><p><code>weight</code> — numeric &gt;= 0; user-defined importance weight</p></li>
+<li><p><code>share</code> — numeric &gt; 0, one unit of the timeslice's timeframe as a
+fraction of the year: the unit declared in <code>units</code>, or the
+timeslice's own length</p></li>
+<li><p>(optional) <code>width</code> — numeric &gt; 0, the length of the timeslice on
+the time axis in those units; 1 when absent</p></li>
+<li><p>(optional) <code>weight</code> — numeric &gt;= 0, the number of times the
+timeslice repeats; 1 when absent; 0 marks a timeslice that is kept
+in the calendar and left out of the sample</p></li>
+<li><p>a <code>total</code> column, when present, is recomputed as
+<code>share x width x weight</code></p></li>
 <li><p>(optional, bare labels only) <code>timeslice</code> — unique character ID of
 each leaf</p></li>
 </ul></dd>
@@ -115,8 +124,8 @@ first-appearance order.</p></dd>
 
 
 <dt id="arg-year-fraction">year_fraction<a class="anchor" aria-label="anchor" href="#arg-year-fraction"></a></dt>
-<dd><p>Fraction of a year covered by <code>sum(leaftable$share)</code>.
-Defaults to <code>1</code>.</p></dd>
+<dd><p>Fraction of a year the timeslices stand for
+together (the sum of <code>share x width x weight</code>). Defaults to <code>1</code>.</p></dd>
 
 
 <dt id="arg-row-order">row_order<a class="anchor" aria-label="anchor" href="#arg-row-order"></a></dt>
@@ -128,6 +137,12 @@ first, each in its member order (for a calendar, chronological order);
 <dt id="arg-layout">layout<a class="anchor" aria-label="anchor" href="#arg-layout"></a></dt>
 <dd><p>How the timeframe columns are read: <code>"auto"</code> (default),
 <code>"nested"</code> or <code>"bare"</code>; see the section below.</p></dd>
+
+
+<dt id="arg-units">units<a class="anchor" aria-label="anchor" href="#arg-units"></a></dt>
+<dd><p>Optional named numeric vector (or list): the length of one
+unit of a timeframe, in hours, by timeframe name (<code>c(HOUR = 1)</code>). Kept
+in <code>meta$units</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -160,14 +175,29 @@ the rows, and as members otherwise. A table of bare labels whose finest
 column happens to be unique (quarters and months, say) is therefore taken
 as members unless <code>layout = "bare"</code> is given.</p>
     </div>
+    <div class="section level2">
+    <h2 id="share-width-weight-and-units">Share, width, weight and units<a class="anchor" aria-label="anchor" href="#share-width-weight-and-units"></a></h2>
+
+
+<p>The time a leaf timeslice stands for is <code>share x width x weight</code>, and
+over the timeslices of positive weight it sums to <code>year_fraction</code> (see
+the section on the three numbers in <code><a href="Calendar.html">Calendar</a></code>). A table that gives
+<code>share</code> alone describes timeslices that are their own unit, once each:
+the share is the timeslice's own length. <code>units</code> declares the unit of a
+timeframe in hours; the share of every timeslice of the finest timeframe
+is then that unit, <code>width</code> counts units and <code>weight</code> repetitions. A
+timeframe may be given any name, with one rule: a timeslice of <code>HOUR</code> is
+one hour long (share 1/8760 in a 365-day year), declared or not. An hour
+of an average day is such an hour with the days it stands for as its
+weight; a table that puts those days into the share is an error.</p>
+    </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># A trivial monthly calendar with weights = days in month (non-leap year)</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># A monthly calendar: each month is its own unit (non-leap year)</span></span></span>
 <span class="r-in"><span><span class="va">df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span></span>
 <span class="r-in"><span>  MONTH  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"m%02d"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">12</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>  share  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">31</span>, <span class="fl">28</span>, <span class="fl">31</span>, <span class="fl">30</span>, <span class="fl">31</span>, <span class="fl">30</span>, <span class="fl">31</span>, <span class="fl">31</span>, <span class="fl">30</span>, <span class="fl">31</span>, <span class="fl">30</span>, <span class="fl">31</span><span class="op">)</span> <span class="op">/</span> <span class="fl">365</span>,</span></span>
-<span class="r-in"><span>  weight <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">31</span>, <span class="fl">28</span>, <span class="fl">31</span>, <span class="fl">30</span>, <span class="fl">31</span>, <span class="fl">30</span>, <span class="fl">31</span>, <span class="fl">31</span>, <span class="fl">30</span>, <span class="fl">31</span>, <span class="fl">30</span>, <span class="fl">31</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  share  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">31</span>, <span class="fl">28</span>, <span class="fl">31</span>, <span class="fl">30</span>, <span class="fl">31</span>, <span class="fl">30</span>, <span class="fl">31</span>, <span class="fl">31</span>, <span class="fl">30</span>, <span class="fl">31</span>, <span class="fl">30</span>, <span class="fl">31</span><span class="op">)</span> <span class="op">/</span> <span class="fl">365</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">cal</span> <span class="op">&lt;-</span> <span class="fu">calendar_from_leaftable</span><span class="op">(</span><span class="va">df</span>, timeframes <span class="op">=</span> <span class="st">"MONTH"</span>, name <span class="op">=</span> <span class="st">"m12"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">cal</span></span></span>
@@ -188,6 +218,30 @@ as members unless <code>layout = "bare"</code> is given.</p>
 <span class="r-in"><span><span class="va">sn</span> <span class="op">&lt;-</span> <span class="fu">calendar_from_leaftable</span><span class="op">(</span><span class="va">bare</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"SEASON"</span>, <span class="st">"PART"</span><span class="op">)</span>, name <span class="op">=</span> <span class="st">"s2_p2"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="calendar_queries.html">calendar_timeslices</a></span><span class="op">(</span><span class="va">sn</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "WIN_DAY"   "WIN_NIGHT" "SUM_DAY"   "SUM_NIGHT"</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># The same months counted in hours: the unit is declared, width counts it</span></span></span>
+<span class="r-in"><span><span class="va">hrs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  MONTH <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"m%02d"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">12</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  share <span class="op">=</span> <span class="fl">1</span> <span class="op">/</span> <span class="fl">8760</span>,</span></span>
+<span class="r-in"><span>  width <span class="op">=</span> <span class="fl">24</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">31</span>, <span class="fl">28</span>, <span class="fl">31</span>, <span class="fl">30</span>, <span class="fl">31</span>, <span class="fl">30</span>, <span class="fl">31</span>, <span class="fl">31</span>, <span class="fl">30</span>, <span class="fl">31</span>, <span class="fl">30</span>, <span class="fl">31</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">cal_h</span> <span class="op">&lt;-</span> <span class="fu">calendar_from_leaftable</span><span class="op">(</span><span class="va">hrs</span>, <span class="st">"MONTH"</span>, name <span class="op">=</span> <span class="st">"m12"</span>,</span></span>
+<span class="r-in"><span>                                 units <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>MONTH <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/all.equal.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="calendar_leaftable.html">calendar_leaftable</a></span><span class="op">(</span><span class="va">cal_h</span><span class="op">)</span><span class="op">$</span><span class="va">total</span>, <span class="fu"><a href="calendar_leaftable.html">calendar_leaftable</a></span><span class="op">(</span><span class="va">cal</span><span class="op">)</span><span class="op">$</span><span class="va">total</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># An average day of two seasons: one hour, repeated on every day</span></span></span>
+<span class="r-in"><span><span class="va">avg</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  SEASON <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"COLD"</span>, <span class="st">"WARM"</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">24</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  HOUR   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"h%02d"</span>, <span class="fl">0</span><span class="op">:</span><span class="fl">23</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  share  <span class="op">=</span> <span class="fl">1</span> <span class="op">/</span> <span class="fl">8760</span>,</span></span>
+<span class="r-in"><span>  weight <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">182</span>, <span class="fl">183</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">24</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="calendar_width.html">calendar_width</a></span><span class="op">(</span><span class="fu">calendar_from_leaftable</span><span class="op">(</span><span class="va">avg</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"SEASON"</span>, <span class="st">"HOUR"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>                                       name <span class="op">=</span> <span class="st">"s2_h24"</span><span class="op">)</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">25</span><span class="op">)</span>, <span class="op">]</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        HOUR unit_hours width weight hours</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  COLD_h00          1     1    182   182</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 25 WARM_h00          1     1    183   183</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># The same calendar from its members</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span></span></span>

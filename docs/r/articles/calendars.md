@@ -16,11 +16,21 @@ identical(calendar_leaftable(cal), calendar_leaftable(cal2))
 
 **Coverage** says how the design relates to a real year: `complete`
 (every instant has a timeslice), `truncated` (a stylised year that drops
-instants — `d365` has no Feb 29), or `representative` (timeslices stand
-for recurring types rather than a partition of the timeline — `q4_h24`
-is a representative day per quarter). **Regularity** flags designs whose
-timeslices differ in length within a timeframe (`m12_md365`: February is
-short).
+instants — `d365` has no Feb 29), or `averaged` (timeslices merge
+recurring periods rather than partition the timeline — `q4_h24` is an
+average day per quarter, which can serve as a representative day).
+**Regularity** flags designs whose timeslices differ in length within a
+timeframe (`m12_md365`: February is short).
+
+The hours of every design are the timeframe `HOUR`, and the share of a
+timeslice of it is one hour. A timeslice built from `h24` is one hour
+wide; the hour types of `hp3` are timeslices of `HOUR` several hours
+wide. In the designs that enumerate dated days (`d365_h24`,
+`m12_md365_h24`) each hour is there once. In an averaged design it is an
+hour of an average day and repeats on the days it stands for, which are
+its weight: 31 for an hour of January in `m12_h24`. A subset made with
+[`filter_calendar()`](https://optimal2050.github.io/timescales/r/reference/filter_calendar.md)
+is not a catalog design; its coverage class is `sampled`.
 
 The full table is one
 [`calendar_catalog()`](https://optimal2050.github.io/timescales/r/reference/calendar_catalog.md)
@@ -61,7 +71,7 @@ ggplot2::autoplot(calendars$d365_h24)
 ### Months
 
 Twelve calendar months (`m01..m12`, or `JAN..DEC` as `m12a`), optionally
-with a representative day of 24 hours.
+with an average day of 24 hours.
 
 ``` r
 
@@ -72,8 +82,8 @@ fam("^m12(a|_h24|a_h24)?$")
 |:---------|:-----------|-------------:|:---------------|:-----------|
 | m12      | MONTH      |           12 | complete       | regular    |
 | m12a     | MONTH      |           12 | complete       | regular    |
-| m12_h24  | MONTH/HOUR |          288 | representative | regular    |
-| m12a_h24 | MONTH/HOUR |          288 | representative | regular    |
+| m12_h24  | MONTH/HOUR |          288 | averaged       | regular    |
+| m12a_h24 | MONTH/HOUR |          288 | averaged       | regular    |
 
 ``` r
 
@@ -122,8 +132,8 @@ fam("^(q4|s4)(_h24)?$")
 |:-------|:-------------|-------------:|:---------------|:-----------|
 | q4     | QUARTER      |            4 | complete       | regular    |
 | s4     | SEASON       |            4 | complete       | regular    |
-| q4_h24 | QUARTER/HOUR |           96 | representative | regular    |
-| s4_h24 | SEASON/HOUR  |           96 | representative | regular    |
+| q4_h24 | QUARTER/HOUR |           96 | averaged       | regular    |
+| s4_h24 | SEASON/HOUR  |           96 | averaged       | regular    |
 
 ``` r
 
@@ -134,8 +144,8 @@ ggplot2::autoplot(calendars$s4_h24)
 
 ### Weeks
 
-52 or 53 weeks, with a representative day (`_h24`) or the full 168-hour
-week (`_h168`).
+52 or 53 weeks, with an average day (`_h24`) or the full 168-hour week
+(`_h168`).
 
 ``` r
 
@@ -146,8 +156,8 @@ fam("^w5")
 |:---------|:-----------|-------------:|:---------------|:-----------|
 | w52      | WEEK       |           52 | truncated      | regular    |
 | w53      | WEEK       |           53 | complete       | regular    |
-| w52_h24  | WEEK/HOUR  |         1248 | representative | regular    |
-| w53_h24  | WEEK/HOUR  |         1272 | representative | regular    |
+| w52_h24  | WEEK/HOUR  |         1248 | averaged       | regular    |
+| w53_h24  | WEEK/HOUR  |         1272 | averaged       | regular    |
 | w52_h168 | WEEK/WHOUR |         8736 | truncated      | regular    |
 | w53_h168 | WEEK/WHOUR |         8904 | complete       | irregular  |
 
@@ -170,10 +180,10 @@ fam("^(wd7|wk2)")
 
 | id      | timeframes   | n_timeslices | coverage_class | regularity |
 |:--------|:-------------|-------------:|:---------------|:-----------|
-| wd7     | WDAY         |            7 | representative | regular    |
-| wd7_h24 | WDAY/HOUR    |          168 | representative | regular    |
-| wk2     | DAYTYPE      |            2 | representative | regular    |
-| wk2_h24 | DAYTYPE/HOUR |           48 | representative | regular    |
+| wd7     | WDAY         |            7 | averaged       | regular    |
+| wd7_h24 | WDAY/HOUR    |          168 | averaged       | regular    |
+| wk2     | DAYTYPE      |            2 | averaged       | regular    |
+| wk2_h24 | DAYTYPE/HOUR |           48 | averaged       | regular    |
 
 ``` r
 
@@ -185,20 +195,20 @@ ggplot2::autoplot(calendars$wk2_h24)
 ### Hour types
 
 `DAY`/`NIGHT`/`PEAK` hour classes on their own or under a coarser axis —
-the “typical periods” family.
+the “averaged periods” family.
 
 ``` r
 
 fam("hp3$")
 ```
 
-| id       | timeframes       | n_timeslices | coverage_class | regularity |
-|:---------|:-----------------|-------------:|:---------------|:-----------|
-| hp3      | HOURTYPE         |            3 | representative | regular    |
-| d365_hp3 | YDAY/HOURTYPE    |         1095 | representative | regular    |
-| m12a_hp3 | MONTH/HOURTYPE   |           36 | representative | regular    |
-| s4_hp3   | SEASON/HOURTYPE  |           12 | representative | regular    |
-| q4_hp3   | QUARTER/HOURTYPE |           12 | representative | regular    |
+| id       | timeframes   | n_timeslices | coverage_class | regularity |
+|:---------|:-------------|-------------:|:---------------|:-----------|
+| hp3      | HOUR         |            3 | averaged       | regular    |
+| d365_hp3 | YDAY/HOUR    |         1095 | averaged       | regular    |
+| m12a_hp3 | MONTH/HOUR   |           36 | averaged       | regular    |
+| s4_hp3   | SEASON/HOUR  |           12 | averaged       | regular    |
+| q4_hp3   | QUARTER/HOUR |           12 | averaged       | regular    |
 
 ``` r
 
@@ -221,9 +231,9 @@ fam("^fy04")
 | id            | timeframes   | n_timeslices | coverage_class | regularity |
 |:--------------|:-------------|-------------:|:---------------|:-----------|
 | fy04_m12      | MONTH        |           12 | complete       | regular    |
-| fy04_m12_h24  | MONTH/HOUR   |          288 | representative | regular    |
+| fy04_m12_h24  | MONTH/HOUR   |          288 | averaged       | regular    |
 | fy04_q4       | QUARTER      |            4 | complete       | regular    |
-| fy04_q4_h24   | QUARTER/HOUR |           96 | representative | regular    |
+| fy04_q4_h24   | QUARTER/HOUR |           96 | averaged       | regular    |
 | fy04_d365     | YDAY         |          365 | truncated      | regular    |
 | fy04_d365_h24 | YDAY/HOUR    |         8760 | truncated      | regular    |
 
@@ -234,15 +244,16 @@ ggplot2::autoplot(calendars$fy04_m12)
 
 ![](calendars_files/figure-html/unnamed-chunk-17-1.png)
 
-## Shares are duration-proportional
+## Timeslices are duration-proportional
 
-Catalog calendars weight timeslices by real duration:
+Catalog calendars give every timeslice the part of the year it really
+stands for, the column `total` of the leaftable:
 
 ``` r
 
 m12 <- calendars$m12
-data.frame(timeslice = calendar_timeslices(m12), share = round(calendar_leaftable(m12)$share, 4))[1:3, ]
-#>   timeslice  share
+data.frame(timeslice = calendar_timeslices(m12), total = round(calendar_leaftable(m12)$total, 4))[1:3, ]
+#>   timeslice  total
 #> 1       m01 0.0849
 #> 2       m02 0.0767
 #> 3       m03 0.0849
@@ -251,6 +262,137 @@ data.frame(timeslice = calendar_timeslices(m12), share = round(calendar_leaftabl
 January is `31/365` of the year, not `1/12`. This is what makes
 `recast_calendar(rule = "sum")` conserve and `weighted_mean` weight
 correctly.
+
+## Share, width and weight
+
+Three numbers state the length of a leaf timeslice. `share` is one unit
+of its timeframe, as a fraction of the year: one hour of the year for a
+timeslice counted in hours, and the timeslice’s own length for a month,
+a season, a day or a week. `width` is the length of the timeslice on the
+time axis, in those units, within its cycle. `weight` is the number of
+times the timeslice repeats: the days an hour of an average day stands
+for, or the multiplicity of a sampled timeslice; a weight of 0 leaves
+the timeslice out. The time a timeslice stands for is
+`share x width x weight`, kept in the derived column `total`; over the
+timeslices of positive weight it sums to the part of the year the
+calendar covers.
+
+``` r
+
+one <- function(id, timeslice) {
+  w <- calendar_width(calendars[[id]])
+  cbind(calendar = id, w[match(timeslice, w[[1]]), -1])
+}
+rbind(one("d365_h24", "d015_h12"), one("s4_h24", "WIN_h12"),
+      one("s4_hp3", "WIN_DAY"), one("wd7", "MON"), one("m12", "m01")) |>
+  knitr::kable(row.names = FALSE)
+```
+
+| calendar | unit_hours | width |   weight |    hours |
+|:---------|-----------:|------:|---------:|---------:|
+| d365_h24 |          1 |     1 |  1.00000 |    1.000 |
+| s4_h24   |          1 |     1 | 90.00000 |   90.000 |
+| s4_hp3   |          1 |    11 | 90.00000 |  990.000 |
+| wd7      |         24 |     1 | 52.14286 | 1251.429 |
+| m12      |        744 |     1 |  1.00000 |  744.000 |
+
+[`calendar_width()`](https://optimal2050.github.io/timescales/r/reference/calendar_width.md)
+gives the three numbers with the unit in hours (`unit_hours` is `share`
+times the hours of the year) and their product, the hours the timeslice
+stands for. A dated hour is one hour, once. An hour of an average day is
+the same hour repeated on 90 days. The `DAY` block of `s4_hp3` is 11
+hours wide in a day and repeats on 90 days. A weekday is one day in each
+of the 52.14 weeks of the year. A month is its own unit, once.
+
+A timeframe may declare its unit in hours in `meta$units`; the share of
+its timeslices is then that unit and `width` counts it. `HOUR` and the
+hour types declare one hour. A timeframe without a declared unit is its
+own unit. The two forms of one timeslice stand for the same time: a
+month as 744 hours with width 1, or as one hour with width 744 and
+`units = c(MONTH = 1)`.
+
+## Full, sampled and average-day calendars
+
+A representative or typical day can be modelled in two ways: by
+sampling, which keeps real days of the year and leaves the rest out, or
+by averaging, which merges all the days of a season into one average
+day.
+
+Three calendars can describe the same hours of the day and still be
+different things. A full calendar enumerates every hour of the year. A
+sample keeps some of those hours and leaves the rest out. An average-day
+calendar keeps no particular day: each of its timeslices is one hour of
+an average day, repeated on all the days of a season. A fourth,
+`s4_hp3`, merges the hours of that day into three blocks.
+
+``` r
+
+full    <- calendars$d365_h24
+sampled <- filter_calendar(full, "YDAY",
+                           timeslice = c("d015", "d105", "d196", "d288"))
+average <- calendars$s4_h24
+
+blocks  <- calendars$s4_hp3
+
+one <- function(cal, name, timeslice) {
+  lt <- calendar_leaftable(cal)
+  i <- match(timeslice, calendar_timeslices(cal))
+  data.frame(calendar = name, timeslice = timeslice,
+             share_hours = round(lt$share[i] * 8760, 2),
+             width = lt$width[i], weight = lt$weight[i],
+             covered = round(unname(calendar_coverage(cal)), 4))
+}
+rbind(one(full, "full", "d015_h12"),
+      one(sampled, "sampled", "d015_h12"),
+      one(average, "average day", "WIN_h12"),
+      one(blocks, "hour types", "WIN_DAY")) |>
+  knitr::kable(row.names = FALSE)
+```
+
+| calendar    | timeslice | share_hours | width | weight | covered |
+|:------------|:----------|------------:|------:|-------:|--------:|
+| full        | d015_h12  |           1 |     1 |      1 |   1.000 |
+| sampled     | d015_h12  |           1 |     1 |      1 |   0.011 |
+| average day | WIN_h12   |           1 |     1 |     90 |   1.000 |
+| hour types  | WIN_DAY   |           1 |    11 |     90 |   1.000 |
+
+`share_hours` is the unit of the timeslice in hours, `width` its length
+in units, `weight` the number of times it repeats, and `covered` the
+part of the year the calendar stands for. Every one of the four
+timeslices is counted in hours of one hour. An hour of the full calendar
+and of the sample is there once; the sample covers 96 of the 8,760
+hours, and the rest of the year is absent from it: it is read against
+the calendar it was taken from. The winter noon of the average day is
+one hour repeated on the 90 days of winter, so the averaged calendar
+covers the year by itself and needs no parent calendar. The `DAY` block
+of the hour types uses width and weight together: it is 11 hours wide
+and repeats on the same 90 days. A sample is known by the source it
+records or by timeslices of weight 0; an averaged design has neither.
+
+The figures show the same difference. The sample is drawn against the
+calendar it was taken from, with the hours it leaves out empty; the
+average day fills each season with its 24 hours.
+
+``` r
+
+ggplot2::autoplot(full, max_segments = 1000)
+```
+
+![](calendars_files/figure-html/three-kinds-full-1.png)
+
+``` r
+
+ggplot2::autoplot(sampled, max_segments = 1000)
+```
+
+![](calendars_files/figure-html/three-kinds-sampled-1.png)
+
+``` r
+
+ggplot2::autoplot(average)
+```
+
+![](calendars_files/figure-html/three-kinds-average-1.png)
 
 ## The workhorses
 
@@ -262,25 +404,25 @@ calendars$d365_h24    # 8,760 hourly timeslices, the full-resolution classic
 #> Calendar: d365_h24 
 #> Timeframes (2):
 #>   - YDAY (365) [token: d365, alignment: drop_feb29]
-#>   - HOUR (8760) [token: h24]
+#>   - HOUR (8760) [token: h24, unit: 1 h]
 #> Leaf timeslices: 8760
 #> year_fraction: 1
 #> year_start: month=1, day=1
 #> utc_offset_minutes: 0
-calendars$m12_h24     # 288 timeslices: representative day per month
+calendars$m12_h24     # 288 timeslices: average day per month
 #> Calendar: m12_h24 
 #> Timeframes (2):
 #>   - MONTH (12) [token: m12]
-#>   - HOUR (288) [token: h24]
+#>   - HOUR (288) [token: h24, unit: 1 h]
 #> Leaf timeslices: 288
 #> year_fraction: 1
 #> year_start: month=1, day=1
 #> utc_offset_minutes: 0
-calendars$q4_h24      # 96 timeslices: representative day per quarter
+calendars$q4_h24      # 96 timeslices: average day per quarter
 #> Calendar: q4_h24 
 #> Timeframes (2):
 #>   - QUARTER (4) [token: q4]
-#>   - HOUR (96) [token: h24]
+#>   - HOUR (96) [token: h24, unit: 1 h]
 #> Leaf timeslices: 96
 #> year_fraction: 1
 #> year_start: month=1, day=1
@@ -297,24 +439,26 @@ md <- calendars$m12_md365
 nrow(calendar_leaftable(md))
 #> [1] 365
 head(calendar_leaftable(md)[calendar_leaftable(md)$MONTH == "m02", ], 2)
-#>    MONTH    MDAY       share weight
-#> 32   m02 m02_d01 0.002739726     24
-#> 33   m02 m02_d02 0.002739726     24
+#>    MONTH    MDAY       share width weight       total
+#> 32   m02 m02_d01 0.002739726     1      1 0.002739726
+#> 33   m02 m02_d02 0.002739726     1      1 0.002739726
 tail(calendar_leaftable(md)[calendar_leaftable(md)$MONTH == "m02", ], 1)   # Feb ends at d28
-#>    MONTH    MDAY       share weight
-#> 59   m02 m02_d28 0.002739726     24
+#>    MONTH    MDAY       share width weight       total
+#> 59   m02 m02_d28 0.002739726     1      1 0.002739726
 datetime_to_timeslice(as.Date(c("2021-03-15", "2020-02-29")), md)  # Feb 29 -> NA
 #> [1] "m03_d15" NA
 ```
 
-## Type axes: SEASON, DAYTYPE, HOURTYPE
+## Type axes: SEASON, DAYTYPE and the hour types
 
-Three derived timeframes back the compact “typical periods” designs; all
-three are datetime-convertible:
+Two derived timeframes and the hour-type blocks of `HOUR` back the
+compact “averaged periods” designs; all three are datetime-convertible:
 
 - `SEASON` — meteorological: `WIN` = Dec–Feb, `SPR`, `SUM`, `FAL`
 - `DAYTYPE` — `WORKDAY` (Mon–Fri) / `WEEKEND`
-- `HOURTYPE` — `NIGHT` (h22–h05), `PEAK` (h17–h20), `DAY` (the rest)
+- the hour types (token `hp3`, timeframe `HOUR`) — `DAY` (h06–h16),
+  `PEAK` (h17–h20), `NIGHT` (h21–h05), in their order within a day:
+  timeslices of `HOUR` that are 11, 4 and 9 hours wide
 
 ``` r
 
@@ -415,7 +559,7 @@ The geometry itself is available without ggplot2 via
 ``` r
 
 head(calendar_layout(calendars$q4_h24), 7)
-#>   timeframe  label timeslice rank       xmin       xmax ymin ymax      share
+#>   timeframe  label timeslice rank       xmin       xmax ymin ymax      total
 #> 1    ANNUAL ANNUAL    ANNUAL    0 0.00000000 1.00000000    2  2.9 1.00000000
 #> 2   QUARTER     Q1        Q1    1 0.00000000 0.24657534    1  1.9 0.24657534
 #> 3   QUARTER     Q2        Q2    1 0.24657534 0.49589041    1  1.9 0.24931507
@@ -423,14 +567,14 @@ head(calendar_layout(calendars$q4_h24), 7)
 #> 5   QUARTER     Q4        Q4    1 0.74794521 1.00000000    1  1.9 0.25205479
 #> 6      HOUR    h00    Q1_h00    2 0.00000000 0.01027397    0  0.9 0.01027397
 #> 7      HOUR    h01    Q1_h01    2 0.01027397 0.02054795    0  0.9 0.01027397
-#>   weight order within
-#> 1   8760     1      1
-#> 2   2160     1      1
-#> 3   2184    25      2
-#> 4   2208    49      3
-#> 5   2208    73      4
-#> 6     90     1      1
-#> 7     90     2      2
+#>          share width weight order within
+#> 1 1.0000000000     1      1     1      1
+#> 2 0.2465753425     1      1     1      1
+#> 3 0.2493150685     1      1    25      2
+#> 4 0.2520547945     1      1    49      3
+#> 5 0.2520547945     1      1    73      4
+#> 6 0.0001141553     1     90     1      1
+#> 7 0.0001141553     1     90     2      2
 ```
 
 `gg_calendar(type = "heatmap")` is the data-on-calendar heatmap: it

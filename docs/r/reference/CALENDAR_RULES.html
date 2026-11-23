@@ -76,8 +76,9 @@ argument of <code><a href="recast_calendar.html">recast_calendar()</a></code> an
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
 
 <dl><dt><code>weighted_mean</code></dt>
-<dd><p>Down: copy. Up: mean weighted by the declared
-<code>leaves$share</code> of each source timeslice. For intensive quantities
+<dd><p>Down: copy. Up: mean weighted by the part of
+the year each source timeslice stands for (<code>leaves$total</code>). For
+intensive quantities
 (load, price, efficiency). The default.</p></dd>
 
 <dt><code>sum</code></dt>

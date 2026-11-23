@@ -90,29 +90,34 @@ backs <code><a href="gg_calendar.html">gg_calendar()</a></code>.</p>
 of the segment, e.g. <code>h00</code>), <code>timeslice</code> (the member of the timeframe
 the segment shows, e.g. <code>Q1_h00</code>), <code>rank</code> (0 for
 <code>ANNUAL</code>, then 1 = coarsest), <code>xmin</code>/<code>xmax</code> (in <code>[0, 1]</code>),
-<code>ymin</code>/<code>ymax</code> (bands, top row highest), <code>share</code> (segment share of the
-year), <code>weight</code> (segment weight sum), <code>order</code> (index of the segment's
-first leaf in chronological order), and <code>within</code> (1-based position
-among its siblings, restarting per parent).</p>
+<code>ymin</code>/<code>ymax</code> (bands, top row highest), <code>total</code> (the part of the year
+the segment stands for, which is what its extent shows), <code>share</code>,
+<code>width</code> and <code>weight</code> (those of the leaf timeslice for a segment of the
+finest timeframe; for a coarser segment and the root, those of the
+timeslice merged from its leaves, as <code><a href="prune_calendar.html">prune_calendar()</a></code> states them:
+its own unit, width 1 and weight 1 unless the timeframe declares a
+unit), <code>order</code>
+(index of the segment's first leaf in chronological order), and <code>within</code>
+(1-based position among its siblings, restarting per parent).</p>
     </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu">calendar_layout</span><span class="op">(</span><span class="fu"><a href="calendar_build.html">calendar</a></span><span class="op">(</span><span class="st">"q4_h24"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   timeframe  label timeslice rank      xmin       xmax ymin ymax      share</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   timeframe  label timeslice rank      xmin       xmax ymin ymax      total</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1    ANNUAL ANNUAL    ANNUAL    0 0.0000000 1.00000000    2  2.9 1.00000000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2   QUARTER     Q1        Q1    1 0.0000000 0.24657534    1  1.9 0.24657534</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3   QUARTER     Q2        Q2    1 0.2465753 0.49589041    1  1.9 0.24931507</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4   QUARTER     Q3        Q3    1 0.4958904 0.74794521    1  1.9 0.25205479</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5   QUARTER     Q4        Q4    1 0.7479452 1.00000000    1  1.9 0.25205479</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6      HOUR    h00    Q1_h00    2 0.0000000 0.01027397    0  0.9 0.01027397</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   weight order within</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1   8760     1      1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2   2160     1      1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3   2184    25      2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4   2208    49      3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5   2208    73      4</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6     90     1      1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          share width weight order within</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 1.0000000000     1      1     1      1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.2465753425     1      1     1      1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.2493150685     1      1    25      2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 0.2520547945     1      1    49      3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 0.2520547945     1      1    73      4</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 0.0001141553     1     90     1      1</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

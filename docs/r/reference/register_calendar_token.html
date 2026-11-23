@@ -75,7 +75,7 @@ common cases (<code>d365</code>, <code>m12</code>, <code>m12a</code>, <code>q4</
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">register_calendar_token</span><span class="op">(</span><span class="va">name</span>, <span class="va">timeframe</span>, <span class="va">expand</span>, alignment <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">register_calendar_token</span><span class="op">(</span><span class="va">name</span>, <span class="va">timeframe</span>, <span class="va">expand</span>, alignment <span class="op">=</span> <span class="cn">NULL</span>, unit <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">get_calendar_token</span><span class="op">(</span><span class="va">name</span><span class="op">)</span></span>
 <span></span>
@@ -106,14 +106,29 @@ to 1).</p></dd>
 vocabulary map onto it (e.g. <code>"drop_feb29"</code> for <code>d365</code>). Calendars built
 from the token inherit it in <code>meta$alignment</code>.</p></dd>
 
+
+<dt id="arg-unit">unit<a class="anchor" aria-label="anchor" href="#arg-unit"></a></dt>
+<dd><p>Optional length of one unit of the timeframe, in hours (a
+single positive number). Calendars whose finest timeframe comes from
+the token record it in <code>meta$units</code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p><code>register_calendar_token()</code> invisibly returns the token name.
 <code>get_calendar_token()</code> returns the token definition (a list with
-<code>timeframe</code>, <code>expand</code>, and optionally <code>alignment</code>).
+<code>timeframe</code>, <code>expand</code>, and optionally <code>alignment</code> and <code>unit</code>).
 <code>list_calendar_tokens()</code> returns a character vector of all registered
 token names.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>A token may state the unit of its timeframe, in hours. The <code>share</code> of a
+leaf timeslice of that timeframe is then one unit, and the calendar
+records the unit in <code>meta$units</code>. The built-in <code>h24</code> and <code>hp3</code> state one
+hour; a token of quarter-hours would state 0.25. A token without a unit
+leaves each timeslice its own unit (see the section on share, width and
+weight in <code><a href="Calendar.html">Calendar</a></code>).</p>
     </div>
 
     <div class="section level2">

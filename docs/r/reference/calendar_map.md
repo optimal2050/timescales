@@ -38,8 +38,8 @@ calendar_map(
 
 - weight:
 
-  Weight column for `w`. `NULL` uses the calendar's default weight; when
-  it declares none, every timeslice gets weight 1.
+  Weight column for `w`. `NULL` uses the calendar's weight, `total`: the
+  part of the year a timeslice stands for (`share x width x weight`).
 
 - ...:
 

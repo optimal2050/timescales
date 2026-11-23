@@ -150,12 +150,15 @@ Rules (see
 [`CALENDAR_RULES`](https://optimal2050.github.io/timescales/r/reference/CALENDAR_RULES.md)):
 `"sum"` splits each source value equally across its timeslice's grid
 points before summing up, so totals are conserved. `"weighted_mean"`
-weights by the declared `leaves$share` of each source timeslice;
-`"mean"` is the plain (time-weighted) mean over grid points – the two
-differ exactly when declared shares differ from real-time coverage.
-`"copy"` requires a constant value per target timeslice; `"sd"` is
+weights by the part of the year each source timeslice stands for
+(`leaves$total`, that is `share x width x weight`); `"mean"` is the
+plain (time-weighted) mean over grid points – the two differ exactly
+when the declared parts differ from real-time coverage. `"copy"`
+requires a constant value per target timeslice; `"sd"` is
 aggregation-only. There is no `weight=` argument: a calendar has exactly
-one weighting, its `leaves$share`.
+one weighting, its `leaves$total`. A source timeslice that is left out
+(weight 0) takes no part under any rule: a value given for it is not
+read, and none is expected.
 
 `"share"` inverts the output contract: the result stays keyed by
 `source`'s timeslices, and each value becomes that timeslice's share of

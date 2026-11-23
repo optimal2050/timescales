@@ -1,9 +1,9 @@
 # Attach a calendar to a dataset
 
 Adds a timeslice column named after the calendar (its `meta$name`), plus
-optionally the calendar's timeframe columns, their token labels and
-share/weight, all prefixed `"<name>."`. A timeframe column holds the
-member of the row at that timeframe (`m01_h00` at `HOUR`);
+optionally the calendar's timeframe columns, their token labels and the
+four length columns, all prefixed `"<name>."`. A timeframe column holds
+the member of the row at that timeframe (`m01_h00` at `HOUR`);
 `tokens = TRUE` adds the token label (`h00`) beside it, which is what an
 hour-of-day or month axis needs. Because every calendar attaches under
 its own name, several calendars can be joined to the same dataset – and
@@ -54,8 +54,11 @@ join_calendar(
 
 - meta:
 
-  Attach `"<name>.share"` and `"<name>.weight"` columns (default
-  `FALSE`).
+  Attach the length columns of the leaftable as `"<name>.share"`,
+  `"<name>.width"`, `"<name>.weight"` and `"<name>.total"` (default
+  `FALSE`). The part of the year a timeslice stands for is
+  `"<name>.total"` (see
+  [`Calendar`](https://optimal2050.github.io/timescales/r/reference/Calendar.md)).
 
 - as_factor:
 

@@ -91,7 +91,7 @@ For datetime input (no calendar), `lubridate` defaults apply:
 
 - `MONTH`: 1 = January, 12 = December.
 
-- `HOUR`: 0-23.
+- `HOUR`: 0-23, the hour of the day.
 
 - `MWEEK`: calendar-grid week-of-month aligned to `WDAY`.
 

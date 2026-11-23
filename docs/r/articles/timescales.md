@@ -4,9 +4,9 @@
 
 Energy-system, climate, and operations models all carve the year into
 discrete *timeslices*. Different models pick different slicings: 365
-days, 12 months, 4 quarters × 24 hours, 168 hours of a representative
-week, and so on. The timeslice **labels** are arbitrary, the **shares of
-a year** are model-defined, and converting data between slicings is
+days, 12 months, 4 quarters × 24 hours, 168 hours of an average week,
+and so on. The timeslice **labels** are arbitrary, the **shares of a
+year** are model-defined, and converting data between slicings is
 error-prone.
 
 `timescales` represents any such slicing as a **Calendar**: an ordered
@@ -27,7 +27,7 @@ provides:
 The fastest path uses **token-based names** — 43 curated designs ship in
 the catalog
 ([`calendar_catalog()`](https://optimal2050.github.io/timescales/r/reference/calendar_catalog.md)),
-from `d365_h24` down to typical-period compressions, including the
+from `d365_h24` down to averaged-period compressions, including the
 April-anchored fiscal family (`calendar("fy04_m12")` — Indian reporting
 years):
 
@@ -38,7 +38,7 @@ cal_my
 #> Calendar: m12_h24 
 #> Timeframes (2):
 #>   - MONTH (12) [token: m12]
-#>   - HOUR (288) [token: h24]
+#>   - HOUR (288) [token: h24, unit: 1 h]
 #> Leaf timeslices: 288
 #> year_fraction: 1
 #> year_start: month=1, day=1
@@ -67,11 +67,11 @@ A `Calendar` has four parts:
 cal_my@timeframes               # the timeframe hierarchy, coarsest first
 #> [1] "MONTH" "HOUR"
 head(calendar_leaftable(cal_my), 4)          # the leaf table (one row per timeslice)
-#>   MONTH    HOUR       share weight
-#> 1   m01 m01_h00 0.003538813     31
-#> 2   m01 m01_h01 0.003538813     31
-#> 3   m01 m01_h02 0.003538813     31
-#> 4   m01 m01_h03 0.003538813     31
+#>   MONTH    HOUR        share width weight       total
+#> 1   m01 m01_h00 0.0001141553     1     31 0.003538813
+#> 2   m01 m01_h01 0.0001141553     1     31 0.003538813
+#> 3   m01 m01_h02 0.0001141553     1     31 0.003538813
+#> 4   m01 m01_h03 0.0001141553     1     31 0.003538813
 cal_my@members$MONTH             # the ordered members of a timeframe
 #>  [1] "m01" "m02" "m03" "m04" "m05" "m06" "m07" "m08" "m09" "m10" "m11" "m12"
 cal_my@meta[c("name", "year_fraction")]
@@ -86,8 +86,15 @@ cal_my@meta[c("name", "year_fraction")]
 columns:
 
 - `timeslice` — the unique timeslice ID,
-- `share` — fraction of a year,
-- `weight` — timeslice weight in hours (default `share * 8760`),
+- `share` — one unit of the timeslice’s timeframe, as a fraction of the
+  year: one hour of the year for a timeslice counted in hours, the
+  timeslice’s own length for a month, a season, a day or a week,
+- `width` — the length of the timeslice on the time axis, in those units
+  (default 1),
+- `weight` — the number of times the timeslice repeats (default 1; 0
+  leaves it out),
+- `total` — `share x width x weight`, the part of the year the timeslice
+  stands for (derived),
 - one column per timeframe — the corresponding member label.
 
 ### 3. Map real datetimes onto the calendar

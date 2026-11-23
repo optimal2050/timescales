@@ -1,5 +1,7 @@
 # timescales
 
+Documentation: <https://optimal2050.github.io/timescales/r/>
+
 ## Overview
 
 timescales provides **nested timeframes and calendars** for optimization
@@ -9,7 +11,7 @@ converts it between resolutions, and draws every timeframe at once.
 - [`calendar()`](https://optimal2050.github.io/timescales/r/reference/calendar_build.html)
   builds a `Calendar` — ordered timeframes, their members, and one
   leaftable row per timeslice with duration-proportional shares; 43
-  curated designs, from `d365_h24` to typical-period compressions and
+  curated designs, from `d365_h24` to averaged-period compressions and
   fiscal years, ship pre-built in
   [`calendars`](https://optimal2050.github.io/timescales/r/reference/calendars.html).
 - [`join_calendar()`](https://optimal2050.github.io/timescales/r/reference/join_calendar.html)
@@ -76,14 +78,11 @@ wind <- merra2_cities |>
   mutate(timeslice = datetime_to_timeslice(datetime, cal)) |>
   summarise(W50M = mean(W50M), .by = timeslice)
 
-gg_calendar(cal, type = "stack", palette = NA,
+gg_calendar(cal, type = "icicle", palette = NA,
             data = wind, z = "W50M",
-            rule = "weighted_mean", year = 2019,
-            labels = "MONTH",
-            colour = c("grey35", "grey35", NA),  # no borders on the
-            frame = TRUE,                        # dense HOUR plane
-            frame_fill = ggplot2::alpha("#6FA8DC", 0.15)) +
-  energypal::scale_fill_energy_b(limits = c(3.5, 10)) +
+            rule = "mean", year = 2025) +
+  # energypal::scale_fill_energy_b(limits = c(3.5, 15), palette = "windatlas") +
+  ggplot2::scale_fill_viridis_c(option = "H") +
   ggplot2::labs(fill = "m/s at 50m")
 ```
 
@@ -134,7 +133,7 @@ Office) — public domain; extracted with
   — build, inspect, convert, visualize, in 5 minutes.
 - [Types of
   calendars](https://optimal2050.github.io/timescales/r/articles/calendars.html)
-  — the 43-design catalog, from full resolution to typical periods.
+  — the 43-design catalog, from full resolution to averaged periods.
 - [Visualization](https://optimal2050.github.io/timescales/r/articles/visualization.html)
   — heatmaps, wall calendars, profiles, ribbons, and duration curves on
   real weather data.

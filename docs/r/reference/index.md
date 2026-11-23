@@ -14,7 +14,7 @@ Construct and inspect Calendar objects.
 - [`prune_calendar()`](https://optimal2050.github.io/timescales/r/reference/prune_calendar.md)
   : Derive a coarser calendar by truncating the hierarchy at a timeframe
 - [`upgrade_calendar()`](https://optimal2050.github.io/timescales/r/reference/upgrade_calendar.md)
-  : Bring a Calendar to the current layout
+  : Bring a Calendar to the current form
 
 ## Navigation and subsetting
 
@@ -47,10 +47,14 @@ Query the timeframe hierarchy and subset calendars.
   : The timeslice that follows each timeslice
 - [`calendar_share()`](https://optimal2050.github.io/timescales/r/reference/calendar_share.md)
   : Duration shares at a timeframe
+- [`calendar_width()`](https://optimal2050.github.io/timescales/r/reference/calendar_width.md)
+  : Unit, width and weight of the leaf timeslices, in hours
 - [`filter_calendar()`](https://optimal2050.github.io/timescales/r/reference/filter_calendar.md)
   [`` `[`( ``*`<Calendar>`*`)`](https://optimal2050.github.io/timescales/r/reference/filter_calendar.md)
   [`` `[`( ``*`<timescales::Calendar>`*`)`](https://optimal2050.github.io/timescales/r/reference/filter_calendar.md)
   : Filter a Calendar to selected members
+- [`calendar_source()`](https://optimal2050.github.io/timescales/r/reference/calendar_source.md)
+  : The calendar a subset was taken from
 - [`calendar_coverage()`](https://optimal2050.github.io/timescales/r/reference/calendar_coverage.md)
   : Coverage of a sampled Calendar
 - [`summary(`*`<Calendar>`*`)`](https://optimal2050.github.io/timescales/r/reference/summary.Calendar.md)

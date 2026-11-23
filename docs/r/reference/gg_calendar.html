@@ -77,7 +77,7 @@ ggplot; <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="exte
 <span>  labels <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  reference <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  annual <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  fill <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"order"</span>, <span class="st">"share"</span>, <span class="st">"weight"</span><span class="op">)</span>,</span>
+<span>  fill <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"order"</span>, <span class="st">"total"</span>, <span class="st">"share"</span>, <span class="st">"width"</span>, <span class="st">"weight"</span><span class="op">)</span>,</span>
 <span>  color_pattern <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"within"</span>, <span class="st">"global"</span><span class="op">)</span>,</span>
 <span>  max_labels <span class="op">=</span> <span class="fl">60L</span>,</span>
 <span>  max_segments <span class="op">=</span> <span class="fl">2000L</span>,</span>
@@ -184,9 +184,11 @@ Wall: <code>TRUE</code> (default) draws the day numbers. The heatmap has no labe
 <dt id="arg-reference">reference<a class="anchor" aria-label="anchor" href="#arg-reference"></a></dt>
 <dd><p>Icicle only: a complete <code><a href="Calendar.html">Calendar</a></code> to draw a sampled
 <code>object</code> against. The layout is the reference's; segments without a
-timeslice of <code>object</code> are left empty (grey). <code>TRUE</code> resolves the
-reference from <code>meta$parent_name</code>, as recorded by
-<code><a href="filter_calendar.html">filter_calendar()</a></code>.</p></dd>
+timeslice of <code>object</code> are left empty (grey), so a sample shows its gaps.
+<code>NULL</code> (default) uses the source a sample records (see
+<code><a href="calendar_source.html">calendar_source()</a></code>) and draws any other calendar on its own. <code>TRUE</code>
+also rebuilds the complete form of a subset that records no source.
+<code>FALSE</code> draws the sample on its own, closed up.</p></dd>
 
 
 <dt id="arg-annual">annual<a class="anchor" aria-label="anchor" href="#arg-annual"></a></dt>
@@ -195,8 +197,9 @@ reference from <code>meta$parent_name</code>, as recorded by
 
 <dt id="arg-fill">fill<a class="anchor" aria-label="anchor" href="#arg-fill"></a></dt>
 <dd><p>Icicle: what drives the structure fill, <code>"order"</code>
-(chronological position, default), <code>"share"</code> or <code>"weight"</code>. <code>data</code>
-overrides it.</p></dd>
+(chronological position, default), or a column of
+<code><a href="calendar_layout.html">calendar_layout()</a></code>: <code>"total"</code> (the part of the year a segment stands
+for), <code>"share"</code>, <code>"width"</code> or <code>"weight"</code>. <code>data</code> overrides it.</p></dd>
 
 
 <dt id="arg-color-pattern">color_pattern<a class="anchor" aria-label="anchor" href="#arg-color-pattern"></a></dt>
@@ -316,8 +319,14 @@ weekday of <code>year</code>; <code>"sequence"</code> fills the week grid in ord
 
 
 <p>One horizontal band per timeframe (<code>ANNUAL</code> root on top, coarsest
-first), rectangle widths proportional to timeslice shares, x spanning
-the covered year on <code>[0, 1]</code>. With <code>data</code>, each band's rectangles carry
+first), a rectangle as long as the part of the year its timeslice stands
+for (<code>share x width x weight</code>), x spanning the covered year on <code>[0, 1]</code>:
+an hour of an average day fills the hours of all the days it stands for.
+A sample is drawn against the calendar it
+was taken from, so the part of the year it leaves out stays empty. A
+timeslice of weight 0 is drawn empty in the same grey, in every band
+whose segment holds no timeslice of positive weight. With
+<code>data</code>, each band's rectangles carry
 the value recast to that band's timeframe; dense bands are binned with
 width-weighted means.</p>
     </div>

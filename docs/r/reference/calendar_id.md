@@ -5,9 +5,9 @@ Gives the identity of a
 its name and a hash of its structure, as `"<name>@<hash>"`. The hash is
 computed from the timeframe names and the members of every leaf row at
 each timeframe (the finest timeframe being the leaf column), not from
-shares or weights, so two calendars with the same structure and
-different weights have the same hash, and a sampled calendar differs
-from the full one it was taken from.
+the shares, widths and weights or the declared units, so two calendars
+with the same structure and different weights have the same hash, and a
+sampled calendar differs from the full one it was taken from.
 
 ## Usage
 
