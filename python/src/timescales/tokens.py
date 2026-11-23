@@ -2,15 +2,30 @@
 
 A token is a named recipe for one timeframe's labels and per-label shares
 (a fraction of a year, summing to 1): `d365` -> YDAY d001..d365, `h24` ->
-HOUR h00..h23. Tokens compose into a calendar as a Cartesian product.
+HOUR h00..h23. Tokens compose into a calendar as a Cartesian product, and a
+later token is nested in the earlier ones: the members of HOUR in `m12_h24`
+are `m01_h00` ... `m12_h23`, each carrying the token label `h00` ... `h23`
+inside its month.
+
+A token may state the unit of its timeframe in hours (`unit`): the share of
+a timeslice of that timeframe is then the unit, its `width` counts units and
+its `weight` the times it repeats. `h24` and `hp3` state one hour. A token
+of a typological timeframe states the period its members tile (`cycle`).
 """
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Sequence
 from typing import Any
 
 from ._utils import _stop
-from .timeframes import CORE_TIMEFRAMES, DAYTYPE_LABELS, HOURTYPE_LABELS, SEASON_LABELS
+from .timeframes import (
+    CORE_TIMEFRAMES,
+    DAYTYPE_LABELS,
+    HOUR_BLOCKS,
+    HOURTYPE_LABELS,
+    SEASON_LABELS,
+)
 
 MONTH_LENGTHS_365 = (31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
 MONTH_LENGTHS_366 = (31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
@@ -61,11 +76,16 @@ _BUILTIN_TOKENS: dict[str, dict] = {
     "w52": {"timeframe": "WEEK", "alignment": "repeat_last",
             "expand": _padded("w", 2, 1, 52)},
     "w53": {"timeframe": "WEEK", "expand": _padded("w", 2, 1, 53)},
-    "wd7": {"timeframe": "WDAY", "expand": _enum(_WDAY_ABBR_MONFIRST)},
-    "wk2": {"timeframe": "DAYTYPE", "expand": _enum(DAYTYPE_LABELS, [5 / 7, 2 / 7])},
-    "hp3": {"timeframe": "HOURTYPE",
-            "expand": _enum(HOURTYPE_LABELS, [12 / 24, 8 / 24, 4 / 24])},
-    "h24": {"timeframe": "HOUR", "expand": _padded("h", 2, 0, 24)},
+    # typological timeframes: `cycle` is the period their members tile
+    "wd7": {"timeframe": "WDAY", "cycle": "WEEK",
+            "expand": _enum(_WDAY_ABBR_MONFIRST)},
+    "wk2": {"timeframe": "DAYTYPE", "cycle": "WEEK",
+            "expand": _enum(DAYTYPE_LABELS, [5 / 7, 2 / 7])},
+    # the hour types are timeslices of HOUR several hours wide
+    "hp3": {"timeframe": "HOUR", "cycle": "YDAY", "unit": 1.0,
+            "expand": _enum(HOURTYPE_LABELS,
+                            [len(HOUR_BLOCKS[b]) / 24 for b in HOURTYPE_LABELS])},
+    "h24": {"timeframe": "HOUR", "unit": 1.0, "expand": _padded("h", 2, 0, 24)},
     "h168": {"timeframe": "WHOUR", "expand": _padded("h", 3, 0, 168)},
     "min60": {"timeframe": "MINUTE", "expand": _padded("min", 2, 0, 60)},
 }
@@ -76,10 +96,11 @@ _VOCAB_CACHE: dict[tuple, str | None] = {}
 
 def register_calendar_token(name: str, timeframe: str,
                             expand: Callable[[], Any],
-                            alignment: str | None = None) -> str:
+                            alignment: str | None = None,
+                            unit: float | None = None) -> str:
     """Register a token: `expand()` returns `{"label": [...], "share": [...]}`
     (or a table with those columns) with unique labels and shares summing
-    to 1."""
+    to 1. `unit` states the unit of the timeframe in hours."""
     if not isinstance(name, str) or name == "":
         _stop("`name` must be a single non-empty character string")
     if timeframe not in CORE_TIMEFRAMES:
@@ -101,8 +122,17 @@ def register_calendar_token(name: str, timeframe: str,
     entry = {"timeframe": timeframe, "expand": expand}
     if alignment is not None:
         entry["alignment"] = alignment
+    if unit is not None:
+        if isinstance(unit, bool) or not isinstance(unit, (int, float)) or \
+                not math.isfinite(unit) or unit <= 0:
+            _stop("`unit` must be a single positive number (hours)")
+        entry["unit"] = float(unit)
     _TOKEN_REGISTRY[name] = entry
     _VOCAB_CACHE.clear()
+    # catalog calendars kept for the source check are built from tokens
+    from .navigate import _CATALOG_BUILDS
+
+    _CATALOG_BUILDS.clear()
     return name
 
 
@@ -116,7 +146,8 @@ def _expansion(expand: Callable[[], Any]) -> Expansion:
 
 
 def get_calendar_token(name: str) -> dict:
-    """A token's definition: `timeframe`, `expand`, and optional `alignment`."""
+    """A token's definition: `timeframe`, `expand`, and optionally
+    `alignment`, `unit` (hours) and `cycle`."""
     if name not in _TOKEN_REGISTRY:
         _stop("Unknown token: '%s'. Use list_calendar_tokens() to see available "
               "tokens.", name)
@@ -133,17 +164,22 @@ def list_calendar_tokens() -> list[str]:
 
 def valuation_vocab(calendar: Any, timeframe: str,
                     labels: Sequence[str | None]) -> list[str]:
-    """The FULL vocabulary a timeframe's labels are numbered in.
+    """The FULL vocabulary a timeframe's token labels are numbered in.
 
     A sampled calendar holding d015, d105, ... still reads d015 as day 15,
     so positions are taken in the token's vocabulary, not the subset.
     """
+    from .members import meta_token
+
     labels = list(dict.fromkeys(v for v in labels if v is not None))
     if not labels:
         return labels
-    tok = (calendar.meta.get("tokens") or {}).get(timeframe)
-    if tok is None or tok not in _TOKEN_REGISTRY:
-        tok = infer_token(labels, timeframe)
+    tok = meta_token(calendar, timeframe)
+    if tok is not None and tok in _TOKEN_REGISTRY:
+        vocab = token_expand(tok)["label"]
+        if set(labels) <= set(vocab):
+            return vocab
+    tok = infer_token(labels, timeframe)
     if tok is None:
         return labels
     return token_expand(tok)["label"]
@@ -178,8 +214,9 @@ def infer_token(labels: Sequence[str | None], timeframe: str) -> str | None:
 def complete_calendar(cal: Any) -> Any:
     """The full calendar a sampled one was drawn from, inferred from tokens."""
     from .construct import calendar
+    from .members import token_vocab
 
-    toks = [infer_token(list(cal.members[tf]), tf) for tf in cal.frames]
+    toks = [infer_token(token_vocab(cal, tf), tf) for tf in cal.frames]
     if any(t is None for t in toks):
         return None
     try:

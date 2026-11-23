@@ -1,9 +1,10 @@
 """join_calendar() -- attach a calendar to a dataset (port of R/join.R).
 
 Adds a timeslice column NAMED AFTER THE CALENDAR, so several calendars can
-sit side by side; optional `<name>.<TF>` and `<name>.share`/`.weight`
-columns. Datetime-keyed data is labelled on the grid; timeslice-keyed data
-is validated. Row order is kept.
+sit side by side; optional `<name>.<TF>` member columns, `<name>.token.<TF>`
+token-label columns and the four length columns `<name>.share`, `.width`,
+`.weight`, `.total`. Datetime-keyed data is labelled on the grid;
+timeslice-keyed data is validated. Row order is kept.
 """
 from __future__ import annotations
 
@@ -13,35 +14,53 @@ from typing import Any
 import nestedscales as ns
 import pyarrow as pa
 import pyarrow.compute as pc
+from nestedscales.backend import backend_scan
 
 from ._dt import Fields, to_instants
 from ._utils import _as_list, _calendar_name, _check_calendar, _preview, _stop, _warn
 from .calendar_class import Calendar
 from .expand import _years, expand_calendar
+from .members import leaf_ids, token_labels, token_vocab
+from .timeframes import LENGTH_COLS
 
 
-def join_calendar(x: Any, calendar: Calendar, key: str | None = None,
+def _factor(values: Sequence[str | None], levels: Sequence[str]) -> pa.Array:
+    pos = {v: i for i, v in enumerate(levels)}
+    return pa.DictionaryArray.from_arrays(
+        pa.array([None if v is None else pos[v] for v in values], pa.int32()),
+        pa.array(list(levels), pa.string()))
+
+
+def join_calendar(data: Any, calendar: Calendar, key: str | None = None,
                   timeframes: bool | str | Sequence[str] | None = None,
                   meta: bool = False, as_factor: bool = True, year: Any = None,
                   by: object = None, tz: str = "UTC",
-                  collect: bool | None = None) -> Any:
-    """Attach `calendar`'s timeslice labels (and optionally timeframes,
-    share, weight) to `x`, keyed by a timeslice or datetime column."""
-    bk = ns.backend_of(x, "x")
-    _check_calendar(calendar, "calendar")
+                  collect: bool | None = None, tokens: bool = False) -> Any:
+    """Attach `calendar`'s leaf timeslices to `data`, keyed by a timeslice
+    or datetime column.
+
+    `timeframes` adds the member of each row at the named timeframes
+    (`"<name>.<TF>"`), `tokens=True` their token labels
+    (`"<name>.token.<TF>"`), and `meta=True` the lengths `"<name>.share"`,
+    `".width"`, `".weight"` and `".total"`, the last being the part of the
+    year the timeslice stands for.
+    """
+    calendar = _check_calendar(calendar)
+    bk = ns.backend_of(data, "data")
     nm = _calendar_name(calendar)
-    schema = ns.backend_schema(x, bk)
+    schema = ns.backend_schema(data, bk)
     lt, tfs = calendar.leaftable, list(calendar.frames)
+    ids = leaf_ids(calendar)
     if key is None:
         for cand in (nm, "timeslice", "datetime"):
             if cand in schema.names:
                 key = cand
                 break
         else:
-            _stop("`x` has no `%s`, `timeslice`, or `datetime` column; pass `key=`",
-                  nm)
+            _stop("`data` has no `%s`, `timeslice`, or `datetime` column; pass "
+                  "`key=`", nm)
     if key not in schema.names:
-        _stop("`x` has no column named `%s`; pass `key=`", key)
+        _stop("`data` has no column named `%s`; pass `key=`", key)
     kt = schema.field(key).type
     dtm_route = pa.types.is_timestamp(kt) or pa.types.is_date(kt)
 
@@ -55,16 +74,17 @@ def join_calendar(x: Any, calendar: Calendar, key: str | None = None,
     else:
         timeframes = []
     new_cols = ([nm] if key != nm else []) + ["%s.%s" % (nm, t) for t in timeframes] \
-        + (["%s.share" % nm, "%s.weight" % nm] if meta else [])
+        + (["%s.token.%s" % (nm, t) for t in timeframes] if tokens else []) \
+        + (["%s.%s" % (nm, c) for c in LENGTH_COLS] if meta else [])
     clash = [c for c in new_cols if c in schema.names]
     if clash:
         _stop('attaching calendar "%s" would overwrite existing column(s): %s',
               nm, _preview(clash))
     if not new_cols:
-        return x
+        return data
 
-    t = ns.backend_scan(x, bk)
-    leaf_ts = lt["timeslice"].combine_chunks()
+    t = backend_scan(data, bk)
+    leaf_ts = pa.array(ids, pa.string())
     if dtm_route:
         us, valid, _ = to_instants(t[key])
         if year is None:
@@ -78,9 +98,9 @@ def join_calendar(x: Any, calendar: Calendar, key: str | None = None,
     else:
         keys = pc.cast(t[key], pa.string())
         uniq = [k for k in pc.unique(keys).to_pylist() if k is not None]
-        known = set(leaf_ts.to_pylist())
+        known = set(ids)
         if not any(k in known for k in uniq):
-            _stop("no rows of `x` matched the calendar's timeslices; check `key=`")
+            _stop("no rows of `data` matched the calendar's timeslices; check `key=`")
         unknown = [k for k in uniq if k not in known]
         if unknown:
             _warn("%d code(s) in `x$%s` are not timeslices of the calendar: %s",
@@ -92,16 +112,17 @@ def join_calendar(x: Any, calendar: Calendar, key: str | None = None,
     for tf in timeframes:
         col = lt[tf].combine_chunks()
         if as_factor:
-            levels = list(calendar.members[tf])
-            p = {v: i for i, v in enumerate(levels)}
-            col = pa.DictionaryArray.from_arrays(
-                pa.array([p[v] for v in col.to_pylist()], pa.int32()),
-                pa.array(levels, pa.string()))
+            col = _factor(col.to_pylist(), calendar.members[tf])
         out = out.append_column("%s.%s" % (nm, tf), col.take(idx))
+    if tokens:
+        for tf in timeframes:
+            lab = token_labels(calendar, tf)
+            col = (_factor(lab, token_vocab(calendar, tf)) if as_factor
+                   else pa.array(lab, pa.string()))
+            out = out.append_column("%s.token.%s" % (nm, tf), col.take(idx))
     if meta:
-        out = out.append_column("%s.share" % nm, lt["share"].combine_chunks().take(idx))
-        out = out.append_column("%s.weight" % nm,
-                                lt["weight"].combine_chunks().take(idx))
+        for c in LENGTH_COLS:
+            out = out.append_column("%s.%s" % (nm, c), lt[c].combine_chunks().take(idx))
     if key != nm:
         out = out.append_column(nm, label)
     return ns.backend_restore(out, bk, collect)

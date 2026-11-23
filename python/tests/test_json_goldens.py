@@ -19,15 +19,9 @@ CASES = [(t, i, c) for t in TOPICS
          for i, c in enumerate(json.loads((JSON / ("%s.json" % t)).read_text(
              encoding="utf-8"))["cases"])]
 
-# R still spells these from/to; translate until the R rename lands.
-R_ARGS = {"from": "source", "to": "target"}
-R_MESSAGE = [("`from`", "`source`"), ("`to`", "`target`")]
-
-
-def r_message(m):
-    for a, b in R_MESSAGE:
-        m = m.replace(a, b)
-    return m
+@pytest.fixture(autouse=True)
+def _fresh_maps():
+    ts.clear_calendar_maps()
 
 
 def parse_iso(s):
@@ -37,13 +31,26 @@ def parse_iso(s):
 
 
 def build_cal(spec):
+    """A calendar spec: catalog name and arguments, then `filter` (members
+    of a timeframe to keep), `leave_out` (the leaf timeslices outside the
+    named members get weight 0, the rows stay) and `prune`."""
     args = spec.get("args") or {}
     if isinstance(args, list):
         args = {}
     x = ts.calendar(spec["name"], **args)
     if spec.get("filter"):
-        tf, labels = spec["filter"]
-        x = ts.filter_calendar(x, tf, labels)
+        tf, members = spec["filter"]
+        x = ts.filter_calendar(x, tf, timeslice=members)
+    if spec.get("leave_out"):
+        tf, members = spec["leave_out"]
+        keep = set([members] if isinstance(members, str) else members)
+        lt = ts.calendar_leaftable(x)
+        w = [z if m in keep else 0.0
+             for z, m in zip(lt["weight"].to_pylist(), lt[tf].to_pylist(), strict=True)]
+        lt = lt.set_column(lt.column_names.index("weight"), "weight",
+                           pa.array(w, pa.float64()))
+        x = ts.Calendar(leaftable=lt, timeframes=x.timeframes, members=x.members,
+                        meta=x.meta)
     if spec.get("prune"):
         x = ts.prune_calendar(x, spec["prune"])
     return x
@@ -81,15 +88,15 @@ def call_args(args):
     if isinstance(args, list):
         return [decode(v) for v in args], {}
     pos = [decode(v) for k, v in args.items() if k.isdigit()]
-    kw = {R_ARGS.get(k, k): decode(v) for k, v in args.items() if not k.isdigit()}
+    kw = {k: decode(v) for k, v in args.items() if not k.isdigit()}
     return pos, kw
 
 
 def norm(v):
-    if isinstance(v, float):
-        return None if math.isnan(v) else float("%.10g" % v)
     if isinstance(v, bool):
         return float(v)
+    if isinstance(v, float):
+        return None if math.isnan(v) else float("%.10g" % v)
     if isinstance(v, int):
         return float(v)
     if isinstance(v, dt.datetime):
@@ -101,10 +108,18 @@ def norm(v):
     return v
 
 
+def row_key(r):
+    return tuple(sorted((k, norm(v)) for k, v in r.items()))
+
+
 def rows(t):
     if not isinstance(t, pa.Table):
         t = ns.backend_pull(t)
-    return [tuple(sorted((k, norm(v)) for k, v in r.items())) for r in t.to_pylist()]
+    return [row_key(r) for r in t.to_pylist()]
+
+
+def strs(v):
+    return [v] if isinstance(v, str) else list(v)
 
 
 def describe(x):
@@ -115,40 +130,66 @@ def describe(x):
                                              lt.slice(lt.num_rows - 30)])
     return {
         "frames": list(x.frames), "members": {k: list(v) for k, v in x.members.items()},
+        "leaf": x.leaf,
         "n": lt.num_rows, "share_sum": sum(lt["share"].to_pylist()),
-        "weight_sum": sum(lt["weight"].to_pylist()), "name": m.get("name"),
+        "width_sum": sum(lt["width"].to_pylist()),
+        "weight_sum": sum(lt["weight"].to_pylist()),
+        "total_sum": sum(lt["total"].to_pylist()), "name": m.get("name"),
         "parent_name": m.get("parent_name"),
         "year_fraction": m.get("year_fraction", 1),
-        "tokens": m.get("tokens"), "alignment": m.get("alignment"),
+        "tokens": m.get("tokens"), "units": m.get("units"),
+        "id": ts.calendar_id(x),
+        "sampled_from": ts.calendar_source(x, record=True),
+        "alignment": m.get("alignment"),
         "year_start": m.get("year_start"),
         "utc_offset_minutes": m.get("utc_offset_minutes"),
         "coverage_class": m.get("coverage_class"), "regularity": m.get("regularity"),
         "coverage": m.get("coverage"), "leaftable": sub, "leaftable_complete": small}
 
 
+def compare_calendar(got, value):
+    d = describe(got)
+    value = dict(value)
+    lt_want = value.pop("leaftable")
+    lt_got = d.pop("leaftable")
+    # jsonlite writes a one-element vector as a scalar and an empty list as {}
+    value["frames"] = strs(value["frames"])
+    value["members"] = {k: strs(v) for k, v in value["members"].items()}
+    for k in ("tokens", "units", "alignment", "coverage", "sampled_from"):
+        if not value.get(k):
+            value[k] = None
+        if not d.get(k):
+            d[k] = None
+    assert set(value) <= set(d)
+    for k in value:
+        assert norm(d[k]) == norm(value[k]), k
+    assert rows(lt_got) == [row_key(r) for r in lt_want]
+
+
 def compare(got, want, ordered):
-    kind, value = want["kind"], want["value"]
+    kind = want["kind"]
+    if kind == "null":
+        assert got is None
+        return
+    value = want["value"]
     if kind == "calendar":
-        d = describe(got)
-        lt_want = value.pop("leaftable")
-        lt_got = d.pop("leaftable")
-        if not value.get("tokens"):
-            value["tokens"] = d["tokens"] = None if not d["tokens"] else d["tokens"]
-        assert norm({k: d[k] for k in value}) == norm(value)
-        assert rows(lt_got) == [tuple(sorted((k, norm(v)) for k, v in r.items()))
-                                for r in lt_want]
+        compare_calendar(got, value)
     elif kind == "table":
         have = rows(got)
-        exp = [tuple(sorted((k, norm(v)) for k, v in r.items())) for r in value]
+        exp = [row_key(r) for r in value]
         if ordered:
             assert have == exp
         else:
             assert sorted(have, key=repr) == sorted(exp, key=repr)
+    elif kind == "list":
+        assert norm(dict(got)) == norm(value)
     else:
-        if isinstance(got, pa.Array):
+        if isinstance(got, (pa.Array, pa.ChunkedArray)):
             got = got.to_pylist()
         if isinstance(got, dict):
             got = list(got.values())
+        if isinstance(got, (str, int, float)):
+            got = [got]
         vals = value if isinstance(value, list) else [value]
         assert norm(list(got)) == norm(vals)
 
@@ -167,8 +208,13 @@ def test_json_golden(case):
         if c["error"]:
             with pytest.raises(ns.NestedScalesError) as e:
                 fn(*pos, **kw)
-            assert str(e.value) == r_message(c["message"])
+            assert str(e.value) == c["message"]
             return
         got = fn(*pos, **kw)
-    assert [str(w.message) for w in rec] == [r_message(w) for w in c["warnings"]]
+    assert [str(w.message) for w in rec
+            if issubclass(w.category, ns.NestedScalesWarning)] == strs(c["warnings"])
     compare(got, c["value"], c["ordered"])
+
+
+def test_every_json_case_is_replayed():
+    assert len(CASES) == 317

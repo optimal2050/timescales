@@ -48,12 +48,14 @@ def test_backends_round_trip_their_type(tmp_path):
 
 def test_store_round_trip_and_as_calendar(tmp_path):
     cal = ts.calendar("fy04_q4_h24")
-    d = pa.table({"timeslice": ts.calendar_timeslices(cal)[:10],
+    # the data column of a store is named by the leaf column
+    d = pa.table({"HOUR": ts.calendar_timeslices(cal)[:10],
                   "v": [1.0] * 10})
     ns.write_scale_dataset(d, cal, tmp_path / "s")
     back = ts.as_calendar(ns.open_scale_dataset(tmp_path / "s").scale)
     assert isinstance(back, ts.Calendar) and back == cal
     assert back.meta["year_start"] == {"month": 4, "day": 1}
+    assert ts.calendar_id(back) == ts.calendar_id(cal)
     with pytest.raises(NestedScalesError, match="must be a NestedScale"):
         ts.as_calendar("q4")
 
@@ -123,18 +125,27 @@ def test_grid_steps():
 def test_print_and_summary():
     cal = ts.filter_calendar(ts.calendar("m12_h24"), "MONTH", ["m01", "m02"])
     assert str(cal).startswith("Calendar: m12_h24[MONTH:m01+m02]")
+    assert "  - HOUR (48) [token: h24, unit: 1 h]" in str(cal).splitlines()
+    assert repr(cal) == "<Calendar[MONTH/HOUR] leaf=48>"
     sm = ts.calendar_summary(cal)
-    assert sm.sampled and sm.n_timeslices == 48
-    assert "SAMPLED:" in str(sm)
-    assert str(sm).splitlines()[0] == (
-        "<summary of Calendar 'm12_h24[MONTH:m01+m02]' >")
-    assert cal["HOUR", "h00"].leaftable.num_rows == 2
+    assert sm.sampled and sm.n_timeslices == 48 and sm.n_left_out == 0
+    assert sm.timeframes == {"MONTH": 2, "HOUR": 48}
+    assert sm.tokens == {"MONTH": "m12", "HOUR": "h24"}
+    assert sm.width_range == (1.0, 1.0) and sm.weight_range == (28.0, 31.0)
+    assert sm.units == {"HOUR": 1.0}
+    lines = str(sm).splitlines()
+    assert lines[0] == "<summary of Calendar 'm12_h24[MONTH:m01+m02]' >"
+    assert "  tokens:         MONTH = m12, HOUR = h24" in lines
+    assert "  SAMPLED:        16.2% of the year of 'm12_h24'" in lines
+    assert "  width range:    1 .. 1 (units of 1 h)" in lines
+    assert cal["HOUR", "m01_h00"].leaftable.num_rows == 1
+    assert ts.filter_calendar(cal, "HOUR", token="h00").leaftable.num_rows == 2
 
 
 def test_rows_are_nested_by_default():
     lt = ts.calendar_build("q4", "h24").leaftable
-    assert lt["timeslice"].to_pylist()[:3] == ["Q1_h00", "Q1_h01", "Q1_h02"]
+    assert lt["HOUR"].to_pylist()[:3] == ["Q1_h00", "Q1_h01", "Q1_h02"]
     df = {"Q": ["Q1", "Q2", "Q1", "Q2"], "H": ["a", "a", "b", "b"],
           "share": [0.25] * 4}
     given = ts.calendar_from_leaftable(df, timeframes=["Q", "H"], row_order="given")
-    assert given.leaftable["timeslice"].to_pylist() == ["Q1_a", "Q2_a", "Q1_b", "Q2_b"]
+    assert given.leaftable["H"].to_pylist() == ["Q1_a", "Q2_a", "Q1_b", "Q2_b"]

@@ -37,11 +37,15 @@ def _as_list(x: object) -> list:
     return list(x)
 
 
-def _check_calendar(x: object, arg: str = "calendar") -> None:
+def _check_calendar(x: object, arg: str = "calendar"):
+    """`x` as a Calendar in the current form: an earlier stored form is
+    converted, anything else is refused."""
     from .calendar_class import Calendar
+    from .members import _upgrade_calendar
 
     if not isinstance(x, Calendar):
         _stop("`%s` must be a Calendar object", arg)
+    return _upgrade_calendar(x)
 
 
 def _calendar_name(cal, require: bool = True, arg: str = "calendar") -> str:

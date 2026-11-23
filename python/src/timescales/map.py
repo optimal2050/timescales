@@ -26,6 +26,7 @@ from ._utils import (
 )
 from .calendar_class import Calendar
 from .expand import _datetime_to_timeslice, _model_year_us, _years, default_step
+from .members import leaf_ids
 
 _MAP_CACHE: dict[tuple, pa.Table] = {}
 _MAP_REGISTRY: dict[str, pa.Table] = {}
@@ -37,7 +38,7 @@ def calendar_map(x: Calendar, source: str, target: str, weight: str | None = Non
     if isinstance(source, Calendar) or isinstance(target, Calendar):
         _stop("`source` and `target` are timeframe names of `x`; for the map "
               "between two calendars use `calendar_map_between()`")
-    _check_calendar(x, "x")
+    x = _check_calendar(x, "x")
     _check_timeframe(x, source, "source")
     _check_timeframe(x, target, "target")
     return ns.scale_map(x, source, target, weight=weight, **kwargs)
@@ -48,11 +49,13 @@ def calendar_map_between(source: Calendar, target: Calendar, year: Any,
     """Crosswalk between two calendars over the datetime grid of `year`(s).
 
     Columns `year`, `<source name>`, `<target name>`, `n_from` (grid points
-    of the source timeslice), `n_overlap`, `w` (the source share falling in
-    the pair). A null target marks grid points the target does not cover.
+    of the source timeslice), `n_overlap`, `w` (the part of the year of the
+    source timeslice falling in the pair). A null target marks grid points
+    the target does not cover. A source timeslice that is left out (weight
+    0) stands for nothing and has no rows.
     """
-    _check_calendar(source, "source")
-    _check_calendar(target, "target")
+    source = _check_calendar(source, "source")
+    target = _check_calendar(target, "target")
     s_nm = _calendar_name(source, arg="source")
     t_nm = _calendar_name(target, arg="target")
     if s_nm == t_nm:
@@ -66,19 +69,25 @@ def calendar_map_between(source: Calendar, target: Calendar, year: Any,
     reg = _MAP_REGISTRY.get("%s->%s" % (s_nm, t_nm))
     if reg is not None:
         return reg
-    ck = (s_nm, t_nm, tuple(years), str(by), tz)
+    # the weights of the map are the parts of the year of the source's
+    # timeslices; they enter the key, since a calendar with timeslices left
+    # out carries the name of the full one
+    src_ids = leaf_ids(source)
+    mass = source.leaftable["total"].to_pylist()
+    ck = (s_nm, t_nm, tuple(years), str(by), tz, hash((tuple(src_ids), tuple(mass))))
     if ck in _MAP_CACHE:
         return _MAP_CACHE[ck]
 
-    share = dict(zip(source.leaftable["timeslice"].to_pylist(),
-                     source.leaftable["share"].to_pylist(), strict=True))
+    share = dict(zip(src_ids, mass, strict=True))
+    left_out = pa.array([k for k, v in share.items() if v <= 0], pa.string())
     parts = []
     for y in years:
         us = _model_year_us(source, y, by, tz)
         valid = np.ones(us.shape, dtype=bool)
         s_from = _datetime_to_timeslice(us, valid, tz, source)
         s_to = _datetime_to_timeslice(us, valid, tz, target)
-        ok = pc.is_valid(s_from)
+        ok = pc.and_(pc.is_valid(s_from),
+                     pc.invert(pc.is_in(s_from, value_set=left_out)))
         d = pa.table({"from": s_from.filter(ok), "to": s_to.filter(ok)})
         if d.num_rows == 0:
             continue
@@ -109,14 +118,14 @@ def register_calendar_map(x: Calendar | str, source: str, target: str,
                           map: Any) -> str:
     """Register a direct crosswalk between two timeframes of one calendar."""
     if not isinstance(x, str):
-        _check_calendar(x, "x")
+        x = _check_calendar(x, "x")
     return ns.register_scale_map(x, source, target, map)
 
 
 def _map_name_of(z: Any, arg: str) -> str:
     if isinstance(z, str) and z != "":
         return z
-    _check_calendar(z, arg)
+    z = _check_calendar(z, arg)
     return _calendar_name(z, arg=arg)
 
 
@@ -143,7 +152,7 @@ def register_calendar_map_between(source: Calendar | str, target: Calendar | str
 
 def get_calendar_map(x: Calendar | str, source: str, target: str) -> pa.Table | None:
     if not isinstance(x, str):
-        _check_calendar(x, "x")
+        x = _check_calendar(x, "x")
     return ns.get_scale_map(x, source, target)
 
 

@@ -20,8 +20,15 @@ from ._utils import _check_calendar, _stop
 from .base import base_calendar
 from .calendar_class import Calendar
 from .construct import _nontrivial_year_start
+from .members import has_token, leaf_ids, token_labels
 from .rules import _match_arg
-from .timeframes import TIMEFRAME_FORMATTERS, extract
+from .timeframes import (
+    TIMEFRAME_FORMATTERS,
+    calendar_block_hours,
+    extract,
+    hour_block,
+    tf_key,
+)
 from .tokens import ALIGNMENT_RULES, valuation_vocab
 
 _FULL_CARDINALITY = {"QUARTER": 4, "MONTH": 12, "HOUR": 24, "WHOUR": 168,
@@ -84,12 +91,20 @@ def _fmt(tf: str, vals: np.ndarray, ok: np.ndarray) -> np.ndarray:
 
 
 def _tf_labels(f: Fields, tf: str, vocab: Sequence[str], align: str | None,
-               ys: Mapping | None) -> np.ndarray:
+               ys: Mapping | None,
+               blocks: Mapping[str, Sequence[int]] | None = None) -> np.ndarray:
     n = f.valid.shape[0]
     if tf == "ANNUAL":
         return np.full(n, "ANNUAL", dtype=object)
     K = len(vocab)
     vset = set(vocab)
+    # an HOUR timeframe of blocks takes the block the hour falls in, by the
+    # hours of the calendar's blocks
+    tf = tf_key(tf, vocab)
+    if tf == "HOURTYPE":
+        lab = hour_block([h if ok else None for h, ok in zip(
+            f.hour.tolist(), f.valid.tolist(), strict=True)], blocks)
+        return np.array([v if v in vset else None for v in lab], dtype=object)
     if tf in ("YDAY", "YEAR") and _nontrivial_year_start(ys):
         anchor = _anchor_days(f, ys)
         if tf == "YEAR":
@@ -147,34 +162,44 @@ def _tf_labels(f: Fields, tf: str, vocab: Sequence[str], align: str | None,
 def _datetime_to_timeslice(us: np.ndarray, valid: np.ndarray, tz: str,
                            calendar: Calendar, alignment: Any = None) -> pa.Array:
     meta = calendar.meta
+    # a timeframe that cross-cuts the chain is implied by the others and
+    # takes no part in the match
+    tfs = [tf for tf in calendar.frames if has_token(calendar, tf)]
+    leaf_labs = {tf: token_labels(calendar, tf) for tf in tfs}
     offset = int(meta.get("utc_offset_minutes") or 0)
     f = Fields(us, valid, tz, shift_minutes=offset)
-    labs = [_tf_labels(f, tf, valuation_vocab(calendar, tf, calendar.members[tf]),
+    labs = [_tf_labels(f, tf, valuation_vocab(calendar, tf, leaf_labs[tf]),
                        _resolve_alignment(alignment, meta.get("alignment"), tf),
-                       meta.get("year_start"))
-            for tf in calendar.frames]
+                       meta.get("year_start"),
+                       calendar_block_hours(calendar) if tf == "HOUR" else None)
+            for tf in tfs]
     any_na = np.zeros(us.shape, dtype=bool)
     for lab in labs:
         any_na |= np.array([z is None for z in lab], dtype=bool)
     keys = ["".join(r) if not na else None
             for r, na in zip(zip(*labs, strict=True), any_na.tolist(), strict=True)]
-    lt = calendar.leaftable
-    leaf_key = ["".join(r) for r in zip(*(lt[t].to_pylist() for t in calendar.frames),
-                                        strict=True)]
-    idx = pc.index_in(pa.array(keys, pa.string()),
-                      value_set=pa.array(leaf_key, pa.string()))
-    return lt["timeslice"].combine_chunks().take(idx)
+    leaf_key = ["".join(r) for r in zip(*(leaf_labs[t] for t in tfs), strict=True)]
+    first: dict = {}
+    for i, k in enumerate(leaf_key):
+        first.setdefault(k, i)
+    ids = leaf_ids(calendar)
+    return pa.array([None if k is None or k not in first else ids[first[k]]
+                     for k in keys], pa.string())
 
 
 def datetime_to_timeslice(dtm: Any, calendar: Calendar,
                           alignment: str | Mapping[str, str] | None = None) -> list:
     """The leaf timeslice each datetime falls in (None where none does).
 
+    Datetimes are matched on the token labels of the calendar's members; a
+    timeslice left out (weight 0) is still matched. In a calendar of hour
+    blocks an hour falls in the block that holds it.
+
     The calendar's `utc_offset_minutes` shifts the instants first;
     `year_start` anchors YDAY and YEAR. `alignment` overrides how instants
     beyond a vocabulary map (one rule, or a mapping per timeframe).
     """
-    _check_calendar(calendar, "calendar")
+    calendar = _check_calendar(calendar, "calendar")
     us, valid, tz = to_instants(dtm)
     return _datetime_to_timeslice(us, valid, tz, calendar, alignment).to_pylist()
 
@@ -213,8 +238,7 @@ def expand_calendar(x: Calendar, year: Any, by: object = None, tz: str = "UTC",
                     alignment: str | Mapping[str, str] | None = None) -> pa.Table:
     """The model year(s) as a datetime grid labelled with timeslices:
     columns `datetime`, `year`, `timeslice`."""
-    if not isinstance(x, Calendar):
-        _stop("`x` must be a Calendar object")
+    x = _check_calendar(x, "x")
     years = _years(year)
     if not years:
         _stop("`year` must be one or more integers")

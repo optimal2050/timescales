@@ -1,4 +1,4 @@
-"""recast_calendar() and the timebase halves (port of R/recast.R).
+"""recast_calendar() and the datetime halves (port of R/recast.R).
 
 Every conversion routes source -> datetime grid -> target. The route is
 collapsed into a crosswalk by `calendar_map_between()`, and the aggregation
@@ -14,6 +14,7 @@ import nestedscales as ns
 import numpy as np
 import pyarrow as pa
 import pyarrow.compute as pc
+from nestedscales.backend import backend_distinct, backend_scan
 
 from ._dt import to_instants
 from ._utils import _as_list, _calendar_name, _check_calendar, _preview, _stop, _warn
@@ -21,6 +22,7 @@ from .base import prune_calendar
 from .calendar_class import Calendar
 from .expand import _years, expand_calendar
 from .map import calendar_map_between
+from .members import leaf_ids
 from .rules import (
     CALENDAR_RULES,
     _match_arg,
@@ -60,17 +62,36 @@ def _values_for(schema: pa.Schema, key: str, drop: Sequence[str],
     return values
 
 
-def _rules_for(values: Sequence[str], rule: str | None) -> dict[str, str]:
-    out = {}
+def _rules_for(values: Sequence[str],
+               rule: str | Mapping[str, str] | None) -> dict[str, str]:
+    """The rule of every value column: one rule for all, or a mapping naming
+    some of them; a column it does not name falls back to the registry."""
+    per: dict[str, Any] = {v: None for v in values}
+    if rule is not None:
+        if isinstance(rule, str):
+            per = {v: rule for v in values}
+        else:
+            if not isinstance(rule, Mapping):
+                _stop("`rule` must be a single value or a NAMED vector with "
+                      "one entry per value column")
+            unknown = [k for k in rule if k not in per]
+            if unknown:
+                _stop("`rule` names columns that are not value columns: %s",
+                      _preview(unknown))
+            per.update(rule)
+    out, missing = {}, []
     for v in values:
-        if rule is not None:
-            out[v] = _match_arg(rule, CALENDAR_RULES, "rule")
-            continue
-        reg = get_calendar_rule(v)
-        if reg is None:
-            _stop('no aggregation rule for value column `%s`; pass `rule=` or '
-                  'register one with register_calendar_rule("%s", ...)', v, v)
-        out[v] = reg["rule"]
+        r = per[v]
+        if r is None:
+            reg = get_calendar_rule(v)
+            if reg is None:
+                missing.append(v)
+                continue
+            r = reg["rule"]
+        out[v] = _match_arg(r, CALENDAR_RULES, "rule")
+    if missing:
+        _stop("no aggregation rule for value column(s): %s; pass `rule=` "
+              "or register one with register_calendar_rule()", _preview(missing))
     return out
 
 
@@ -115,31 +136,36 @@ def _missing_preview(t: pa.Table, id_cols: Sequence[str], key: str,
     return len(missing), list(missing)
 
 
-def recast_calendar(x: Any, source: Calendar, target: Calendar | str, year: int,
+def recast_calendar(data: Any, source: Calendar, target: Calendar | str, year: int,
                     key: str | None = None, values: Any = None,
-                    rule: str | None = None, by: object = None, tz: str = "UTC",
+                    rule: str | Mapping[str, str] | None = None,
+                    by: object = None, tz: str = "UTC",
                     na_action: NaAction = "drop", parent: Calendar | str | None = None,
                     collect: bool | None = None) -> Any:
     """Recast timeslice data from one calendar to another (or to a timeframe
     of the same calendar) through the datetime grid of `year`.
 
-    Columns other than the key and the values are identifiers. `rule` is one
-    of `CALENDAR_RULES`, or None to use `register_calendar_rule()`. Rule
-    "share" keeps the source key and returns shares within `parent`.
+    `key` names the column of `data` that holds the leaf timeslices of
+    `source`. Columns other than the key and the values are identifiers.
+    `rule` is one of `CALENDAR_RULES` for every value column, a mapping of
+    column to rule, or None to use `register_calendar_rule()`. Rule "share"
+    keeps the source key and returns shares within `parent`. A source
+    timeslice that is left out (weight 0) takes no part.
     """
+    x = data
     na_action = _match_arg(na_action, ("drop", "error", "keep"), "na_action")
-    bk = ns.backend_of(x, "x")
+    bk = ns.backend_of(x, "data")
     if key is None:
         key = "timeslice"
     schema = ns.backend_schema(x, bk)
     if key not in schema.names:
-        _stop("`x` has no column named `%s`; pass `key=`", key)
+        _stop("`data` has no column named `%s`; pass `key=`", key)
     _check_ts_cols(schema)
-    _check_calendar(source, "source")
+    source = _check_calendar(source, "source")
     if isinstance(target, str):
         target = prune_calendar(source, target)
     else:
-        _check_calendar(target, "target")
+        target = _check_calendar(target, "target")
     years = _years(year)
     if len(years) != 1:
         _stop("`year` must be a single integer")
@@ -166,9 +192,9 @@ def recast_calendar(x: Any, source: Calendar, target: Calendar | str, year: int,
                and c not in tfs]
     rules = _rules_for(values, rule)
 
-    t = ns.backend_scan(x, bk, [*id_cols, key, *values])
+    t = backend_scan(x, bk, [*id_cols, key, *values])
     src_keys = _distinct_keys(t, key)
-    known = set(source.leaftable["timeslice"].to_pylist())
+    known = set(leaf_ids(source))
     unknown = [k for k in src_keys if k not in known]
     if unknown:
         _warn("%d code(s) in `x$%s` are not timeslices of `source` and were "
@@ -213,19 +239,19 @@ def recast_calendar(x: Any, source: Calendar, target: Calendar | str, year: int,
         shown = [k for k in grid if k not in present]
         n_missing = len(shown)
     if n_missing:
-        _warn("%d source timeslice(s) present on the grid but missing from `x` "
-              "(e.g. %s); produced NAs", n_missing,
+        _warn("%d source timeslice(s) present on the grid but missing from "
+              "`data` (e.g. %s); produced NAs", n_missing,
               _preview_total(shown, n_missing))
 
     keep_na = na_action == "keep" and any_unc
     # a lazy caller gets the observed target groups only, as in R
     lazy_out = bk.lazy and not collect
-    targets = None if lazy_out else [*target.leaftable["timeslice"].to_pylist(),
+    targets = None if lazy_out else [*leaf_ids(target),
                                      *([None] if keep_na else [])]
     res = ns.recast_crosswalk(
         t, m.drop_columns(["year"]), source=s_nm, target=t_nm, key=key,
         values=values, rule=rules, ids=id_cols, targets=targets,
-        unit="timeslice")
+        member="timeslice")
     out = res.rename_columns([key if c == t_nm else c for c in res.column_names])
     return ns.backend_restore(out, bk, collect)
 
@@ -241,7 +267,7 @@ def _share_parent(source: Calendar, target: Calendar,
     if parent is not None:
         if isinstance(parent, str):
             parent = prune_calendar(source, parent)
-        _check_calendar(parent, "parent")
+        parent = _check_calendar(parent, "parent")
         if target != source and target != parent:
             _stop("conflicting parents: `target` and `parent` name different "
                   'calendars; for rule "share" pass the parent once')
@@ -312,9 +338,8 @@ def _recast_share(t: pa.Table, bk: Any, source: Calendar, target: Calendar,
         return ns.backend_restore(res, bk, collect)
     from nestedscales.recast import _recast_complete
 
-    idc = ns.backend_distinct(t, id_cols) if id_cols else pa.table({})
-    out = _recast_complete(res, idc, source.leaftable["timeslice"].to_pylist(), key,
-                           id_cols, values)
+    idc = backend_distinct(t, id_cols) if id_cols else pa.table({})
+    out = _recast_complete(res, idc, leaf_ids(source), key, id_cols, values)
     return ns.backend_restore(out, bk, collect)
 
 
@@ -324,15 +349,18 @@ def _no_share(rules: Mapping[str, str], where: str) -> None:
               "a parent calendar or timeframe", where)
 
 
-def recast_to_timebase(x: Any, calendar: Calendar, year: Any = None,
+def recast_to_datetime(data: Any, calendar: Calendar, year: Any = None,
                        key: str | None = None, values: Any = None,
-                       rule: str | None = None, by: object = None, tz: str = "UTC",
+                       rule: str | Mapping[str, str] | None = None,
+                       by: object = None, tz: str = "UTC",
                        attach_weight: bool = True, collect: bool | None = None) -> Any:
     """Project timeslice data DOWN to the datetime grid: one row per grid
     point. `sum` columns are split equally over a timeslice's grid points; a
-    `weight` column (share / points) is attached for the return trip."""
-    bk = ns.backend_of(x, "x")
-    _check_calendar(calendar, "calendar")
+    `weight` column (the part of the year of the timeslice / points) is
+    attached for the return trip."""
+    x = data
+    bk = ns.backend_of(x, "data")
+    calendar = _check_calendar(calendar, "calendar")
     schema = ns.backend_schema(x, bk)
     _check_ts_cols(schema)
     cal_nm = _calendar_name(calendar, require=False)
@@ -340,24 +368,24 @@ def recast_to_timebase(x: Any, calendar: Calendar, year: Any = None,
         key = "timeslice" if "timeslice" in schema.names else (
             cal_nm if cal_nm and cal_nm in schema.names else "timeslice")
     if key not in schema.names:
-        _stop("`x` has no column named `%s`; pass `key=`", key)
+        _stop("`data` has no column named `%s`; pass `key=`", key)
     for cc in ["datetime", *(["weight"] if attach_weight else [])]:
         if cc in schema.names:
-            _stop("`x` already has a `%s` column; rename it first", cc)
+            _stop("`data` already has a `%s` column; rename it first", cc)
     has_year = "year" in schema.names
-    t = ns.backend_scan(x, bk)
+    t = backend_scan(x, bk)
     if year is None:
         if not has_year:
-            _stop("`x` has no `year` column; pass `year=`")
+            _stop("`data` has no `year` column; pass `year=`")
         year = sorted(int(y) for y in pc.unique(t["year"]).to_pylist()
                       if y is not None)
     years = _years(year)
     tfs = list(calendar.frames)
     values = _values_for(schema, key, [*tfs, "year"], values)
     rules = _rules_for(values, rule)
-    _no_share(rules, "recast_to_timebase")
+    _no_share(rules, "recast_to_datetime")
     lt = calendar.leaftable
-    known = set(lt["timeslice"].to_pylist())
+    known = set(leaf_ids(calendar))
     unknown = [k for k in _distinct_keys(t, key) if k not in known]
     if unknown:
         _warn("%d code(s) in `x$%s` are not timeslices of the calendar: %s",
@@ -370,8 +398,7 @@ def recast_to_timebase(x: Any, calendar: Calendar, year: Any = None,
     for a, y in zip(ts, yr, strict=True):
         cnt[(y, a)] = cnt.get((y, a), 0) + 1
     n_from = [cnt[(y, a)] for a, y in zip(ts, yr, strict=True)]
-    share = dict(zip(lt["timeslice"].to_pylist(), lt["share"].to_pylist(),
-                     strict=True))
+    share = dict(zip(leaf_ids(calendar), lt["total"].to_pylist(), strict=True))
     grid = grid.append_column("__ts_n_from", pa.array(n_from, pa.float64()))
     if attach_weight:
         grid = grid.append_column("weight", pa.array(
@@ -400,25 +427,27 @@ def recast_to_timebase(x: Any, calendar: Calendar, year: Any = None,
     return ns.backend_restore(out.select(keep), bk, collect)
 
 
-def recast_from_timebase(x: Any, calendar: Calendar, year: Any = None,
+def recast_from_datetime(data: Any, calendar: Calendar, year: Any = None,
                          key: str | None = None, values: Any = None,
-                         rule: str | None = None, by: object = None,
+                         rule: str | Mapping[str, str] | None = None,
+                         by: object = None,
                          tz: str = "UTC", na_action: NaAction = "drop",
                          collect: bool | None = None) -> Any:
     """Aggregate datetime-keyed rows UP into the calendar's timeslices, per
     model year. `weighted_mean` uses a `weight` column when present."""
+    x = data
     na_action = _match_arg(na_action, ("drop", "error", "keep"), "na_action")
-    bk = ns.backend_of(x, "x")
-    _check_calendar(calendar, "calendar")
+    bk = ns.backend_of(x, "data")
+    calendar = _check_calendar(calendar, "calendar")
     schema = ns.backend_schema(x, bk)
     _check_ts_cols(schema)
     if key is None:
         key = "datetime"
     if key not in schema.names:
-        _stop("`x` has no column named `%s`; pass `key=`", key)
+        _stop("`data` has no column named `%s`; pass `key=`", key)
     if "timeslice" in schema.names:
-        _stop("`x` already has a `timeslice` column; rename it first")
-    t = ns.backend_scan(x, bk)
+        _stop("`data` already has a `timeslice` column; rename it first")
+    t = backend_scan(x, bk)
     us, valid, tz_x = to_instants(t[key])
     if year is None:
         from ._dt import Fields
@@ -429,7 +458,7 @@ def recast_from_timebase(x: Any, calendar: Calendar, year: Any = None,
     tfs = list(calendar.frames)
     values = _values_for(schema, key, [*tfs, "year", "weight"], values)
     rules = _rules_for(values, rule)
-    _no_share(rules, "recast_from_timebase")
+    _no_share(rules, "recast_from_datetime")
     has_weight = "weight" in schema.names
 
     grid = expand_calendar(calendar, years, by=by, tz=tz)
@@ -442,10 +471,11 @@ def recast_from_timebase(x: Any, calendar: Calendar, year: Any = None,
     n_na = pc.sum(pc.cast(pc.is_null(joined["__ts_to"]), pa.int64())).as_py() or 0
     if n_na > 0:
         if na_action == "error":
-            _stop("%d row(s) of `x` fall on datetimes the calendar does not cover; "
+            _stop("%d row(s) of `data` fall on datetimes the calendar does not "
+                  "cover; "
                   'use na_action = "drop" or "keep"', n_na)
         if na_action == "drop":
-            _warn("%d row(s) of `x` fall on datetimes the calendar does not cover "
+            _warn("%d row(s) of `data` fall on datetimes the calendar does not cover "
                   'and were dropped; use na_action = "keep" to conserve totals',
                   n_na)
             joined = joined.filter(pc.is_valid(joined["__ts_to"]))
@@ -502,7 +532,7 @@ def recast_from_timebase(x: Any, calendar: Calendar, year: Any = None,
         res = res.filter(pc.or_(pc.is_valid(res["year"]),
                                 pc.is_valid(res["timeslice"])))
     res = res.select(["timeslice", "year", *id_cols, *values])
-    pos = {k: i for i, k in enumerate(calendar.leaftable["timeslice"].to_pylist())}
+    pos = {k: i for i, k in enumerate(leaf_ids(calendar))}
     order = sorted(range(res.num_rows), key=lambda r: (
         res["year"][r].as_py() is None, res["year"][r].as_py() or 0,
         pos.get(res["timeslice"][r].as_py(), len(pos))))

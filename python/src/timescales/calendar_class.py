@@ -1,10 +1,26 @@
 """Calendar -- the time-dimension NestedScale (port of R/calendar-class.R).
 
-A Calendar is a nested partition of a (model) year: a leaftable with one
-row per leaf timeslice (a column per timeframe plus `timeslice`, `share`,
-`weight`), the timeframes coarsest first, and their member labels. Meta:
-`name`, `desc`, `year_start` ({month, day}), `utc_offset_minutes`,
-`year_fraction`, `tokens`, `alignment`, and the sample bookkeeping.
+A Calendar is a nested partition of a (model) year:
+
+* `leaftable`  -- one row per leaf timeslice: a column per timeframe, each
+  holding the member of its row at that timeframe, plus `share`, `width`,
+  `weight` and the derived `total`; the finest timeframe is the leaf column
+* `timeframes` -- the hierarchy, coarsest first
+* `members`    -- the ordered members of each timeframe, the nodes of the
+  hierarchy (`m01` at MONTH, `m01_h00` at HOUR)
+* `meta`       -- `name`, `desc`, `year_start` ({month, day}),
+  `utc_offset_minutes`, `year_fraction`, `tokens`, `alignment`, `units`
+  (hours of one unit of a timeframe), and for a subset the sample
+  bookkeeping and `sampled_from`, the record of its source
+
+Three numbers state the length of a leaf timeslice. `share` is one unit of
+its timeframe as a fraction of the year: one hour for a timeslice counted
+in hours, the timeslice's own length for a month, a season, a day or a
+week. `width` is its length in those units. `weight` is the number of times
+it repeats; 0 leaves the timeslice out while the calendar keeps its row.
+The part of the year a timeslice stands for is `share x width x weight`,
+kept in `total`, which sums to `meta["year_fraction"]` over the timeslices
+of positive weight.
 """
 from __future__ import annotations
 
@@ -14,42 +30,64 @@ from dataclasses import dataclass
 from typing import Any
 
 import pyarrow as pa
+import pyarrow.compute as pc
 from nestedscales import (
     NestedScale,
     backend_pull,
-    empty_aliases,
-    empty_attributes,
     scale_alias_property,
     scale_vocab,
 )
 
 from ._utils import _stop
+from .timeframes import LENGTH_COLS, calendar_units, length_errors, with_lengths
 
-_RESERVED = ("slice", "timeslice", "share", "weight")
+_RESERVED = ("slice", "timeslice", *LENGTH_COLS)
 
 
 class Calendar(NestedScale):
-    """A nested time partition of a model year; key column `timeslice`."""
+    """A nested time partition of a model year; the leaf column is the
+    finest timeframe.
+
+    Built with `calendar()` from the catalog, `calendar_build()` from tokens
+    or `calendar_from_leaftable()` from a table. `width` and `weight`
+    default to 1 and `total` is computed.
+    """
 
     _r_package = "timescales"
     timeframes = scale_alias_property("frames")
 
     def __init__(self, leaftable: Any, timeframes: Sequence[str] | str,
-                 members: Mapping[str, Sequence[str]], meta: Mapping | None = None
-                 ) -> None:
-        meta = dict(meta or {})
+                 members: Mapping[str, Sequence[str]], meta: Mapping | None = None,
+                 *, attributes: Any = None, aliases: Any = None,
+                 labels: Any = None) -> None:
+        meta = dict(meta) if isinstance(meta, Mapping) else meta
         lt = leaftable if isinstance(leaftable, pa.Table) else backend_pull(leaftable)
-        have = [c for c in ("share", "weight") if c in lt.column_names and (
-            pa.types.is_floating(lt.schema.field(c).type)
-            or pa.types.is_integer(lt.schema.field(c).type))]
-        if meta.get("weights") is None and have:
-            meta["weights"] = have
-        if meta.get("default_weight") is None and "share" in have:
-            meta["default_weight"] = "share"
-        for k, v in (("leaftable", lt), ("frames", timeframes),
-                     ("members", dict(members)), ("key", "timeslice"),
-                     ("meta", meta), ("attributes", empty_attributes()),
-                     ("aliases", empty_aliases())):
+        tfs = (timeframes,) if isinstance(timeframes, str) else tuple(timeframes)
+        for t in tfs:
+            if isinstance(t, str) and t in lt.column_names and \
+                    not pa.types.is_string(lt.schema.field(t).type):
+                lt = lt.set_column(lt.column_names.index(t), t,
+                                   pc.cast(lt[t], pa.string()))
+        lt = with_lengths(lt, tfs)
+        # `total` is the one weight the shared engine works with; it is
+        # declared only when it is there, finite and not negative, so that a
+        # table it could not be computed for is reported by this validator
+        if isinstance(meta, dict):
+            ok = "total" in lt.column_names and _numeric_col(lt, "total") and all(
+                z is not None and math.isfinite(z) and z >= 0
+                for z in lt["total"].to_pylist())
+            if ok:
+                meta["weights"] = ("total",)
+                meta["default_weight"] = "total"
+            else:
+                meta.pop("weights", None)
+                meta.pop("default_weight", None)
+        leaf = tfs[-1] if tfs and isinstance(tfs[-1], str) else "timeslice"
+        for k, v in (("leaftable", lt), ("frames", tfs),
+                     ("members", dict(members) if isinstance(members, Mapping)
+                      else members),
+                     ("leaf", leaf), ("meta", meta), ("attributes", attributes),
+                     ("aliases", aliases), ("labels", labels)):
             object.__setattr__(self, k, v)
         self._construct()
 
@@ -64,20 +102,27 @@ class Calendar(NestedScale):
         return _format_calendar(self)
 
     def __getitem__(self, idx: tuple) -> Calendar:
-        """`x[timeframe, labels]` is `filter_calendar(x, timeframe, labels)`."""
+        """`x[timeframe, timeslice]` is `filter_calendar(x, timeframe,
+        timeslice)`."""
         from .navigate import filter_calendar
 
         if not isinstance(idx, tuple) or len(idx) != 2:
-            _stop("subset a calendar as `x[timeframe, labels]`")
+            _stop("subset a calendar as `x[timeframe, timeslice]`")
         return filter_calendar(self, idx[0], idx[1])
 
 
 @scale_vocab.register(Calendar)
 def _(x: Calendar) -> dict[str, str]:
     return {"object": "Calendar", "frame": "timeframe", "frames": "timeframes",
-            "unit": "timeslice", "units": "timeslices", "atoms": "timebase",
+            "member": "timeslice", "members": "timeslices",
+            "leaves": "leaf timeslices",
             "register_rule": "register_calendar_rule()",
             "register_map": "register_calendar_map_between()"}
+
+
+def _numeric_col(lt: pa.Table, c: str) -> bool:
+    ty = lt.schema.field(c).type
+    return pa.types.is_integer(ty) or pa.types.is_floating(ty)
 
 
 def _validate_calendar(self: Calendar) -> list[str]:
@@ -85,7 +130,7 @@ def _validate_calendar(self: Calendar) -> list[str]:
     errs: list[str] = []
     lt, tfs, members, meta = self.leaftable, list(self.frames), self.members, self.meta
     cols = lt.column_names
-    missing = [c for c in ("timeslice", "share", "weight") if c not in cols]
+    missing = [c for c in LENGTH_COLS if c not in cols]
     if missing:
         errs.append("`leaftable` missing columns: %s" % ", ".join(missing))
     if not tfs or not all(isinstance(t, str) and t != "" for t in tfs):
@@ -94,11 +139,15 @@ def _validate_calendar(self: Calendar) -> list[str]:
         errs.append("`timeframes` must be unique")
     elif any(t in _RESERVED for t in tfs):
         errs.append("`timeframes` must not use the reserved names slice, timeslice, "
-                    "share, weight")
+                    "share, width, weight, total")
     else:
         miss = [t for t in tfs if t not in cols]
         if miss:
             errs.append("`leaftable` missing timeframe columns: %s" % ", ".join(miss))
+        if self.leaf != tfs[-1]:
+            errs.append("the leaf column must be the finest timeframe; a calendar in "
+                        "the earlier layout (bare labels and a `timeslice` column) is "
+                        "converted with upgrade_calendar()")
     if not isinstance(members, Mapping):
         errs.append("`members` must be a list")
     elif not errs:
@@ -115,38 +164,44 @@ def _validate_calendar(self: Calendar) -> list[str]:
             if set(lt[t].to_pylist()) != set(lv):
                 errs.append('`members[["%s"]]` must contain exactly the values present '
                             "in `leaftable$%s`" % (t, t))
-    if "timeslice" in cols:
-        sid = lt["timeslice"].to_pylist()
-        if (not pa.types.is_string(lt.schema.field("timeslice").type)
-                or any(v is None or v == "" for v in sid) or len(set(sid)) != len(sid)):
-            errs.append("`leaftable$timeslice` must be a unique non-empty character "
-                        "vector")
-    for c, rule in (("share", "> 0"), ("weight", ">= 0")):
-        if c not in cols:
-            continue
-        v = lt[c].to_pylist()
-        if any(z is None or not math.isfinite(z) or
-               (z <= 0 if c == "share" else z < 0) for z in v):
-            errs.append("`leaftable$%s` must be finite numeric values %s" % (c, rule))
+    for c in ("width", "weight"):
+        if c in cols and not _numeric_col(lt, c):
+            errs.append("`leaftable$%s` must be finite numeric values" % c)
+    if "share" in cols:
+        sh = lt["share"].to_pylist() if _numeric_col(lt, "share") else [None]
+        if any(z is None or not math.isfinite(z) or z <= 0 for z in sh):
+            errs.append("`leaftable$share` must be finite numeric values > 0")
+    if not errs and isinstance(meta, Mapping):
+        errs += length_errors(lt, tfs, meta)
+
+    if not isinstance(meta, Mapping):
+        errs.append("`meta` must be a list")
+        return errs
     yf = meta.get("year_fraction", 1)
-    if not isinstance(yf, (int, float)) or not math.isfinite(yf) or yf <= 0:
+    if isinstance(yf, bool) or not isinstance(yf, (int, float)) or \
+            not math.isfinite(yf) or yf <= 0:
         errs.append("`meta$year_fraction` must be a single finite numeric > 0")
-    elif "share" in cols and all(z is not None and math.isfinite(z)
-                                 for z in lt["share"].to_pylist()):
-        tot = sum(lt["share"].to_pylist())
-        if abs(tot - yf) > 1e-9:
-            errs.append("sum(`leaftable$share`) (%s) must equal `meta$year_fraction` "
-                        "(%s)" % (_g(tot), _g(yf)))
+    elif not errs:
+        # the timeslices stand for `year_fraction` together; one left out
+        # (weight 0) takes its part away
+        tot = sum(lt["total"].to_pylist())
+        if tot - yf > 1e-9 or (yf - tot > 1e-9 and all(
+                w > 0 for w in lt["weight"].to_pylist())):
+            errs.append("the timeslices stand for %g of the year together (the "
+                        "sum of share x width x weight); it must equal "
+                        "`meta$year_fraction` (%g)" % (tot, yf))
     cov = meta.get("coverage")
     if cov is not None:
-        if not isinstance(cov, Mapping) or not all(k in ("share", "weight")
-                                                   for k in cov):
-            errs.append('`meta$coverage` must be a named numeric over "share"/"weight"')
+        if not isinstance(cov, Mapping) or not all(
+                k == "total" and isinstance(v, (int, float)) for k, v in cov.items()):
+            errs.append('`meta$coverage` must be a numeric named "total"')
         elif any(not math.isfinite(v) or v <= 0 or v > 1 for v in cov.values()):
             errs.append("`meta$coverage` values must lie in (0, 1]")
         elif meta.get("parent_totals") is not None:
             pt = meta["parent_totals"]
-            for w in [k for k in cov if k in pt and k in cols]:
+            for w in [k for k in cov if k in pt]:
+                if w not in cols or not _numeric_col(lt, w):
+                    continue
                 got = sum(z for z in lt[w].to_pylist() if z is not None) / pt[w]
                 if abs(got - cov[w]) > 1e-8:
                     errs.append('`meta$coverage["%s"]` (%.6g) does not match the '
@@ -171,25 +226,33 @@ def _validate_calendar(self: Calendar) -> list[str]:
     return errs
 
 
-def _g(x: float) -> str:
-    """R's `%g`."""
-    return "%g" % x
-
-
 def _format_calendar(x: Calendar) -> str:
+    from .members import _upgrade_calendar, meta_token
+    from .navigate import _source_of, _source_record
+
+    x = _upgrade_calendar(x)
     meta = x.meta
     out = ["Calendar: %s " % (meta.get("name") or "<unnamed>")]
     if meta.get("desc"):
         out.append("Description: %s " % meta["desc"])
     out.append("Timeframes (%d):" % len(x.frames))
-    toks, aln = meta.get("tokens") or {}, meta.get("alignment") or {}
+    aln = meta.get("alignment") or {}
+    units = calendar_units(meta, x.frames)
     for t in x.frames:
-        extras = ([("token: " + toks[t])] if t in toks else []) + \
-            ([("alignment: " + aln[t])] if t in aln else [])
+        tok = meta_token(x, t)
+        extras = ([("token: " + tok)] if tok is not None else []) + \
+            ([("alignment: " + aln[t])] if t in aln else []) + \
+            (["unit: %g h" % units[t]] if t in units else [])
         out.append("  - %s (%d)%s" % (t, len(x.members[t]),
                                       " [%s]" % ", ".join(extras) if extras else ""))
     out.append("Leaf timeslices: %d" % x.leaftable.num_rows)
     out.append("year_fraction: %s" % _num(meta.get("year_fraction", 1)))
+    rec = _source_record(x)
+    if rec is not None:
+        src = _source_of(x)
+        out.append("Sampled from: %s%s" % (
+            rec["name"], "" if src is None else
+            " (%d leaf timeslices)" % src.leaftable.num_rows))
     ys = meta.get("year_start")
     if ys is not None:
         out.append("year_start: month=%d, day=%d" % (int(ys["month"]), int(ys["day"])))
@@ -209,15 +272,20 @@ class CalendarSummary:
     name: str
     desc: str
     timeframes: dict[str, int]
+    tokens: dict[str, str] | None
     n_timeslices: int
     year_fraction: float
     coverage: dict[str, float]
     sampled: bool
+    n_left_out: int
     parent_name: str | None
     coverage_class: str | None
     regularity: str | None
     share_range: tuple[float, float]
+    width_range: tuple[float, float]
     weight_range: tuple[float, float]
+    total_range: tuple[float, float]
+    units: dict[str, float]
     year_start: dict | None
     utc_offset_minutes: int | None
 
@@ -229,18 +297,31 @@ class CalendarSummary:
             out.append("  desc:          %s" % self.desc)
         out.append("  timeframes:     " + " / ".join(
             "%s (%d)" % kv for kv in self.timeframes.items()))
+        if self.tokens:
+            out.append("  tokens:         " + ", ".join(
+                "%s = %s" % kv for kv in self.tokens.items()))
         out.append("  timeslices:     %d" % self.n_timeslices)
         out.append("  year_fraction:  %.6g" % self.year_fraction)
         if self.sampled:
-            out.append("  SAMPLED:        " + ", ".join(
-                "%s %.1f%%" % (k, 100 * c) for k, c in self.coverage.items())
-                + (" of '%s'" % self.parent_name if self.parent_name else ""))
-        if self.coverage_class is not None:
+            out.append("  SAMPLED:        %.1f%% of the year%s" % (
+                100 * next(iter(self.coverage.values())),
+                " of '%s'" % self.parent_name if self.parent_name else ""))
+        if self.n_left_out > 0:
+            out.append("  left out:       %d of %d timeslices (weight 0)"
+                       % (self.n_left_out, self.n_timeslices))
+        if self.coverage_class == "sampled":
+            out.append("  class:          sampled")
+        elif self.coverage_class is not None:
             out.append("  catalog:        %s%s" % (
                 self.coverage_class,
                 ", " + self.regularity if self.regularity else ""))
+        finest = list(self.timeframes)[-1]
+        unit = self.units.get(finest)
         out.append("  share range:    %.4g .. %.4g" % self.share_range)
+        out.append("  width range:    %.4g .. %.4g%s" % (
+            *self.width_range, "" if unit is None else " (units of %g h)" % unit))
         out.append("  weight range:   %.4g .. %.4g" % self.weight_range)
+        out.append("  total range:    %.4g .. %.4g" % self.total_range)
         if self.year_start is not None:
             out.append("  year_start:     month=%d, day=%d" % (
                 int(self.year_start["month"]), int(self.year_start["day"])))
@@ -250,21 +331,31 @@ class CalendarSummary:
 
 
 def calendar_summary(x: Calendar) -> CalendarSummary:
-    """Per-weight coverage, ranges, and the catalog classification."""
+    """The coverage of a sample, the ranges of share, width, weight and
+    total, the number of timeslices left out, the tokens and units, and the
+    catalog classification."""
     from ._utils import _check_calendar
     from .navigate import calendar_coverage
 
-    _check_calendar(x, "x")
+    x = _check_calendar(x, "x")
     meta, lt = x.meta, x.leaftable
     cov = calendar_coverage(x)
-    sh, w = lt["share"].to_pylist(), lt["weight"].to_pylist()
+    col = {c: lt[c].to_pylist() for c in LENGTH_COLS}
+
+    def rng(c: str) -> tuple[float, float]:
+        return (min(col[c]), max(col[c]))
+
     return CalendarSummary(
         name=meta.get("name") or "", desc=meta.get("desc") or "",
         timeframes={t: len(x.members[t]) for t in x.frames},
+        tokens=dict(meta["tokens"]) if meta.get("tokens") else None,
         n_timeslices=lt.num_rows, year_fraction=meta.get("year_fraction", 1),
         coverage=cov, sampled=any(c < 1 for c in cov.values()),
+        n_left_out=sum(1 for w in col["weight"] if w <= 0),
         parent_name=meta.get("parent_name"),
         coverage_class=meta.get("coverage_class"), regularity=meta.get("regularity"),
-        share_range=(min(sh), max(sh)), weight_range=(min(w), max(w)),
+        share_range=rng("share"), width_range=rng("width"),
+        weight_range=rng("weight"), total_range=rng("total"),
+        units=calendar_units(meta, x.frames),
         year_start=meta.get("year_start"),
         utc_offset_minutes=meta.get("utc_offset_minutes"))

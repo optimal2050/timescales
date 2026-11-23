@@ -9,9 +9,20 @@ description = "Calendars and timeslices for modeling: nested time scales on nest
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.10"
+keywords = ["calendar", "timeslices", "time series", "aggregation", "modeling"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering",
+]
 authors = [{ name = "Oleg Lugovoy", email = "olugovoy@optimalsolution.dev" }]
 dependencies = [
-  "nestedscales",
+  "nestedscales>=0.3.0",
   "pyarrow>=14",
   "numpy>=1.23",
   "tzdata; sys_platform == 'win32'",
@@ -25,6 +36,9 @@ docs = ["mkdocs>=1.6,<2", "mkdocs-material>=9.5", "mkdocstrings[python]>=0.26", 
 
 [project.urls]
 Homepage = "https://github.com/optimal2050/timescales"
+Documentation = "https://optimal2050.github.io/timescales/python/"
+Repository = "https://github.com/optimal2050/timescales"
+Issues = "https://github.com/optimal2050/timescales/issues"
 
 [tool.hatch.version]
 path = "src/timescales/__init__.py"
