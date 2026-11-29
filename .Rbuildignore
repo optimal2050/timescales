@@ -39,3 +39,6 @@
 ^tools$
 ^cran-comments\.md$
 ^CRAN-SUBMISSION$
+^cheatsheets$
+# Site-only articles (the cheat sheet), not vignettes.
+^vignettes/articles$
