@@ -32,10 +32,16 @@ def _match_arg(value: object, choices: Sequence[str], arg: str) -> str:
 
 
 def register_calendar_rule(param: str, rule: str) -> dict:
-    """Record the recast rule for a value column, for every calendar."""
+    """Record the recast rule for a value column, for every calendar.
+
+    `rule="identifier"` registers a numeric column as an identifier: it is
+    never taken as a value column by default and is preserved as a group.
+    The column `year` is an identifier unless a rule is registered for it.
+    """
     if not isinstance(param, str) or param == "":
         _stop("`param` must be a single non-empty string")
-    rule = _match_arg(rule, CALENDAR_RULES, "rule")
+    if rule != "identifier":
+        rule = _match_arg(rule, CALENDAR_RULES, "rule")
     ns.register_scale_rule(param, rule, scope="calendar")
     return {"rule": rule}
 

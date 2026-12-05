@@ -126,19 +126,25 @@ test_that("datetime composition equals the fused recast, per rule, with ids", {
   q4 <- .quarter_cal()
   x <- fx_tbl(m12, values = list(energy = NULL, level = 5), ids = c("A", "B"))
   for (r in c("sum", "mean", "weighted_mean")) {
-    base <- recast_to_datetime(x, m12, year = 2021, by = "day", rule = r)
-    via <- recast_from_datetime(base, q4, rule = r, by = "day")
-    fused <- recast_calendar(x, m12, q4, year = 2021, rule = r, by = "day")
+    vals <- c("energy", "level")
+    base <- recast_to_datetime(x, m12, year = 2021, by = "day", rule = r,
+                               values = vals)
+    via <- recast_from_datetime(base, q4, rule = r, by = "day", values = vals)
+    fused <- recast_calendar(x, m12, q4, year = 2021, rule = r, by = "day",
+                             values = vals)
     expect_composition_identity(via, fused, c("energy", "level"),
                                 key = c("id", "timeslice"))
   }
   # attach_weight = FALSE still composes for the unweighted rules
+  vals <- c("energy", "level")
   base0 <- recast_to_datetime(x, m12, year = 2021, by = "day",
-                              rule = "sum", attach_weight = FALSE)
+                              rule = "sum", attach_weight = FALSE,
+                              values = vals)
   expect_false("weight" %in% names(base0))
-  via0 <- recast_from_datetime(base0, q4, rule = "sum", by = "day")
+  via0 <- recast_from_datetime(base0, q4, rule = "sum", by = "day",
+                               values = vals)
   fused0 <- recast_calendar(x, m12, q4, year = 2021, rule = "sum",
-                            by = "day")
+                            by = "day", values = vals)
   expect_composition_identity(via0, fused0, c("energy", "level"),
                               key = c("id", "timeslice"))
 })

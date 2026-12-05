@@ -51,9 +51,12 @@ test_that("composition equals the fused recast_calendar()", {
   x <- data.frame(timeslice = sprintf("m%02d", 1:12),
                   energy = 1:12, price = seq(30, 41))
   for (r in c("sum", "mean", "weighted_mean")) {
-    fused <- recast_calendar(x, m12, q4, year = 2021, rule = r, by = "day")
-    g <- recast_to_datetime(x, m12, year = 2021, rule = r, by = "day")
-    split2 <- recast_from_datetime(g, q4, rule = r, by = "day")
+    vals <- c("energy", "price")
+    fused <- recast_calendar(x, m12, q4, year = 2021, rule = r, by = "day",
+                             values = vals)
+    g <- recast_to_datetime(x, m12, year = 2021, rule = r, by = "day",
+                            values = vals)
+    split2 <- recast_from_datetime(g, q4, rule = r, by = "day", values = vals)
     m <- match(fused$timeslice, split2$timeslice)
     expect_equal(split2$energy[m], fused$energy, tolerance = 1e-9,
                  info = paste("rule", r, "energy"))

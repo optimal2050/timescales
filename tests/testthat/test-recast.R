@@ -374,7 +374,8 @@ test_that("recast handles multiple value columns", {
                   a = 1:12 * 1.0,
                   b = 12:1 * 1.0)
   out <- recast_calendar(x, source = cal_m, target = cal_q, year = 2021,
-                         by = "day", rule = "weighted_mean")
+                         by = "day", rule = "weighted_mean",
+                         values = c("a", "b"))
   expect_named(out, c("timeslice", "a", "b"))
   expect_equal(nrow(out), 4)
 })
@@ -616,14 +617,60 @@ test_that("a column the vector does not name falls back to the registry", {
   expect_equal(out$factor, rep(0.5, 4))
 })
 
-test_that("a scalar rule still applies to every column", {
+test_that("a scalar rule applies to every named value column", {
   cal <- calendar_build("q4", "h24")
   x <- data.frame(timeslice = calendar_timeslices(cal),
                   a = 1, b = 2)
   out <- recast_calendar(x, source = cal, target = calendar_build("q4"),
-                         year = 2021, rule = "sum")
+                         year = 2021, rule = "sum", values = c("a", "b"))
   expect_equal(sum(out$a), 96)
   expect_equal(sum(out$b), 192)
+})
+
+test_that("one rule for several numeric columns is refused", {
+  cal <- calendar_build("q4", "h24")
+  q4 <- calendar_build("q4")
+  x <- data.frame(timeslice = calendar_timeslices(cal), a = 1, plant = 7)
+  expect_error(
+    recast_calendar(x, source = cal, target = q4, year = 2021, rule = "sum"),
+    "would apply to 2 numeric columns"
+  )
+  by_ids <- recast_calendar(x, source = cal, target = q4, year = 2021,
+                            rule = "sum", ids = "plant")
+  expect_equal(sum(by_ids$a), 96)
+  expect_true(all(by_ids$plant == 7))
+  expect_error(
+    recast_calendar(x, source = cal, target = q4, year = 2021, rule = "sum",
+                    values = c("a", "plant"), ids = "plant"),
+    "both `values` and `ids`"
+  )
+  expect_error(
+    recast_calendar(x, source = cal, target = q4, year = 2021, rule = "sum",
+                    ids = "nope"),
+    "identifier column.s. not in"
+  )
+})
+
+test_that("`year` and registered identifiers are not value columns", {
+  cal <- calendar_build("q4", "h24")
+  q4 <- calendar_build("q4")
+  x <- data.frame(timeslice = calendar_timeslices(cal), a = 1, year = 2021)
+  out <- recast_calendar(x, source = cal, target = q4, year = 2021,
+                         rule = "sum")
+  expect_equal(sum(out$a), 96)
+  expect_true(all(out$year == 2021))
+  x$year <- NULL
+  x$plant <- 7
+  register_calendar_rule("plant", "identifier")
+  on.exit(clear_calendar_rules("plant"))
+  out <- recast_calendar(x, source = cal, target = q4, year = 2021,
+                         rule = "sum")
+  expect_true(all(out$plant == 7))
+  expect_error(
+    recast_calendar(x, source = cal, target = q4, year = 2021,
+                    values = c("a", "plant"), rule = c(a = "sum")),
+    "is an identifier column"
+  )
 })
 
 test_that("a malformed rule vector is refused", {

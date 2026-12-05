@@ -9,7 +9,7 @@ register_calendar_rule(param, rule)
 \arguments{
 \item{param}{Name of the value column.}
 
-\item{rule}{One of \code{\link{CALENDAR_RULES}}.}
+\item{rule}{One of \code{\link{CALENDAR_RULES}}, or \code{"identifier"}.}
 }
 \value{
 Invisibly, the registered entry.
@@ -20,6 +20,11 @@ of \code{\link[=recast_calendar]{recast_calendar()}} need not repeat it. Downstr
 register their own parameter maps at load time. An explicit \verb{rule=}
 argument to \code{\link[=recast_calendar]{recast_calendar()}} always wins; unregistered columns
 default to \code{"weighted_mean"}.
+}
+\details{
+\code{rule = "identifier"} registers a numeric column as an identifier: it is
+never taken as a value column by default and is preserved as a group. The
+column \code{year} is an identifier unless a rule is registered for it.
 }
 \examples{
 register_calendar_rule("energy", "sum")

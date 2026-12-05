@@ -15,7 +15,8 @@ recast_to_datetime(
   by = NULL,
   tz = "UTC",
   attach_weight = TRUE,
-  collect = NULL
+  collect = NULL,
+  ids = NULL
 )
 
 recast_from_datetime(
@@ -28,7 +29,8 @@ recast_from_datetime(
   by = NULL,
   tz = "UTC",
   na_action = c("drop", "error", "keep"),
-  collect = NULL
+  collect = NULL,
+  ids = NULL
 )
 }
 \arguments{
@@ -51,7 +53,7 @@ the columns of any other result.}
 (falling back to a column named like the calendar). \code{from_datetime}: the
 datetime column, default \code{"datetime"}.}
 
-\item{values, rule, by, tz}{As in \code{\link[=recast_calendar]{recast_calendar()}}.}
+\item{values, rule, ids, by, tz}{As in \code{\link[=recast_calendar]{recast_calendar()}}.}
 
 \item{attach_weight}{\code{to_datetime} only: attach the \code{weight} column
 (default \code{TRUE}).}

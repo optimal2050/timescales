@@ -429,7 +429,7 @@ panels:
       - bullets:
           - 'No silent rule: a value column without `rule =` or a registered rule stops the recast.'
           - 'Datetimes must sit on the grid: mid-hour stamps (`00:30`, as in `merra2_cities`) match no hourly grid point and are dropped with a warning; shift them to the hour start first.'
-          - 'Every numeric column is a value: a numeric identifier (a plant id, a vintage) needs `values =` naming the real ones.'
+          - 'One `rule` for several numeric columns is an error: name the value columns in `values =` or the numeric identifiers in `ids =`. `year` is an identifier by default.'
           - '`d365` has no Feb 29: in a leap year that day is `NA`, and a recast into it drops a grid point with a warning.'
           - '`filter_calendar()` does not renormalise: weights stay 1 and `calendar_coverage()` falls below 1; `calendar_share()` gives normalised shares.'
           - '`weighted_mean` and `mean` differ where declared shares differ from real time.'

@@ -17,6 +17,7 @@ recast_calendar(
   na_action = c("drop", "error", "keep"),
   parent = NULL,
   collect = NULL,
+  ids = NULL,
   from = lifecycle::deprecated(),
   to = lifecycle::deprecated()
 )
@@ -40,8 +41,11 @@ on the shared grid.}
 resolves to \code{"timeslice"}.}
 
 \item{values}{Character vector of value columns to transform. Default:
-all numeric columns other than \code{key} and \code{source}'s timeframe columns.
-Numeric identifiers (e.g. \code{year}) must be excluded explicitly.}
+all numeric columns other than \code{key}, \code{source}'s timeframe columns, the
+columns in \code{ids} and the registered identifiers (\code{year}, and any column
+registered with \code{register_calendar_rule(param, "identifier")}). With
+one unnamed \code{rule} and more than one such column the call is an error:
+name the value columns here, or the identifiers in \code{ids}.}
 
 \item{rule}{One of \code{\link{CALENDAR_RULES}} applied to every value column, or a
 NAMED vector giving a rule per column, or \code{NULL} (default) to look each
@@ -68,6 +72,10 @@ to its second-finest timeframe.}
 
 \item{collect}{For lazy inputs (arrow, dtplyr): materialise the result
 (\code{TRUE}) or return the uncollected query (default).}
+
+\item{ids}{Character vector of numeric columns that are identifiers, not
+values: they are preserved as groups. Non-numeric columns are identifiers
+without being named. A column in both \code{values} and \code{ids} is an error.}
 
 \item{from, to}{Deprecated names of \code{source} and \code{target}.}
 }

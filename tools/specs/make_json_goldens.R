@@ -300,7 +300,8 @@ for (r in RULES) {
        values = c("v", "p"))
   call("recast", "recast_calendar", d_m12_ids, cal("m12"), cal("q4"), 2020L, rule = r,
        values = "v")
-  call("recast", "recast_calendar", d_q4, cal("q4"), cal("m12"), 2021L, rule = r)
+  call("recast", "recast_calendar", d_q4, cal("q4"), cal("m12"), 2021L, rule = r,
+       values = c("v", "p"))
   call("recast", "recast_calendar", d_m12, cal("m12"), cal("d360"), 2021L, rule = r,
        values = "v", na_action = "keep")
   call("recast", "recast_calendar", d_m12h, cal("m12_h24"), "MONTH", 2021L, rule = r)
@@ -316,9 +317,28 @@ for (na in c("drop", "keep", "error")) {
 call("recast", "recast_calendar", d_m12[1:5, ], cal("m12"), cal("q4"), 2021L,
      rule = "sum", values = "v")
 call("recast", "recast_calendar", rbind(d_m12, data.frame(timeslice = "m13", v = 1,
-     p = 1)), cal("m12"), cal("q4"), 2021L, rule = "sum")
+     p = 1)), cal("m12"), cal("q4"), 2021L, rule = "sum", values = c("v", "p"))
 call("recast", "recast_calendar", d_m12, cal("m12"), cal("q4"), 2021L, values = "v")
-call("recast", "recast_calendar", d_m12, cal("m12"), cal("m12"), 2021L, rule = "sum")
+call("recast", "recast_calendar", d_m12, cal("m12"), cal("m12"), 2021L, rule = "sum",
+     values = c("v", "p"))
+# value columns and identifiers
+d_q4_year <- data.frame(timeslice = c("Q1", "Q2", "Q3", "Q4"), v = c(90, 91, 92, 92),
+                        year = 2021)
+call("recast", "recast_calendar", d_q4, cal("q4"), cal("m12"), 2021L, rule = "sum")
+call("recast", "recast_calendar", d_q4, cal("q4"), cal("m12"), 2021L, rule = "sum",
+     ids = "p")
+call("recast", "recast_calendar", d_q4, cal("q4"), cal("m12"), 2021L, rule = "sum",
+     values = c("v", "p"), ids = "p")
+call("recast", "recast_calendar", d_q4, cal("q4"), cal("m12"), 2021L, rule = "sum",
+     ids = "nope")
+call("recast", "recast_calendar", d_q4_year, cal("q4"), cal("m12"), 2021L,
+     rule = "sum")
+call("recast", "recast_calendar", d_q4_year, cal("q4"), cal("m12"), 2021L,
+     values = c("v", "year"), rule = list(v = "sum"))
+call("recast", "recast_to_datetime", d_q4, cal("q4"), year = 2021L, rule = "sum",
+     by = "month", ordered = FALSE)
+call("recast", "recast_to_datetime", d_q4, cal("q4"), year = 2021L, rule = "sum",
+     by = "month", ids = "p", ordered = FALSE)
 call("recast", "recast_calendar", d_m12h, cal("m12_h24"), "MONTH", 2021L,
      rule = "share")
 call("recast", "recast_calendar", d_m12h, cal("m12_h24"), cal("m12_h24"), 2021L,

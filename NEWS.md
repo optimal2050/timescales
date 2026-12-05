@@ -20,6 +20,7 @@
 * `calendar_from_leaftable()` gains `layout =`. A table of bare labels is still accepted and composed into members; one whose finest column is unique is read as members unless `layout = "bare"`.
 * The inherited property `Calendar@key` is `@leaf` (the name of the finest timeframe), and `calendar_tree()` lists that part as `leaf` with the kind `leaf column`. The `nestedscales` functions that take a `Calendar` follow their new names (`scale_members()`, `scale_leaf_column()`, `scale_leaf_frame()`, `recast_to_leaves()`, the `member=` argument).
 * The first argument of `recast_calendar()`, `recast_to_datetime()`, `recast_from_datetime()` and `join_calendar()` is `data` (was `x`).
+* `recast_calendar()`, `recast_to_datetime()` and `recast_from_datetime()` stop when `values` is not given and one unnamed `rule` would apply to more than one numeric column. Name the value columns in `values`, or the numeric identifiers in `ids`.
 
 ## New features
 
@@ -34,6 +35,8 @@
 * `upgrade_calendar()` converts a calendar saved in an earlier form: the earlier layout (bare labels and a `timeslice` column), the timeframes `DAYHOUR` of the development versions and `HOURTYPE`, which are `HOUR`, and a leaftable that kept the part of the year in `share` and hours in `weight`, which is stated as share, width and weight with the units recorded. The functions of the package convert such an object on entry, and `nestedscales::read_scale()` a definition file written in that form, so both keep working unconverted.
 * `calendar_id()` gives the identity of a calendar: its name and a hash of its structure.
 * `calendar_tree()` lists the parts of a calendar as a tree and marks each one `fixed` (it enters the identity), `derived` or `mutable`; `str()` prints the same tree.
+* New `ids` argument of `recast_calendar()`, `recast_to_datetime()` and `recast_from_datetime()` names numeric columns that are identifiers.
+* `register_calendar_rule(param, "identifier")` registers a numeric column as an identifier, which is never a value column by default. `year` is an identifier unless a rule is registered for it.
 
 ## Bug fixes
 

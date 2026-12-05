@@ -96,8 +96,12 @@ ALIGNMENT_RULES <- c("exact", "drop_last", "drop_feb29", "repeat_last")
 #' argument to [`recast_calendar()`] always wins; unregistered columns
 #' default to `"weighted_mean"`.
 #'
+#' `rule = "identifier"` registers a numeric column as an identifier: it is
+#' never taken as a value column by default and is preserved as a group. The
+#' column `year` is an identifier unless a rule is registered for it.
+#'
 #' @param param Name of the value column.
-#' @param rule One of [`CALENDAR_RULES`].
+#' @param rule One of [`CALENDAR_RULES`], or `"identifier"`.
 #'
 #' @return Invisibly, the registered entry.
 #'
@@ -111,7 +115,7 @@ register_calendar_rule <- function(param, rule) {
       !nzchar(param)) {
     stop("`param` must be a single non-empty string", call. = FALSE)
   }
-  rule <- match.arg(rule, CALENDAR_RULES)
+  rule <- match.arg(rule, c(CALENDAR_RULES, "identifier"))
   # Stored in nestedscales' registry under this dimension's scope, which is
   # where recast_scale() looks for a Calendar's rules.
   nestedscales::register_scale_rule(param, rule, scope = "calendar")

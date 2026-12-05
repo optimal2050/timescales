@@ -402,6 +402,10 @@ expand_calendar <- function(x, year, by = NULL, tz = "UTC",
         missing <- c(missing, v)
         next
       }
+      if (identical(reg$rule, "identifier")) {
+        .stop(paste0("`%s` is an identifier column, not a value column: pass ",
+                     "`rule=` to recast it"), v)
+      }
       r <- reg$rule
     }
     out[[v]] <- match.arg(r, CALENDAR_RULES)
@@ -414,20 +418,49 @@ expand_calendar <- function(x, year, by = NULL, tz = "UTC",
   out
 }
 
-#' Auto-detect numeric value columns of `data` (given its zero-row schema)
+#' The value columns of `data` (given its zero-row schema)
+#'
+#' Without `values`: every numeric column that is not the key, a dropped
+#' column, one of `ids` or a registered identifier. One unnamed `rule` for
+#' more than one such column is refused: nothing tells a value column from a
+#' numeric identifier there.
 #' @noRd
-.values_for <- function(schema, key, drop_cols, values) {
+.values_for <- function(schema, key, drop_cols, values, rule = NULL,
+                        ids = NULL) {
+  if (!is.null(ids)) {
+    if (!is.character(ids) || anyNA(ids)) {
+      .stop("`ids` must be a character vector of column names")
+    }
+    if (!all(ids %in% names(schema))) {
+      .stop("identifier column(s) not in `data`: %s",
+            .preview(setdiff(ids, names(schema))))
+    }
+  }
   if (is.null(values)) {
-    candidates <- setdiff(names(schema), c(key, drop_cols))
+    candidates <- setdiff(names(schema), c(key, drop_cols, ids))
     values <- candidates[vapply(schema[candidates], is.numeric, logical(1))]
+    is_id <- vapply(values, function(v) {
+      identical(get_calendar_rule(v)$rule, "identifier")
+    }, logical(1))
+    values <- values[!is_id]
     if (length(values) == 0L) {
       .stop("no numeric value columns found in `data`; specify `values=`")
+    }
+    if (length(values) > 1L && length(rule) == 1L && is.null(names(rule))) {
+      .stop(paste0("`rule = \"%s\"` would apply to %d numeric columns (%s): ",
+                   "name the value columns in `values=` or the identifier ",
+                   "columns in `ids=`"),
+            rule, length(values), .preview(values))
     }
     return(values)
   }
   if (!all(values %in% names(schema))) {
     .stop("value column(s) not in `data`: %s",
           .preview(setdiff(values, names(schema))))
+  }
+  both <- intersect(values, ids)
+  if (length(both) > 0L) {
+    .stop("column(s) in both `values` and `ids`: %s", .preview(both))
   }
   values
 }
@@ -547,8 +580,14 @@ expand_calendar <- function(x, year, by = NULL, tz = "UTC",
 #' @param key Name of the timeslice key column in `data`. `NULL` (default)
 #'   resolves to `"timeslice"`.
 #' @param values Character vector of value columns to transform. Default:
-#'   all numeric columns other than `key` and `source`'s timeframe columns.
-#'   Numeric identifiers (e.g. `year`) must be excluded explicitly.
+#'   all numeric columns other than `key`, `source`'s timeframe columns, the
+#'   columns in `ids` and the registered identifiers (`year`, and any column
+#'   registered with `register_calendar_rule(param, "identifier")`). With
+#'   one unnamed `rule` and more than one such column the call is an error:
+#'   name the value columns here, or the identifiers in `ids`.
+#' @param ids Character vector of numeric columns that are identifiers, not
+#'   values: they are preserved as groups. Non-numeric columns are identifiers
+#'   without being named. A column in both `values` and `ids` is an error.
 #' @param rule One of [`CALENDAR_RULES`] applied to every value column, or a
 #'   NAMED vector giving a rule per column, or `NULL` (default) to look each
 #'   column up with [`get_calendar_rule()`]. A column that `rule` does not name
@@ -629,6 +668,7 @@ recast_calendar <- function(data, source, target, year,
                             na_action = c("drop", "error", "keep"),
                             parent = NULL,
                             collect = NULL,
+                            ids = NULL,
                             from = lifecycle::deprecated(),
                             to = lifecycle::deprecated()) {
   if (lifecycle::is_present(from)) {
@@ -696,7 +736,7 @@ recast_calendar <- function(data, source, target, year,
   }
 
   tfs_from <- S7::prop(from, "timeframes")
-  values <- .values_for(schema, key, tfs_from, values)
+  values <- .values_for(schema, key, tfs_from, values, rule = rule, ids = ids)
   id_cols <- setdiff(names(schema), c(key, values, tfs_from))
   rules <- .rules_for(values, rule)
 
@@ -956,7 +996,7 @@ recast_calendar <- function(data, source, target, year,
 #' @param key `to_datetime`: the timeslice key column, default `"timeslice"`
 #'   (falling back to a column named like the calendar). `from_datetime`: the
 #'   datetime column, default `"datetime"`.
-#' @param values,rule,by,tz As in [`recast_calendar()`].
+#' @param values,rule,ids,by,tz As in [`recast_calendar()`].
 #' @param attach_weight `to_datetime` only: attach the `weight` column
 #'   (default `TRUE`).
 #' @param na_action `from_datetime` only: what to do with rows whose
@@ -984,7 +1024,7 @@ recast_calendar <- function(data, source, target, year,
 recast_to_datetime <- function(data, calendar, year = NULL,
                            key = NULL, values = NULL, rule = NULL,
                            by = NULL, tz = "UTC", attach_weight = TRUE,
-                           collect = NULL) {
+                           collect = NULL, ids = NULL) {
   data <- .ts_plain(data)
   backend <- .ts_backend(data)
   if (is.na(backend)) {
@@ -1020,7 +1060,8 @@ recast_to_datetime <- function(data, calendar, year = NULL,
   year <- as.integer(year)
 
   tfs <- S7::prop(calendar, "timeframes")
-  values <- .values_for(schema, key, c(tfs, "year"), values)
+  values <- .values_for(schema, key, c(tfs, "year"), values,
+                        rule = rule, ids = ids)
   rules <- .rules_for(values, rule)
   .ts_no_share(rules, "recast_to_datetime")
 
@@ -1078,7 +1119,7 @@ recast_from_datetime <- function(data, calendar, year = NULL,
                              key = NULL, values = NULL, rule = NULL,
                              by = NULL, tz = "UTC",
                              na_action = c("drop", "error", "keep"),
-                             collect = NULL) {
+                             collect = NULL, ids = NULL) {
   na_action <- match.arg(na_action)
   backend <- .ts_backend(data)
   if (is.na(backend)) {
@@ -1097,7 +1138,8 @@ recast_from_datetime <- function(data, calendar, year = NULL,
   }
 
   tfs <- S7::prop(calendar, "timeframes")
-  values <- .values_for(schema, key, c(tfs, "year", "weight"), values)
+  values <- .values_for(schema, key, c(tfs, "year", "weight"), values,
+                        rule = rule, ids = ids)
   rules <- .rules_for(values, rule)
   .ts_no_share(rules, "recast_from_datetime")
   has_weight <- "weight" %in% names(schema)
@@ -1211,10 +1253,10 @@ S7::method(.recast_generic, list(S7::class_any, Calendar)) <-
   function(x, scale, target, year,
            key = NULL, values = NULL, rule = NULL, by = NULL,
            tz = "UTC", na_action = c("drop", "error", "keep"),
-           collect = NULL, ...) {
+           collect = NULL, ids = NULL, ...) {
     recast_calendar(x, source = scale, target = target, year = year, key = key,
                     values = values, rule = rule, by = by, tz = tz,
-                    na_action = na_action, collect = collect)
+                    na_action = na_action, collect = collect, ids = ids)
   }
 
 # Re-export the generic: `library(timescales)` alone provides the verb, and

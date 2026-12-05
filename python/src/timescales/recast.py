@@ -60,18 +60,36 @@ def _check_ts_cols(schema: pa.Schema) -> None:
 
 
 def _values_for(schema: pa.Schema, key: str, drop: Sequence[str],
-                values: Any) -> list[str]:
+                values: Any, rule: Any = None, ids: Any = None) -> list[str]:
+    """Value columns: the given ones, or every numeric column that is not the
+    key, a dropped column, one of `ids` or a registered identifier. One rule
+    given as a string for more than one such column is refused: nothing
+    tells a value column from a numeric identifier there."""
+    ids = [] if ids is None else _as_list(ids)
+    absent = [c for c in ids if c not in schema.names]
+    if absent:
+        _stop("identifier column(s) not in `data`: %s", _preview(absent))
     if values is None:
-        out = [c for c in schema.names if c != key and c not in drop and (
+        out = [c for c in schema.names if c != key and c not in drop
+               and c not in ids and (
             pa.types.is_integer(schema.field(c).type)
             or pa.types.is_floating(schema.field(c).type))]
+        out = [c for c in out
+               if (get_calendar_rule(c) or {}).get("rule") != "identifier"]
         if not out:
             _stop("no numeric value columns found in `data`; specify `values=`")
+        if len(out) > 1 and isinstance(rule, str):
+            _stop('`rule = "%s"` would apply to %d numeric columns (%s): name the '
+                  "value columns in `values=` or the identifier columns in `ids=`",
+                  rule, len(out), _preview(out))
         return out
     values = _as_list(values)
     miss = [v for v in values if v not in schema.names]
     if miss:
         _stop("value column(s) not in `data`: %s", _preview(miss))
+    both = [v for v in values if v in ids]
+    if both:
+        _stop("column(s) in both `values` and `ids`: %s", _preview(both))
     return values
 
 
@@ -100,6 +118,9 @@ def _rules_for(values: Sequence[str],
             if reg is None:
                 missing.append(v)
                 continue
+            if reg["rule"] == "identifier":
+                _stop("`%s` is an identifier column, not a value column: pass "
+                      "`rule=` to recast it", v)
             r = reg["rule"]
         out[v] = _match_arg(r, CALENDAR_RULES, "rule")
     if missing:
@@ -154,12 +175,17 @@ def recast_calendar(data: Any, source: Calendar, target: Calendar | str, year: i
                     rule: str | Mapping[str, str] | None = None,
                     by: object = None, tz: str = "UTC",
                     na_action: NaAction = "drop", parent: Calendar | str | None = None,
-                    collect: bool | None = None) -> Any:
+                    collect: bool | None = None, ids: Any = None) -> Any:
     """Recast timeslice data from one calendar to another (or to a timeframe
     of the same calendar) through the datetime grid of `year`.
 
     `key` names the column of `data` that holds the leaf timeslices of
     `source`. Columns other than the key and the values are identifiers.
+    `values` defaults to every numeric column other than the key, the
+    timeframe columns, the columns in `ids` and the registered identifiers
+    (`year`, and any column registered as `"identifier"`). With one rule
+    given as a string and more than one such column the call is an error:
+    name the value columns in `values`, or the numeric identifiers in `ids`.
     `rule` is one of `CALENDAR_RULES` for every value column, a mapping of
     column to rule, or None to use `register_calendar_rule()`. Rule "share"
     keeps the source key and returns shares within `parent`. A source
@@ -213,7 +239,7 @@ def recast_calendar(data: Any, source: Calendar, target: Calendar | str, year: i
         target = _renamed(target, t_nm)
 
     tfs = list(source.frames)
-    values = _values_for(schema, key, tfs, values)
+    values = _values_for(schema, key, tfs, values, rule=rule, ids=ids)
     id_cols = [c for c in schema.names if c != key and c not in values
                and c not in tfs]
     rules = _rules_for(values, rule)
@@ -375,11 +401,13 @@ def recast_to_datetime(data: Any, calendar: Calendar, year: Any = None,
                        key: str | None = None, values: Any = None,
                        rule: str | Mapping[str, str] | None = None,
                        by: object = None, tz: str = "UTC",
-                       attach_weight: bool = True, collect: bool | None = None) -> Any:
+                       attach_weight: bool = True, collect: bool | None = None,
+                       ids: Any = None) -> Any:
     """Project timeslice data DOWN to the datetime grid: one row per grid
     point. `sum` columns are split equally over a timeslice's grid points; a
     `weight` column (the part of the year of the timeslice / points) is
-    attached for the return trip.
+    attached for the return trip. `values`, `rule` and `ids` are as in
+    `recast_calendar()`.
 
     `year` defaults to the distinct values of the `year` column of `data`
     and is required without one. The `datetime` column of the result is a
@@ -408,7 +436,7 @@ def recast_to_datetime(data: Any, calendar: Calendar, year: Any = None,
                       if y is not None)
     years = _years(year)
     tfs = list(calendar.frames)
-    values = _values_for(schema, key, [*tfs, "year"], values)
+    values = _values_for(schema, key, [*tfs, "year"], values, rule=rule, ids=ids)
     rules = _rules_for(values, rule)
     _no_share(rules, "recast_to_datetime")
     lt = calendar.leaftable
@@ -459,9 +487,10 @@ def recast_from_datetime(data: Any, calendar: Calendar, year: Any = None,
                          rule: str | Mapping[str, str] | None = None,
                          by: object = None,
                          tz: str = "UTC", na_action: NaAction = "drop",
-                         collect: bool | None = None) -> Any:
+                         collect: bool | None = None, ids: Any = None) -> Any:
     """Aggregate datetime-keyed rows UP into the calendar's timeslices, per
     model year. `weighted_mean` uses a `weight` column when present.
+    `values`, `rule` and `ids` are as in `recast_calendar()`.
 
     A datetime without a time zone is read as UTC. `year` defaults to the
     years of the data, padded one year each side; missing datetimes take no
@@ -494,7 +523,8 @@ def recast_from_datetime(data: Any, calendar: Calendar, year: Any = None,
     t = backend_scan(x, bk)
     us, valid, tz_x = to_instants(t[key])
     tfs = list(calendar.frames)
-    values = _values_for(schema, key, [*tfs, "year", "weight"], values)
+    values = _values_for(schema, key, [*tfs, "year", "weight"], values,
+                         rule=rule, ids=ids)
     rules = _rules_for(values, rule)
     _no_share(rules, "recast_from_datetime")
     has_weight = "weight" in schema.names
