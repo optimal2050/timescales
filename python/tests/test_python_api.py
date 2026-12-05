@@ -126,7 +126,8 @@ def test_print_and_summary():
     cal = ts.filter_calendar(ts.calendar("m12_h24"), "MONTH", ["m01", "m02"])
     assert str(cal).startswith("Calendar: m12_h24[MONTH:m01+m02]")
     assert "  - HOUR (48) [token: h24, unit: 1 h]" in str(cal).splitlines()
-    assert repr(cal) == "<Calendar[MONTH/HOUR] leaf=48>"
+    assert repr(cal) == "<Calendar 'm12_h24[MONTH:m01+m02]' [MONTH/HOUR] leaf=48>"
+    assert not any(line != line.rstrip() for line in str(cal).splitlines())
     sm = ts.calendar_summary(cal)
     assert sm.sampled and sm.n_timeslices == 48 and sm.n_left_out == 0
     assert sm.timeframes == {"MONTH": 2, "HOUR": 48}

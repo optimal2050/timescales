@@ -111,7 +111,11 @@ def register_calendar_token(name: str, timeframe: str,
         from .rules import _match_arg
 
         alignment = _match_arg(alignment, ALIGNMENT_RULES, "alignment")
-    test = _expansion(expand)
+    out = expand()
+    try:
+        test = _as_expansion(out)
+    except (TypeError, KeyError, ValueError, AttributeError, IndexError):
+        test = {}
     lab, sh = test.get("label"), test.get("share")
     if (lab is None or sh is None or any(v is None for v in lab)
             or len(set(lab)) != len(lab)
@@ -137,7 +141,10 @@ def register_calendar_token(name: str, timeframe: str,
 
 
 def _expansion(expand: Callable[[], Any]) -> Expansion:
-    out = expand()
+    return _as_expansion(expand())
+
+
+def _as_expansion(out: Any) -> Expansion:
     if hasattr(out, "to_pydict"):
         out = out.to_pydict()
     elif hasattr(out, "to_dict") and not isinstance(out, dict):
@@ -147,11 +154,12 @@ def _expansion(expand: Callable[[], Any]) -> Expansion:
 
 def get_calendar_token(name: str) -> dict:
     """A token's definition: `timeframe`, `expand`, and optionally
-    `alignment`, `unit` (hours) and `cycle`."""
-    if name not in _TOKEN_REGISTRY:
+    `alignment`, `unit` (hours) and `cycle`. The dict is a copy: changing
+    it does not change the registry."""
+    if not isinstance(name, str) or name not in _TOKEN_REGISTRY:
         _stop("Unknown token: '%s'. Use list_calendar_tokens() to see available "
               "tokens.", name)
-    return _TOKEN_REGISTRY[name]
+    return dict(_TOKEN_REGISTRY[name])
 
 
 def token_expand(name: str) -> Expansion:
@@ -159,6 +167,7 @@ def token_expand(name: str) -> Expansion:
 
 
 def list_calendar_tokens() -> list[str]:
+    """The names of the registered tokens, built in and added, sorted."""
     return sorted(_TOKEN_REGISTRY)
 
 

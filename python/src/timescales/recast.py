@@ -14,13 +14,26 @@ import nestedscales as ns
 import numpy as np
 import pyarrow as pa
 import pyarrow.compute as pc
-from nestedscales.backend import backend_distinct, backend_scan
+from nestedscales.extend import (
+    backend_distinct,
+    backend_scan,
+    join_na,
+    recast_complete,
+)
 
 from ._dt import to_instants
-from ._utils import _as_list, _calendar_name, _check_calendar, _preview, _stop, _warn
+from ._utils import (
+    _as_list,
+    _calendar_name,
+    _check_calendar,
+    _preview,
+    _stop,
+    _warn,
+    _years,
+)
 from .base import prune_calendar
 from .calendar_class import Calendar
-from .expand import _years, expand_calendar
+from .expand import datetime_grid, expand_calendar
 from .map import calendar_map_between
 from .members import leaf_ids
 from .rules import (
@@ -43,7 +56,7 @@ _NULL = pa.scalar(None, pa.float64())
 def _check_ts_cols(schema: pa.Schema) -> None:
     clash = [c for c in schema.names if c in _TS_COLS or c.startswith("__ts_")]
     if clash:
-        _stop("`x` uses reserved column name(s): %s", _preview(clash))
+        _stop("`data` uses reserved column name(s): %s", _preview(clash))
 
 
 def _values_for(schema: pa.Schema, key: str, drop: Sequence[str],
@@ -53,12 +66,12 @@ def _values_for(schema: pa.Schema, key: str, drop: Sequence[str],
             pa.types.is_integer(schema.field(c).type)
             or pa.types.is_floating(schema.field(c).type))]
         if not out:
-            _stop("no numeric value columns found in `x`; specify `values=`")
+            _stop("no numeric value columns found in `data`; specify `values=`")
         return out
     values = _as_list(values)
     miss = [v for v in values if v not in schema.names]
     if miss:
-        _stop("value column(s) not in `x`: %s", _preview(miss))
+        _stop("value column(s) not in `data`: %s", _preview(miss))
     return values
 
 
@@ -151,6 +164,19 @@ def recast_calendar(data: Any, source: Calendar, target: Calendar | str, year: i
     column to rule, or None to use `register_calendar_rule()`. Rule "share"
     keeps the source key and returns shares within `parent`. A source
     timeslice that is left out (weight 0) takes no part.
+
+    `year` is a single year: an integer, a real number (truncated) or a
+    numeric string.
+
+    Examples
+    --------
+    >>> import pyarrow as pa
+    >>> import timescales as ts
+    >>> m12, q4 = ts.calendar("m12"), ts.calendar("q4")
+    >>> d = pa.table({"timeslice": ts.calendar_timeslices(m12),
+    ...               "energy": [float(i) for i in range(1, 13)]})
+    >>> ts.recast_calendar(d, m12, q4, year=2021, rule="sum").to_pydict()
+    {'timeslice': ['Q1', 'Q2', 'Q3', 'Q4'], 'energy': [6.0, 15.0, 24.0, 33.0]}
     """
     x = data
     na_action = _match_arg(na_action, ("drop", "error", "keep"), "na_action")
@@ -197,7 +223,7 @@ def recast_calendar(data: Any, source: Calendar, target: Calendar | str, year: i
     known = set(leaf_ids(source))
     unknown = [k for k in src_keys if k not in known]
     if unknown:
-        _warn("%d code(s) in `x$%s` are not timeslices of `source` and were "
+        _warn("%d code(s) in `data$%s` are not timeslices of `source` and were "
               "ignored: %s", len(unknown), key, _preview(unknown))
 
     is_share = [r in ("share", "logshare") for r in rules.values()]
@@ -326,9 +352,7 @@ def _recast_share(t: pa.Table, bk: Any, source: Calendar, target: Calendar,
         [(v, "sum", _KEEP_NULLS) for v in values])
     tot = tot.rename_columns([("__ts_tot_" + c[:-4]) if c.endswith("_sum")
                               and c[:-4] in values else c for c in tot.column_names])
-    from nestedscales.recast import _join_na
-
-    res = _join_na(joined, tot, grp)
+    res = join_na(joined, tot, grp)
     for v in values:
         tt = pc.cast(res["__ts_tot_" + v], pa.float64())
         res = res.set_column(res.column_names.index(v), v, pc.if_else(
@@ -336,10 +360,8 @@ def _recast_share(t: pa.Table, bk: Any, source: Calendar, target: Calendar,
     res = res.select([key, *id_cols, *values])
     if bk.lazy and not collect:
         return ns.backend_restore(res, bk, collect)
-    from nestedscales.recast import _recast_complete
-
     idc = backend_distinct(t, id_cols) if id_cols else pa.table({})
-    out = _recast_complete(res, idc, leaf_ids(source), key, id_cols, values)
+    out = recast_complete(res, idc, leaf_ids(source), key, id_cols, values)
     return ns.backend_restore(out, bk, collect)
 
 
@@ -357,7 +379,12 @@ def recast_to_datetime(data: Any, calendar: Calendar, year: Any = None,
     """Project timeslice data DOWN to the datetime grid: one row per grid
     point. `sum` columns are split equally over a timeslice's grid points; a
     `weight` column (the part of the year of the timeslice / points) is
-    attached for the return trip."""
+    attached for the return trip.
+
+    `year` defaults to the distinct values of the `year` column of `data`
+    and is required without one. The `datetime` column of the result is a
+    timestamp in the time zone `tz` (UTC by default).
+    """
     x = data
     bk = ns.backend_of(x, "data")
     calendar = _check_calendar(calendar, "calendar")
@@ -388,7 +415,7 @@ def recast_to_datetime(data: Any, calendar: Calendar, year: Any = None,
     known = set(leaf_ids(calendar))
     unknown = [k for k in _distinct_keys(t, key) if k not in known]
     if unknown:
-        _warn("%d code(s) in `x$%s` are not timeslices of the calendar: %s",
+        _warn("%d code(s) in `data$%s` are not timeslices of the calendar: %s",
               len(unknown), key, _preview(unknown))
 
     grid = expand_calendar(calendar, years, by=by, tz=tz)
@@ -434,7 +461,24 @@ def recast_from_datetime(data: Any, calendar: Calendar, year: Any = None,
                          tz: str = "UTC", na_action: NaAction = "drop",
                          collect: bool | None = None) -> Any:
     """Aggregate datetime-keyed rows UP into the calendar's timeslices, per
-    model year. `weighted_mean` uses a `weight` column when present."""
+    model year. `weighted_mean` uses a `weight` column when present.
+
+    A datetime without a time zone is read as UTC. `year` defaults to the
+    years of the data, padded one year each side; missing datetimes take no
+    part, and a table without any datetime (zero rows included) needs no
+    year and returns zero rows with the columns of any other result:
+    `timeslice`, `year`, the identifier columns and the values.
+
+    Examples
+    --------
+    >>> import pyarrow as pa
+    >>> import timescales as ts
+    >>> grid = ts.base_calendar(2021, by="day")
+    >>> d = pa.table({"datetime": grid["datetime"], "v": [1.0] * 365})
+    >>> out = ts.recast_from_datetime(d, ts.calendar("q4"), rule="sum")
+    >>> out.to_pydict()["v"]
+    [90.0, 91.0, 92.0, 92.0]
+    """
     x = data
     na_action = _match_arg(na_action, ("drop", "error", "keep"), "na_action")
     bk = ns.backend_of(x, "data")
@@ -449,19 +493,13 @@ def recast_from_datetime(data: Any, calendar: Calendar, year: Any = None,
         _stop("`data` already has a `timeslice` column; rename it first")
     t = backend_scan(x, bk)
     us, valid, tz_x = to_instants(t[key])
-    if year is None:
-        from ._dt import Fields
-
-        yy = Fields(us, valid, tz_x).year[valid]
-        year = list(range(int(yy.min()) - 1, int(yy.max()) + 2))
-    years = _years(year)
     tfs = list(calendar.frames)
     values = _values_for(schema, key, [*tfs, "year", "weight"], values)
     rules = _rules_for(values, rule)
     _no_share(rules, "recast_from_datetime")
     has_weight = "weight" in schema.names
 
-    grid = expand_calendar(calendar, years, by=by, tz=tz)
+    grid = datetime_grid(calendar, us, valid, tz_x, year, by, tz)
     g_us = pc.cast(pc.cast(grid["datetime"], pa.timestamp("us", tz=tz)),
                    pa.int64())
     gt = pa.table({"__ts_us": g_us, "__ts_year": grid["year"],

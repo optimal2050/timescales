@@ -47,21 +47,21 @@ NULL
 #' @rdname calendar_queries
 #' @export
 calendar_timeframes <- function(x, finest = FALSE) {
-  x <- .check_calendar(x)
+  x <- .check_calendar(x, "x")
   nestedscales::scale_frames(x, finest = finest)
 }
 
 #' @rdname calendar_queries
 #' @export
 calendar_rank <- function(x, timeframe) {
-  x <- .check_calendar(x)
+  x <- .check_calendar(x, "x")
   nestedscales::scale_rank(x, timeframe)
 }
 
 #' @rdname calendar_queries
 #' @export
 calendar_timeslices <- function(x, timeframe = NULL) {
-  x <- .check_calendar(x)
+  x <- .check_calendar(x, "x")
   if (is.null(timeframe)) {
     return(.leaf_ids(x))
   }
@@ -93,7 +93,7 @@ calendar_timeslices <- function(x, timeframe = NULL) {
 #' head(as.data.frame(calendar("m12")))
 #' @export
 calendar_leaftable <- function(x) {
-  x <- .check_calendar(x)
+  x <- .check_calendar(x, "x")
   nestedscales::scale_leaftable(x)
 }
 
@@ -124,7 +124,7 @@ S7::method(as.data.frame, Calendar) <- as.data.frame.Calendar
 #' head(calendar_ancestry(calendar("q4_h24")))
 #' @export
 calendar_ancestry <- function(x) {
-  x <- .check_calendar(x)
+  x <- .check_calendar(x, "x")
   out <- .timeframe_cols(nestedscales::scale_ancestry(x))
   out <- out[order(out$parent_timeframe, out$parent,
                    out$child_timeframe, out$child), , drop = FALSE]
@@ -155,7 +155,7 @@ calendar_ancestry <- function(x) {
 #' calendar_family(calendar("q4_h24"))
 #' @export
 calendar_family <- function(x, parent = NULL, child = NULL) {
-  x <- .check_calendar(x)
+  x <- .check_calendar(x, "x")
   tfs <- S7::prop(x, "timeframes")
   if (length(tfs) < 2L) {
     return(data.frame(parent_timeframe = character(), parent = character(),
@@ -206,7 +206,7 @@ calendar_family <- function(x, parent = NULL, child = NULL) {
 .calendar_related <- function(calendar, timeframe, timeslice, token, to) {
   calendar <- .check_calendar(calendar)
   .check_leaf_timeframe(calendar, timeframe)
-  .check_leaf_timeframe(calendar, to, arg = "to")
+  .check_leaf_timeframe(calendar, to, arg = "target")
   sel <- .select_members(calendar, timeframe, timeslice, token)
   # With an explicit `to`, scale_children() is the plain related-members
   # query and works in either direction.
@@ -258,7 +258,7 @@ calendar_children <- function(x, timeframe, timeslice = NULL,
     target <- to
   }
   to <- target
-  x <- .check_calendar(x)
+  x <- .check_calendar(x, "x")
   tfs <- calendar_timeframes(x)
   i <- match(timeframe, tfs)
   if (is.na(i)) .check_leaf_timeframe(x, timeframe)
@@ -281,7 +281,7 @@ calendar_parents <- function(x, timeframe, timeslice = NULL,
     target <- to
   }
   to <- target
-  x <- .check_calendar(x)
+  x <- .check_calendar(x, "x")
   tfs <- calendar_timeframes(x)
   i <- match(timeframe, tfs)
   if (is.na(i)) .check_leaf_timeframe(x, timeframe)
@@ -304,7 +304,7 @@ calendar_descendants <- function(x, timeframe, timeslice = NULL,
     target <- to
   }
   to <- target
-  x <- .check_calendar(x)
+  x <- .check_calendar(x, "x")
   tfs <- calendar_timeframes(x)
   i <- match(timeframe, tfs)
   if (is.na(i)) .check_leaf_timeframe(x, timeframe)
@@ -330,7 +330,7 @@ calendar_ancestors <- function(x, timeframe, timeslice = NULL,
     target <- to
   }
   to <- target
-  x <- .check_calendar(x)
+  x <- .check_calendar(x, "x")
   tfs <- calendar_timeframes(x)
   i <- match(timeframe, tfs)
   if (is.na(i)) .check_leaf_timeframe(x, timeframe)
@@ -366,7 +366,7 @@ calendar_ancestors <- function(x, timeframe, timeslice = NULL,
 #' calendar_share(calendar("q4_h24"), "HOUR", within = "QUARTER")
 #' @export
 calendar_share <- function(x, timeframe, within = NULL) {
-  x <- .check_calendar(x)
+  x <- .check_calendar(x, "x")
   .check_leaf_timeframe(x, timeframe)
   if (is.null(within)) {
     out <- nestedscales::scale_share(x, timeframe, weight = "total")
@@ -411,7 +411,7 @@ calendar_share <- function(x, timeframe, within = NULL) {
 #' calendar_width(calendar("m12"))
 #' @export
 calendar_width <- function(x) {
-  x <- .check_calendar(x)
+  x <- .check_calendar(x, "x")
   lt <- S7::prop(x, "leaftable")
   tfs <- S7::prop(x, "timeframes")
   finest <- tfs[length(tfs)]
@@ -489,7 +489,7 @@ calendar_width <- function(x) {
 #' calendar_source(days, record = TRUE)
 #' @export
 filter_calendar <- function(x, timeframe, timeslice = NULL, token = NULL) {
-  x <- .check_calendar(x)
+  x <- .check_calendar(x, "x")
   .check_leaf_timeframe(x, timeframe)
   levels <- S7::prop(x, "members")
   labels <- .select_members(x, timeframe, timeslice, token)
@@ -762,7 +762,7 @@ calendar_source <- function(calendar, record = FALSE) {
 #' calendar_coverage(filter_calendar(calendar("s4_h24"), "SEASON", "WIN"))
 #' @export
 calendar_coverage <- function(x, weight = NULL) {
-  x <- .check_calendar(x)
+  x <- .check_calendar(x, "x")
   if (!is.null(weight) && !weight %in% c("total", "share", "weight")) {
     .stop("unknown weight `%s`; use \"total\"", weight)
   }
@@ -852,7 +852,7 @@ calendar_coverage <- function(x, weight = NULL) {
 #' head(calendar_next(cal, within = "YDAY", wrap = FALSE))
 #' @export
 calendar_next <- function(x, timeframe = NULL, within = NULL, wrap = TRUE) {
-  x <- .check_calendar(x)
+  x <- .check_calendar(x, "x")
   tfs <- calendar_timeframes(x)
   timeframe <- timeframe %||% tfs[length(tfs)]
   .check_leaf_timeframe(x, timeframe)

@@ -24,6 +24,8 @@ ts.tsl2month(["d032_h00"], cal)
 ts.calendar_id(cal)          # "d365_h24@bdfea512", the same string as in R
 ```
 
+**A datetime without a time zone is read as UTC**, by every function that takes datetimes (`datetime_to_timeslice()`, `dtm2tsl()`, `as_timeframe()`, `join_calendar()`, `recast_from_datetime()`). Local wall-clock times have to be given with their zone; see [Datetimes and time zones](#datetimes-and-time-zones).
+
 ## Timeframes, timeslices, leaves
 
 A *timeframe* is one level of a calendar and a *timeslice* a member of any
@@ -120,19 +122,34 @@ Ported: tokens and the 43-design catalog, `calendar()` /
 `recast_to_datetime()` / `recast_from_datetime()`, `join_calendar()`, the
 timeslice conversions (`tsl2*`, `dtm2tsl`, `hour2HOUR`, `yday2YDAY`),
 `calendar_layout()`, `calendar_id()`, `calendar_tree()` and
-`upgrade_calendar()`. The figures (`gg_calendar`, `geom_calendar`, the wall
-layouts) stay in R.
+`upgrade_calendar()`.
 
-Function names and argument order match R; the `clear_*` functions also take
-`name`. R's `summary(x)` is `calendar_summary(x)` and `print(x)` is
-`str(x)`. Error and warning messages are R's. The name of a subset of many
-members ends in a hash that differs between the bindings, and so does the
-name part of its `calendar_id()`.
+R only: the figures and what serves them (`gg_calendar()`, `geom_calendar()`, `geom_calendar_tile()`, `theme_calendar()`, `calendar_breaks()`, `calendar_weekdays()`, `calendar_wall_layout()`, and the `plot()` / `autoplot()` methods), and the datasets `calendars` and `merra2_cities`. The catalog calendars that the dataset `calendars` holds are built here with `calendar(id)`.
 
-Datetimes are pyarrow timestamps (or numpy, pandas, polars, Python
-datetimes); fields are read in the array's time zone with lubridate's
-conventions. Data may be pyarrow, pandas, polars or a lazy pyarrow
-Dataset / polars LazyFrame, and results come back in the caller's type.
+## Differences from R
+
+Function names and argument order match R, and error and warning messages are R's. The differences:
+
+* R's `summary(x)` is `calendar_summary(x)` and `print(x)` is `str(x)`; `len(x)` is the number of leaf timeslices. A `Calendar` is not iterable and `in` is not defined on it: `calendar_timeslices(x)` lists the timeslices.
+* The deprecated R arguments `from` and `to` do not exist; the calendars and timeframes of a conversion are `source` and `target` only.
+* `clear_calendar_rules(param)` and `clear_calendar_conversions(key)` take R's argument and also accept it under the name `name`. `clear_calendar_maps(registry, name)` has `name` as an addition: R's function has no such argument.
+* `as_timeframe()` accepts the keywords `calendar`, `year` and `week_start` and refuses any other, where R ignores the rest of `...`. In `calendar()` and `calendar_build()` an extra keyword becomes an entry of `meta`, as in R.
+* `year` is an integer, a real number (truncated, as R's `as.integer()`) or a numeric string, one or a sequence; `True` and `False` are refused, where R reads them as 1 and 0.
+* `year_start` is a mapping, `{"month": 4, "day": 1}` (R: `list(month = 4, day = 1)`).
+* A calendar is a value that cannot be changed in place: `meta`, `members` and the mappings inside `meta` are read-only, and `dict(x.meta)` gives a copy to build a changed calendar from. Equal calendars have equal hashes.
+* The name of a subset of many members ends in a hash that differs between the bindings, and so does the name part of its `calendar_id()`.
+
+## Datetimes and time zones
+
+Datetimes are pyarrow timestamp or date arrays, numpy `datetime64` arrays and scalars of any unit, pandas or polars series, pandas Timestamps, Python datetimes and dates, or lists of them; finer than microseconds is truncated, and anything else is refused with an error.
+
+* A datetime without a time zone is read as UTC, and a date as its UTC midnight.
+* The fields of a pyarrow timestamp array (or a pandas / polars series) with a time zone are read in that zone, with lubridate's conventions.
+* Python datetimes with a time zone are converted to UTC and read there; put them in a pyarrow array of the wanted zone to read local fields.
+* A zone is an IANA name (`"Europe/Berlin"`) or a fixed offset written `"+HH:MM"`; an unknown one is an error.
+* A grid (`base_calendar()`, `expand_calendar()`, the `tz` argument of the recast functions) is built in the zone `tz`, UTC by default, in absolute steps of `by`; `by="DSTday"` steps local days.
+
+Data may be pyarrow, pandas, polars or a lazy pyarrow Dataset / polars LazyFrame, and results come back in the caller's type.
 
 ## Provenance
 
@@ -156,9 +173,15 @@ welcome; issues and pull requests go to
   read here, and written here and read by R (`tests/r/roundtrip.R`; the
   environment variable `TIMESCALES_RSCRIPT` names the Rscript to run).
 
+* `tests/test_r_reference.py` -- calls made in R and here and compared (`tests/r/reference.R`): local-day steps, the column order of a join, the row order of a crosswalk, inputs without rows, the forms of `year`.
+
+The suite also runs the examples of the docstrings. From `python/`, in an activated virtual environment:
+
 ```sh
-python -m venv .venv
-.venv/Scripts/python -m pip install -e "../../nestedscales/python" -e ".[test]" pyyaml
-.venv/Scripts/python -m pytest -q
-Rscript tools/specs/make_json_goldens.R      # from the repository root
+python -m pip install -e ".[test]"
+python -m pytest -q
 ```
+
+The engine `nestedscales` (0.3.0 or later) comes from the package index; to work against a checkout of it, install that first with `python -m pip install -e <path to nestedscales>/python`.
+
+The `test` extra brings pytest and PyYAML; pandas and polars are optional and their tests are skipped without them. The specs are read from `specs/` of the repository, or from the directory named by the environment variable `TIMESCALES_SPECS`; the modules that replay them are skipped when it is not there. The specs are written from the repository root by `Rscript tools/specs/make_goldens.R` and `Rscript tools/specs/make_json_goldens.R`.

@@ -5,7 +5,7 @@ import numpy as np
 import pyarrow as pa
 
 from ._dt import grid_us, instants_array
-from ._utils import _check_calendar, _stop
+from ._utils import _check_calendar, _stop, _years
 from .calendar_class import Calendar
 from .members import _strs, nested_row_order
 from .timeframes import calendar_units, merged_lengths, year_hours
@@ -17,13 +17,20 @@ def base_calendar(years: object, by: object = "hour", tz: str = "UTC") -> pa.Tab
     """The datetime grid of whole Gregorian years: columns `datetime`, `year`.
 
     Each year runs [Jan 1 00:00, next Jan 1) local time in `tz`, in absolute
-    steps of `by` ("hour", "15 min", "day", ...). Cached.
+    steps of `by` ("hour", "15 min", "day", ...); `by="DSTday"` steps local
+    days instead, keeping local midnight across a clock change. `years` is
+    one year or several: integers, real numbers (truncated) or numeric
+    strings. Cached.
+
+    Examples
+    --------
+    >>> import timescales as ts
+    >>> ts.base_calendar(2021).num_rows
+    8760
+    >>> ts.base_calendar([2020, 2021], by="day").num_rows
+    731
     """
-    ys = [years] if isinstance(years, (int, np.integer)) else list(years)
-    try:
-        ys = [int(y) for y in ys]
-    except (TypeError, ValueError):
-        ys = []
+    ys = _years(years)
     if not ys:
         _stop("`years` must be one or more integers")
     key = (tuple(ys), str(by), tz)

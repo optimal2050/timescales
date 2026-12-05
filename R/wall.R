@@ -50,7 +50,7 @@
 #' head(calendar_weekdays(calendar("fy04_d365"), 2021))
 #' @export
 calendar_weekdays <- function(x, year, week_start = "MON") {
-  x <- .check_calendar(x)
+  x <- .check_calendar(x, "x")
   year <- as.integer(year)
   if (length(year) != 1L || is.na(year)) {
     .stop("`year` must be a single integer")
@@ -61,10 +61,14 @@ calendar_weekdays <- function(x, year, week_start = "MON") {
   out <- .wall_days(day)
 
   # Real dates of the model year for each day timeslice, via the base
-  # grid (honours year_start and utc_offset_minutes)
+  # grid (honours year_start and utc_offset_minutes). The grid is in UTC and
+  # starts `utc_offset_minutes` before the calendar's midnight, so the date
+  # is read after shifting back to calendar-local time.
   grid <- expand_calendar(day$cal, year, by = "day")
   grid <- grid[!is.na(grid$timeslice), , drop = FALSE]
-  out$date <- as.Date(grid$datetime[match(out$timeslice, grid$timeslice)])
+  offset <- S7::prop(day$cal, "meta")$utc_offset_minutes %||% 0L
+  out$date <- as.Date(grid$datetime[match(out$timeslice, grid$timeslice)] +
+                        as.numeric(offset) * 60)
   undated <- is.na(out$date)
   if (any(undated)) {
     .warn("%d day(s) have no real date in %d and get NA: %s",
@@ -131,7 +135,7 @@ calendar_weekdays <- function(x, year, week_start = "MON") {
 calendar_wall_layout <- function(x, year = NULL,
                                  arrange = c("weekday", "sequence"),
                                  week_start = "MON") {
-  x <- .check_calendar(x)
+  x <- .check_calendar(x, "x")
   arrange <- match.arg(arrange)
   if (arrange == "weekday" && is.null(year)) {
     message("weekday arrangement needs `year=` (weekdays are ",

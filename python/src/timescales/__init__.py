@@ -6,7 +6,12 @@ Function names and argument order match R.
 A *timeframe* is one level of a calendar, a *timeslice* a member of any
 timeframe, and a *leaf* (leaf timeslice) a timeslice of the finest timeframe
 and one row of the leaftable. "Unit" means a unit of measure only.
+
+A datetime without a time zone is read as UTC by every function that takes
+datetimes.
 """
+from nestedscales import recast  # the generic of the engine, re-exported as in R
+
 from .base import base_calendar, prune_calendar
 from .calendar_class import Calendar, CalendarSummary, calendar_summary
 from .catalog import calendar_catalog
@@ -67,11 +72,6 @@ from .timeslices import (
     yday2YDAY,
 )
 from .tokens import get_calendar_token, list_calendar_tokens, register_calendar_token
-
-try:  # the generic lives in nestedscales; re-exported as in R
-    from nestedscales import recast
-except ImportError:  # pragma: no cover
-    recast = None
 
 __version__ = "0.8.0"
 

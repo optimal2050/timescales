@@ -32,18 +32,20 @@ _FAMILY = pa.schema([("parent_timeframe", pa.string()), ("parent", pa.string()),
 
 def calendar_timeframes(x: Calendar, finest: bool = False) -> list[str] | str:
     """Timeframes, coarsest first (or only the finest)."""
-    x = _check_calendar(x)
+    x = _check_calendar(x, "x")
     return ns.scale_frames(x, finest=finest)
 
 
-def calendar_rank(x: Calendar, timeframe: str | Sequence[str]):
-    x = _check_calendar(x)
+def calendar_rank(x: Calendar, timeframe: str | Sequence[str]) -> int | list[int]:
+    """The rank of a timeframe in the hierarchy, 1 for the coarsest: one
+    number for one timeframe, a list for several."""
+    x = _check_calendar(x, "x")
     return ns.scale_rank(x, timeframe)
 
 
 def calendar_timeslices(x: Calendar, timeframe: str | None = None) -> list[str]:
     """The leaf timeslices, or the members of one timeframe."""
-    x = _check_calendar(x)
+    x = _check_calendar(x, "x")
     if timeframe is None:
         return leaf_ids(x)
     _check_leaf_timeframe(x, timeframe)
@@ -53,7 +55,7 @@ def calendar_timeslices(x: Calendar, timeframe: str | None = None) -> list[str]:
 def calendar_leaftable(x: Calendar) -> pa.Table:
     """The leaftable: one row per leaf timeslice, a member column per
     timeframe, then `share`, `width`, `weight` and `total`."""
-    x = _check_calendar(x)
+    x = _check_calendar(x, "x")
     return ns.scale_leaftable(x)
 
 
@@ -68,7 +70,7 @@ def _check_leaf_timeframe(cal: Calendar, timeframe: object,
 
 def calendar_ancestry(x: Calendar) -> pa.Table:
     """Every (coarser, finer) member pair sharing a leaf timeslice."""
-    x = _check_calendar(x)
+    x = _check_calendar(x, "x")
     out = ns.scale_ancestry(x)
     out = out.rename_columns(["parent_timeframe", "parent", "child_timeframe",
                               "child"])
@@ -81,7 +83,7 @@ def calendar_ancestry(x: Calendar) -> pa.Table:
 def calendar_family(x: Calendar, parent: str | None = None,
                     child: str | None = None) -> pa.Table:
     """Adjacent-timeframe parent/child member pairs, in leaftable order."""
-    x = _check_calendar(x)
+    x = _check_calendar(x, "x")
     tfs = list(x.frames)
     pairs = list(zip(tfs[:-1], tfs[1:], strict=True))
     if len(tfs) >= 2 and parent is not None:
@@ -103,7 +105,7 @@ def calendar_family(x: Calendar, parent: str | None = None,
 def _related(cal: Calendar, timeframe: str, timeslice: Any, token: Any,
              target: str) -> list:
     _check_leaf_timeframe(cal, timeframe)
-    _check_leaf_timeframe(cal, target, "to")
+    _check_leaf_timeframe(cal, target, "target")
     sel = select_members(cal, timeframe, timeslice, token)
     return ns.scale_children(cal, timeframe, sel, target=target)
 
@@ -119,7 +121,7 @@ def calendar_children(x: Calendar, timeframe: str, timeslice: Any = None,
                       target: str | None = None, token: Any = None) -> list[str]:
     """Members one timeframe finer (or at `target`) within the selected
     members of `timeframe`: by name (`timeslice`) or token label (`token`)."""
-    x = _check_calendar(x)
+    x = _check_calendar(x, "x")
     tfs = list(x.frames)
     i = _index(x, timeframe)
     if target is None:
@@ -133,7 +135,7 @@ def calendar_parents(x: Calendar, timeframe: str, timeslice: Any = None,
                      target: str | None = None, token: Any = None) -> list[str]:
     """Members one timeframe coarser (or at `target`) containing the
     selected members of `timeframe`."""
-    x = _check_calendar(x)
+    x = _check_calendar(x, "x")
     tfs = list(x.frames)
     i = _index(x, timeframe)
     if target is None:
@@ -158,7 +160,7 @@ def calendar_descendants(x: Calendar, timeframe: str, timeslice: Any = None,
                          target: str | None = None, token: Any = None) -> pa.Table:
     """The members of every finer timeframe (down to `target`) within the
     selected members: columns `timeframe`, `timeslice`."""
-    x = _check_calendar(x)
+    x = _check_calendar(x, "x")
     tfs = list(x.frames)
     i = _index(x, timeframe)
     j = len(tfs) - 1 if target is None else (
@@ -174,7 +176,7 @@ def calendar_ancestors(x: Calendar, timeframe: str, timeslice: Any = None,
                        target: str | None = None, token: Any = None) -> pa.Table:
     """The members of every coarser timeframe (up to `target`) containing
     the selected members: columns `timeframe`, `timeslice`."""
-    x = _check_calendar(x)
+    x = _check_calendar(x, "x")
     tfs = list(x.frames)
     i = _index(x, timeframe)
     j = 0 if target is None else (tfs.index(target) if target in tfs else None)
@@ -190,7 +192,7 @@ def calendar_share(x: Calendar, timeframe: str,
     """Each member's share of the year the calendar stands for, or of its
     `within` parent; one row per member. A timeslice left out (weight 0)
     has no share."""
-    x = _check_calendar(x)
+    x = _check_calendar(x, "x")
     _check_leaf_timeframe(x, timeframe)
     if within is None:
         out = ns.scale_share(x, timeframe, weight="total")
@@ -211,7 +213,7 @@ def calendar_share(x: Calendar, timeframe: str,
 def calendar_width(x: Calendar) -> pa.Table:
     """The length of every leaf timeslice in hours: the unit in hours
     (`unit_hours`), `width`, `weight` and their product `hours`."""
-    x = _check_calendar(x)
+    x = _check_calendar(x, "x")
     lt, tfs = x.leaftable, list(x.frames)
     finest = tfs[-1]
     units = calendar_units(x.meta, tfs)
@@ -236,9 +238,11 @@ def filter_calendar(x: Calendar, timeframe: str, timeslice: Any = None,
     `year_fraction` becomes the part of the year kept and the result is a
     sample of its root parent (`coverage`, `parent_totals`, `parent_name`,
     name `"parent[TF:codes]"`, coverage class `"sampled"`). The source is
-    recorded in `meta["sampled_from"]` (see `calendar_source()`).
+    recorded in `meta["sampled_from"]` (see `calendar_source()`). A
+    selection that keeps every leaf timeslice returns a calendar equal to
+    `x`, as a new object.
     """
-    x = _check_calendar(x)
+    x = _check_calendar(x, "x")
     _check_leaf_timeframe(x, timeframe)
     labels = select_members(x, timeframe, timeslice, token)
     want = set(labels)
@@ -248,7 +252,7 @@ def filter_calendar(x: Calendar, timeframe: str, timeslice: Any = None,
         _stop("no timeslices left after filtering '%s' to %s", timeframe,
               _preview(labels))
     if len(keep) == x.leaftable.num_rows:
-        return x
+        return ns.scale_set_props(x)
     lt = x.leaftable.take(pa.array(keep, pa.int64()))
     members = {}
     for tf in x.frames:
@@ -392,12 +396,13 @@ def calendar_source(calendar: Calendar, record: bool = False
     return _source_of(calendar, quiet=False)
 
 
-def calendar_coverage(x: Calendar, weight: str | None = None):
+def calendar_coverage(x: Calendar,
+                      weight: str | None = None) -> dict[str, float] | float:
     """The part of the year a calendar stands for, as a fraction of its
     parent: `{"total": ...}`, or the number when `weight` is given
     (`"total"`; `"share"` and `"weight"` give the same figure). Timeslices
     left out (weight 0) are not covered."""
-    x = _check_calendar(x)
+    x = _check_calendar(x, "x")
     if weight is not None and weight not in ("total", "share", "weight"):
         _stop('unknown weight `%s`; use "total"', weight)
     meta = x.meta
@@ -420,7 +425,7 @@ def calendar_next(x: Calendar, timeframe: str | None = None,
     """
     from .base import prune_calendar
 
-    x = _check_calendar(x)
+    x = _check_calendar(x, "x")
     tfs = list(x.frames)
     if timeframe is None:
         timeframe = tfs[-1]

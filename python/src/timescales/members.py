@@ -21,7 +21,7 @@ import pyarrow as pa
 import pyarrow.compute as pc
 
 from ._utils import _as_list, _preview, _stop
-from .calendar_class import Calendar
+from .calendar_class import Calendar, freeze_meta
 from .timeframes import (
     HOUR_BLOCKS_EARLIER,
     arrange_lengths,
@@ -187,9 +187,10 @@ def nested_row_order(table: pa.Table, frames: Sequence[str],
     keys = []
     for f in frames:
         pos = {m: i for i, m in enumerate(members[f])}
-        keys.append([pos.get(v) for v in _strs(table, f)])
-    return sorted(range(table.num_rows), key=lambda r: tuple(
-        (1, 0) if k[r] is None else (0, k[r]) for k in keys))
+        last = len(pos)
+        keys.append([pos.get(v, last) for v in _strs(table, f)])
+    rows = list(zip(*keys, strict=True))
+    return sorted(range(table.num_rows), key=rows.__getitem__)
 
 
 def nested_from_bare(lt: pa.Table, timeframes: Sequence[str],
@@ -528,7 +529,7 @@ def _calendar_slice(x: Calendar, i: Sequence[int]) -> Calendar:
     # a subset is classed as one, whatever the class of its source
     if meta.get("coverage") is not None:
         meta["coverage_class"] = "sampled"
-    return ns.scale_set_props(x, meta=meta)
+    return ns.scale_set_props(x, meta=freeze_meta(meta))
 
 
 @ns.scale_payload_collapse.register(Calendar)
@@ -561,7 +562,7 @@ def _calendar_collapse(x: Calendar, map: Sequence[int | None]) -> Calendar:
         for nm in ("share", "width", "weight"):
             lt = lt.append_column(nm, pa.array(length[nm], pa.float64()))
         lt = with_lengths(lt, frames)
-    return ns.scale_set_props(x, leaftable=lt, leaf=finest, meta=meta)
+    return ns.scale_set_props(x, leaftable=lt, leaf=finest, meta=freeze_meta(meta))
 
 
 # Definition files ---------------------------------------------------------------

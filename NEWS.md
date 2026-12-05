@@ -35,6 +35,15 @@
 * `calendar_id()` gives the identity of a calendar: its name and a hash of its structure.
 * `calendar_tree()` lists the parts of a calendar as a tree and marks each one `fixed` (it enters the identity), `derived` or `mutable`; `str()` prints the same tree.
 
+## Bug fixes
+
+* Day-of-year calendars (`d365`, `d365_h24`, `d365_hp3`, `fy04_d365`, `fy04_d365_h24`) follow the local date on a grid whose `tz` is not UTC. The leap day, the fiscal anchor and the day count were taken from the UTC date, so the hours a zone is away from UTC got the neighbouring day or `NA`: the first hour of 2021 in `Europe/Berlin` was `NA` and is `d001_h00`. This changes `expand_calendar()`, `datetime_to_timeslice()`, `dtm2tsl()`, `tsl2dtm()`, `recast_to_datetime()`, `recast_from_datetime()`, `join_calendar()` and `calendar_map_between()` in such zones; results in UTC are unchanged.
+* `calendar_weekdays()` and the wall figure date the days of a calendar with `utc_offset_minutes` by its local date.
+* `calendar_map_between()` caches a map by the identity of both calendars (`calendar_id()`), their `utc_offset_minutes`, `year_start`, alignment and token metadata, where it used the names alone. A calendar that shares its name with another one and differs in these, or in structure, no longer receives the other one's map.
+* `recast_from_datetime()` and `join_calendar()` accept a table without rows when `year` is not given and return zero rows with the columns of any other result. Missing datetimes take no part in the span of years, where one of them was an error.
+* Messages name the argument that was passed: `target` in `calendar_children()`, `calendar_parents()`, `calendar_descendants()` and `calendar_ancestors()` (was `to`), `data` in `recast_calendar()`, `recast_to_datetime()`, `recast_from_datetime()` and `join_calendar()` (was `x`), and `x` in the navigation functions and `calendar_weekdays()` (was `calendar`).
+* The help of `calendar_map_between()` states the order of the rows and what the cache is keyed on, and the help of `join_calendar()` the order of the attached columns.
+
 # timescales 0.7.2
 
 ## Breaking changes

@@ -558,6 +558,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="as_timeframe">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#timescales.as_timeframe--examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Examples
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -604,7 +621,35 @@
   
   
     <li class="md-nav__item">
-      <a href="../07-rules-and-registries/" class="md-nav__link">
+      <a href="../07-visualization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visualization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../08-rules-and-registries/" class="md-nav__link">
         
   
   
@@ -632,7 +677,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../08-python-only/" class="md-nav__link">
+      <a href="../09-python-only/" class="md-nav__link">
         
   
   
@@ -667,6 +712,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../r/articles/cheatsheet-timescales.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cheat sheet
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../r/" class="md-nav__link">
         
   
@@ -675,6 +747,33 @@
     
   
     R package
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    All languages
   
 
     
@@ -733,6 +832,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="as_timeframe">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#timescales.as_timeframe--examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Examples
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -756,7 +872,7 @@
 
 
 <h1 id="timeframes">Timeframes</h1>
-<p>The atomic units underneath every calendar.</p>
+<p>The layers of time resolution a calendar is built from.</p>
 
 
 <div class="doc doc-object doc-attribute">
@@ -787,7 +903,6 @@
     <span class="s2">"WEEK"</span><span class="p">,</span>
     <span class="s2">"SEASON"</span><span class="p">,</span>
     <span class="s2">"DAYTYPE"</span><span class="p">,</span>
-    <span class="s2">"HOURTYPE"</span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>
 
@@ -809,22 +924,42 @@
     <span class="n">x</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
     <span class="n">timeframe</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
     <span class="nb">format</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"numeric"</span><span class="p">,</span> <span class="s2">"token"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"numeric"</span><span class="p">,</span>
-    <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">calendar</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">year</span><span class="p">:</span> <span class="n">Any</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">week_start</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
 
-        <p>Read one timeframe off datetimes, timeslice labels, or numbers.</p>
+        <p>Read one timeframe off datetimes, timeslices, or numbers.</p>
 <ul>
 <li>datetimes: the field in the datetimes' time zone (<code>week_start=</code> for
-  WDAY/MWEEK);</li>
-<li>timeslice labels: read from <code>calendar=</code> (a Calendar or a name) by a
-  join, never by parsing the label text; <code>year=</code> for the weekday-derived
-  timeframes;</li>
+  WDAY/MWEEK); a datetime without a time zone is read as UTC;</li>
+<li>timeslices: read from <code>calendar=</code> (a Calendar or a name) by a join,
+  never by parsing the text; <code>year=</code> for the weekday-derived timeframes;</li>
 <li>numbers: <code>format="token"</code> spells them with the calendar's vocabulary
-  (<code>calendar=</code>) or the canonical formatter.</li>
+  (<code>calendar=</code>) or the canonical formatter; with a calendar of hour
+  blocks an hour of the day gives the block it falls in.</li>
 </ul>
+<p><code>"HOURTYPE"</code> still answers and is deprecated: the hour types are
+timeslices of <code>HOUR</code>.</p>
+<p><code>calendar</code>, <code>year</code> and <code>week_start</code> are the only keywords: another one
+is a <code>TypeError</code>, not ignored.</p>
+<h4 id="timescales.as_timeframe--examples">Examples</h4>
+<blockquote>
+<blockquote>
+<blockquote>
+<p>import datetime as dt
+import timescales as ts
+ts.as_timeframe([dt.datetime(2021, 3, 1, 5)], "MONTH")
+[3]
+ts.as_timeframe([dt.datetime(2021, 3, 1, 5)], "HOUR", format="token")
+['h05']</p>
+</blockquote>
+</blockquote>
+</blockquote>
 
 
     </div>

@@ -155,7 +155,7 @@ datetime_to_timeslice <- function(dtm, calendar, alignment = NULL) {
   if (tf %in% c("YDAY", "YEAR") && .nontrivial_year_start(ys)) {
     anchor <- .anchor_dates(local, ys)
     v <- if (tf == "YEAR") as.integer(format(anchor, "%Y"))
-         else as.integer(as.Date(local) - anchor) + 1L
+         else as.integer(.local_date(local) - anchor) + 1L
   } else {
     v <- as.integer(.timeframe_number(local, tf))
   }
@@ -169,8 +169,8 @@ datetime_to_timeslice <- function(dtm, calendar, alignment = NULL) {
   }
 
   if (tf == "YDAY" && identical(align, "drop_feb29")) {
-    dts  <- as.Date(local)
-    is29 <- !is.na(dts) & format(dts, "%m-%d") == "02-29"
+    dts  <- .local_date(local)
+    is29 <-!is.na(dts) & format(dts, "%m-%d") == "02-29"
     anchor <- if (.nontrivial_year_start(ys)) .anchor_dates(local, ys)
               else as.Date(sprintf("%s-01-01", format(dts, "%Y")))
     v <- v - .feb29_between(anchor, dts)
@@ -219,10 +219,20 @@ datetime_to_timeslice <- function(dtm, calendar, alignment = NULL) {
   !is.null(ys) && !(as.integer(ys$month) == 1L && as.integer(ys$day) == 1L)
 }
 
+#' Calendar date of each datetime in the time zone it is expressed in
+#'
+#' `as.Date()` of a `POSIXct` takes the UTC date unless told the zone, which
+#' is the previous or the next day for the hours a zone is away from UTC.
+#' @noRd
+.local_date <- function(local) {
+  if (inherits(local, "Date")) return(local)
+  as.Date(local, tz = lubridate::tz(local))
+}
+
 #' Most recent year_start anchor on or before each datetime
 #' @noRd
 .anchor_dates <- function(local, ys) {
-  dts <- as.Date(local)
+  dts <- .local_date(local)
   y   <- as.integer(format(dts, "%Y"))
   a   <- as.Date(sprintf("%04d-%02d-%02d", y,
                          as.integer(ys$month), as.integer(ys$day)))
@@ -404,19 +414,19 @@ expand_calendar <- function(x, year, by = NULL, tz = "UTC",
   out
 }
 
-#' Auto-detect numeric value columns of `x` (given its zero-row schema)
+#' Auto-detect numeric value columns of `data` (given its zero-row schema)
 #' @noRd
 .values_for <- function(schema, key, drop_cols, values) {
   if (is.null(values)) {
     candidates <- setdiff(names(schema), c(key, drop_cols))
     values <- candidates[vapply(schema[candidates], is.numeric, logical(1))]
     if (length(values) == 0L) {
-      .stop("no numeric value columns found in `x`; specify `values=`")
+      .stop("no numeric value columns found in `data`; specify `values=`")
     }
     return(values)
   }
   if (!all(values %in% names(schema))) {
-    .stop("value column(s) not in `x`: %s",
+    .stop("value column(s) not in `data`: %s",
           .preview(setdiff(values, names(schema))))
   }
   values
@@ -427,7 +437,7 @@ expand_calendar <- function(x, year, by = NULL, tz = "UTC",
 .check_ts_cols <- function(schema) {
   clash <- intersect(names(schema), .TS_COLS)
   if (length(clash) > 0L) {
-    .stop("`x` uses reserved column name(s): %s", .preview(clash))
+    .stop("`data` uses reserved column name(s): %s", .preview(clash))
   }
 }
 
@@ -444,6 +454,34 @@ expand_calendar <- function(x, year, by = NULL, tz = "UTC",
   out <- dplyr::left_join(full, res, by = c(id_cols, key),
                           na_matches = "na")
   as.data.frame(out)[, c(key, id_cols, values), drop = FALSE]
+}
+
+#' The labelled base grid a datetime-keyed table is joined to
+#'
+#' Columns `datetime`, `year`, `timeslice`, as [`expand_calendar()`] returns
+#' them. With `year = NULL` the grid spans the years observed in the `key`
+#' column of `xq`, padded one year each side (year_start and utc-offset
+#' windows can reach into the neighbouring Gregorian year); missing datetimes
+#' take no part in the span. A table that holds no datetime needs no grid
+#' point: the grid then has zero rows, and the join that follows returns the
+#' same columns as for any other table.
+#' @noRd
+.ts_datetime_grid <- function(xq, key, calendar, year, by, tz) {
+  if (is.null(year)) {
+    seen <- dplyr::filter(xq, !is.na(!!rlang::sym(key)))
+    n <- .ts_pull(dplyr::summarise(seen, n = dplyr::n()))$n[1]
+    if (is.na(n) || n == 0) {
+      return(data.frame(datetime = .POSIXct(numeric(0), tz = tz),
+                        year = integer(0), timeslice = character(0),
+                        stringsAsFactors = FALSE))
+    }
+    yy <- .ts_pull(
+      seen |>
+        dplyr::mutate(.ts_y = lubridate::year(!!rlang::sym(key))) |>
+        dplyr::summarise(mn = min(.ts_y), mx = max(.ts_y)))
+    year <- (as.integer(yy$mn[1]) - 1L):(as.integer(yy$mx[1]) + 1L)
+  }
+  expand_calendar(calendar, as.integer(year), by = by, tz = tz)
 }
 
 #' Ensure a calendar has a name for map/cache purposes; anonymous
@@ -668,7 +706,7 @@ recast_calendar <- function(data, source, target, year,
   src_keys <- unique(stats::na.omit(as.character(src_keys)))
   unknown <- setdiff(src_keys, .leaf_ids(from))
   if (length(unknown) > 0L) {
-    .warn(paste0("%d code(s) in `x$%s` are not timeslices of `source` and ",
+    .warn(paste0("%d code(s) in `data$%s` are not timeslices of `source` and ",
                  "were ignored: %s"),
           length(unknown), key, .preview(unknown))
   }
@@ -911,7 +949,10 @@ recast_calendar <- function(data, source, target, year,
 #' @param year Model year(s) for the grid. `recast_to_datetime()`: defaults to
 #'   the distinct values of `data$year` when present (required otherwise).
 #'   `recast_from_datetime()`: defaults to the span of years observed in
-#'   `data$datetime` (padded one year each side for year_start offsets).
+#'   `data$datetime` (padded one year each side for year_start offsets);
+#'   missing datetimes take no part in the span, and a table without any
+#'   datetime (zero rows included) needs no year and returns zero rows with
+#'   the columns of any other result.
 #' @param key `to_datetime`: the timeslice key column, default `"timeslice"`
 #'   (falling back to a column named like the calendar). `from_datetime`: the
 #'   datetime column, default `"datetime"`.
@@ -990,7 +1031,7 @@ recast_to_datetime <- function(data, calendar, year = NULL,
   unknown <- setdiff(unique(stats::na.omit(as.character(src_keys))),
                      .leaf_ids(calendar))
   if (length(unknown) > 0L) {
-    .warn("%d code(s) in `x$%s` are not timeslices of the calendar: %s",
+    .warn("%d code(s) in `data$%s` are not timeslices of the calendar: %s",
           length(unknown), key, .preview(unknown))
   }
 
@@ -1055,29 +1096,18 @@ recast_from_datetime <- function(data, calendar, year = NULL,
     .stop("`data` already has a `timeslice` column; rename it first")
   }
 
-  # Grid years: observed span padded one year each side (year_start /
-  # utc-offset windows can reach into the neighbouring Gregorian year)
-  if (is.null(year)) {
-    yy <- .ts_pull(
-      .ts_lazy(data, backend) |>
-        dplyr::mutate(.ts_y = lubridate::year(!!rlang::sym(key))) |>
-        dplyr::summarise(mn = min(.ts_y), mx = max(.ts_y)))
-    year <- (as.integer(yy$mn[1]) - 1L):(as.integer(yy$mx[1]) + 1L)
-  }
-  year <- as.integer(year)
-
   tfs <- S7::prop(calendar, "timeframes")
   values <- .values_for(schema, key, c(tfs, "year", "weight"), values)
   rules <- .rules_for(values, rule)
   .ts_no_share(rules, "recast_from_datetime")
   has_weight <- "weight" %in% names(schema)
 
-  grid <- expand_calendar(calendar, year, by = by, tz = tz)
+  xq <- .ts_lazy(data, backend)
+  grid <- .ts_datetime_grid(xq, key, calendar, year, by, tz)
   names(grid)[names(grid) == "datetime"] <- key
   names(grid)[names(grid) == "year"] <- ".ts_year"
   names(grid)[names(grid) == "timeslice"] <- ".ts_to"
 
-  xq <- .ts_lazy(data, backend)
   joined <- dplyr::left_join(xq, grid, by = key, na_matches = "na")
 
   # Coverage accounting (eager, aggregate only)

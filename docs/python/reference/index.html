@@ -593,7 +593,35 @@
   
   
     <li class="md-nav__item">
-      <a href="07-rules-and-registries/" class="md-nav__link">
+      <a href="07-visualization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visualization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="08-rules-and-registries/" class="md-nav__link">
         
   
   
@@ -621,7 +649,7 @@
   
   
     <li class="md-nav__item">
-      <a href="08-python-only/" class="md-nav__link">
+      <a href="09-python-only/" class="md-nav__link">
         
   
   
@@ -656,6 +684,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../r/articles/cheatsheet-timescales.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cheat sheet
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../r/" class="md-nav__link">
         
   
@@ -664,6 +719,33 @@
     
   
     R package
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    All languages
   
 
     
@@ -736,17 +818,18 @@
 <h1 id="reference">Reference</h1>
 <p>The functions of the Python binding, grouped as in the <a href="../../r/reference/index.html">R reference</a>. Names and argument order match R.</p>
 <ul>
-<li><a href="01-calendars/">Calendars</a> -- <code>Calendar</code>, <code>calendar_from_leaftable</code>, <code>calendar_build</code>, <code>calendar</code>, <code>prune_calendar</code></li>
-<li><a href="02-navigation-and-subsetting/">Navigation and subsetting</a> -- <code>calendar_timeframes</code>, <code>calendar_rank</code>, <code>calendar_timeslices</code>, <code>calendar_leaftable</code>, <code>calendar_family</code>, <code>calendar_ancestry</code>, <code>calendar_children</code>, <code>calendar_parents</code>, <code>calendar_descendants</code>, <code>calendar_ancestors</code>, <code>calendar_share</code>, <code>filter_calendar</code>, <code>calendar_coverage</code>, <code>calendar_summary</code></li>
+<li><a href="01-calendars/">Calendars</a> -- <code>Calendar</code>, <code>calendar_from_leaftable</code>, <code>calendar_build</code>, <code>calendar</code>, <code>prune_calendar</code>, <code>upgrade_calendar</code></li>
+<li><a href="02-navigation-and-subsetting/">Navigation and subsetting</a> -- <code>calendar_timeframes</code>, <code>calendar_rank</code>, <code>calendar_timeslices</code>, <code>calendar_leaftable</code>, <code>calendar_id</code>, <code>calendar_tree</code>, <code>calendar_family</code>, <code>calendar_ancestry</code>, <code>calendar_children</code>, <code>calendar_parents</code>, <code>calendar_descendants</code>, <code>calendar_ancestors</code>, <code>calendar_next</code>, <code>calendar_share</code>, <code>calendar_width</code>, <code>filter_calendar</code>, <code>calendar_source</code>, <code>calendar_coverage</code>, <code>calendar_summary</code></li>
 <li><a href="03-catalog-and-data/">Catalog and data</a> -- <code>calendar_catalog</code></li>
 <li><a href="04-tokens/">Tokens</a> -- <code>register_calendar_token</code>, <code>get_calendar_token</code>, <code>list_calendar_tokens</code></li>
 <li><a href="05-timeframes/">Timeframes</a> -- <code>CORE_TIMEFRAMES</code>, <code>as_timeframe</code></li>
-<li><a href="06-conversions/">Conversions</a> -- <code>datetime_to_timeslice</code>, <code>tsl2dtm</code>, <code>dtm2tsl</code>, <code>tsl2hour</code>, <code>tsl2yday</code>, <code>tsl2month</code>, <code>hour2HOUR</code>, <code>yday2YDAY</code>, <code>expand_calendar</code>, <code>recast_calendar</code>, <code>recast</code>, <code>recast_to_timebase</code>, <code>recast_from_timebase</code>, <code>calendar_map</code>, <code>calendar_map_between</code>, <code>register_calendar_map</code>, <code>register_calendar_map_between</code>, <code>get_calendar_map</code>, <code>get_calendar_map_between</code>, <code>list_calendar_maps</code>, <code>clear_calendar_maps</code>, <code>join_calendar</code>, <code>base_calendar</code></li>
-<li><a href="07-rules-and-registries/">Rules and registries</a> -- <code>CALENDAR_RULES</code>, <code>ALIGNMENT_RULES</code>, <code>register_calendar_rule</code>, <code>get_calendar_rule</code>, <code>list_calendar_rules</code>, <code>clear_calendar_rules</code>, <code>register_calendar_conversion</code>, <code>get_calendar_conversion</code>, <code>list_calendar_conversions</code>, <code>clear_calendar_conversions</code></li>
-<li><a href="08-python-only/">Python only</a> -- <code>CalendarSummary</code>, <code>as_calendar</code></li>
+<li><a href="06-conversions/">Conversions</a> -- <code>datetime_to_timeslice</code>, <code>tsl2dtm</code>, <code>dtm2tsl</code>, <code>tsl2hour</code>, <code>tsl2yday</code>, <code>tsl2month</code>, <code>hour2HOUR</code>, <code>yday2YDAY</code>, <code>expand_calendar</code>, <code>recast_calendar</code>, <code>recast</code>, <code>recast_to_datetime</code>, <code>recast_from_datetime</code>, <code>calendar_map</code>, <code>calendar_map_between</code>, <code>register_calendar_map</code>, <code>register_calendar_map_between</code>, <code>get_calendar_map</code>, <code>get_calendar_map_between</code>, <code>list_calendar_maps</code>, <code>clear_calendar_maps</code>, <code>join_calendar</code>, <code>base_calendar</code></li>
+<li><a href="07-visualization/">Visualization</a> -- <code>calendar_layout</code></li>
+<li><a href="08-rules-and-registries/">Rules and registries</a> -- <code>CALENDAR_RULES</code>, <code>ALIGNMENT_RULES</code>, <code>register_calendar_rule</code>, <code>get_calendar_rule</code>, <code>list_calendar_rules</code>, <code>clear_calendar_rules</code>, <code>register_calendar_conversion</code>, <code>get_calendar_conversion</code>, <code>list_calendar_conversions</code>, <code>clear_calendar_conversions</code></li>
+<li><a href="09-python-only/">Python only</a> -- <code>CalendarSummary</code>, <code>as_calendar</code></li>
 </ul>
 <h2 id="r-only">R only</h2>
-<p>Not in the binding yet: <code>calendars</code>, <code>merra2_cities</code>, <code>calendar_layout</code>, <code>calendar_autoplot</code>, <code>calendar_plot</code>, <code>calendar_wall_plot</code>, <code>calendar_wall_layout</code>, <code>calendar_weekdays</code>, <code>geom_calendar</code>, <code>calendar_breaks</code>.</p>
+<p>Not in the binding yet: <code>calendars</code>, <code>merra2_cities</code>, <code>gg_calendar</code>, <code>calendar_wall_layout</code>, <code>calendar_weekdays</code>, <code>geom_calendar</code>, <code>calendar_breaks</code>.</p>
 
 
 

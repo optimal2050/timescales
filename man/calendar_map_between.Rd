@@ -54,6 +54,18 @@ joins directly onto datasets labelled by \code{\link[=join_calendar]{join_calend
 an \code{NA} target label are grid points \code{target} does not cover. A crosswalk
 registered with \code{\link[=register_calendar_map_between]{register_calendar_map_between()}} is returned as-is
 instead of being derived from the grid.
+
+Rows are sorted by \code{year}, then by the source label, then by the target
+label, each in codepoint order (the C locale: digits, upper case, lower
+case), with an \code{NA} target last within its source timeslice. That is the
+alphabetical order of the labels, as in \code{\link[=calendar_map]{calendar_map()}}, not the member
+order of the calendars: \code{s4} comes out as \code{FAL}, \code{SPR}, \code{SUM}, \code{WIN}.
+
+Derived maps are cached for the session. The cache is keyed on the
+identity of both calendars (\code{\link[=calendar_id]{calendar_id()}}), their \code{utc_offset_minutes},
+\code{year_start}, alignment rules and token metadata, the source's weights,
+and \code{year}, \code{by} and \code{tz}, so calendars that share a name and differ in
+any of these have separate maps.
 }
 \examples{
 m12 <- calendar_build("m12")

@@ -43,23 +43,62 @@ test_that("d360/d364/d365 tokens expand to their full day count", {
 test_that("the energyRt bridge contract holds end to end", {
   skip_if_not_installed("energyRt")
   skip_if_not_installed("data.table")
+  # an energyRt whose timetable has no `width` and no units reads `share` as
+  # the part of the year of a timeslice and cannot take this hand-over
+  skip_if_not(
+    "units" %in% names(formals(energyRt::newCalendar)) &&
+      methods::.hasSlot(energyRt::newCalendar(), "units"),
+    "the installed energyRt predates share / width / weight timetables")
   cal <- calendar_build("q4", "h24", name = "q4_h24")
-  lv <- calendar_leaftable(cal)
+  lt <- calendar_leaftable(cal)
   tfs <- calendar_timeframes(cal)
+  meta <- S7::prop(cal, "meta")
   # energyRt reads chronology from row order: coarsest-major, member order,
   # as its calendar import does
   ord <- do.call(order, lapply(tfs, function(tf) {
-    match(as.character(lv[[tf]]), calendar_timeslices(cal, tf))
+    match(as.character(lt[[tf]]), calendar_timeslices(cal, tf))
   }))
-  # the timetable energyRt takes: one bare label per timeframe and row
+  lt <- lt[ord, , drop = FALSE]
+  # the timetable energyRt takes: one bare label per timeframe and row, the
+  # leaf names in `timeslice`, and the lengths as the leaftable states them:
+  # `share` one unit of the timeframe (one hour for HOUR), `width` the length
+  # in units, `weight` the repetitions
   lv <- fx_bare_leaftable(cal)[ord, , drop = FALSE]
   lv$ANNUAL <- "ANNUAL"
-  # contract: timeframes coarsest-first, then `timeslice`, then `share` LAST;
-  # the share that contract reads is the part of the year of the timeslice
-  lv$share <- calendar_leaftable(cal)$total[ord]
-  tt <- data.table::as.data.table(lv[, c("ANNUAL", tfs, "timeslice",
-                                         "share")])
+  tt <- data.table::as.data.table(
+    lv[, c("ANNUAL", tfs, "timeslice", "share", "width", "weight")])
+  # energyRt's `year_fraction` is the part of the year the rows enumerate,
+  # share x width; the repetitions are in `weight`
   ec <- energyRt::newCalendar(name = "q4_h24", timetable = tt,
-                              year_fraction = 1)
+                              year_fraction = sum(lt$share * lt$width),
+                              tokens = meta$tokens, units = as.list(meta$units))
   expect_identical(nrow(ec@timeslice_share), 101L)   # 1 + 4 + 96
+  held <- as.data.frame(ec@timetable)
+  expect_identical(as.character(held$HOUR), calendar_timeslices(cal)[ord])
+  expect_equal(held$share, lt$share)
+  expect_equal(held$width, lt$width)
+  expect_equal(held$weight, lt$weight)
+  expect_equal(sum(held$share * held$width * held$weight), 1)
+  expect_equal(unlist(ec@units), meta$units)
+  expect_equal(unlist(ec@tokens), meta$tokens)
+
+  # the way back: the timetable energyRt holds, in the call its bridge makes,
+  # is the calendar that was handed over
+  back <- calendar_from_leaftable(
+    held[, c(tfs, "share", "width", "weight")], timeframes = tfs,
+    name = ec@name, layout = "nested",
+    year_fraction = sum(held$share * held$width * held$weight),
+    tokens = unlist(ec@tokens), units = unlist(ec@units))
+  expect_identical(calendar_id(back), calendar_id(cal))
+  expect_equal(calendar_leaftable(back), calendar_leaftable(cal),
+               ignore_attr = TRUE)
+  expect_equal(S7::prop(back, "meta")$units, meta$units)
+  expect_equal(S7::prop(back, "meta")$year_fraction, 1)
+
+  # a share that is the part of the year of an hourly timeslice, the earlier
+  # form of the hand-over, is refused by energyRt
+  old <- data.table::as.data.table(
+    cbind(lv[, c("ANNUAL", tfs, "timeslice")], share = lt$total))
+  expect_error(energyRt::newCalendar(name = "q4_h24", timetable = old),
+               "counted in units of 1 hour")
 })

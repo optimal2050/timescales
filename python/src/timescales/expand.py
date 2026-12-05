@@ -16,7 +16,7 @@ from ._dt import (
     instants_array,
     to_instants,
 )
-from ._utils import _check_calendar, _stop
+from ._utils import _check_calendar, _stop, _years
 from .base import base_calendar
 from .calendar_class import Calendar
 from .construct import _nontrivial_year_start
@@ -152,7 +152,7 @@ def _tf_labels(f: Fields, tf: str, vocab: Sequence[str], align: str | None,
         tok = _fmt(tf, v_fmt, ok_ord)
     out = np.array([t if t is not None and t in vset else None for t in tok],
                    dtype=object)
-    need = np.array([o is None for o in out]) & ok_ord
+    need = np.array([o is None for o in out], dtype=bool) & ok_ord
     if need.any() and _FULL_CARDINALITY.get(tf) == K:
         idx = ordv[need].astype(np.int64) - 1
         out[need] = np.array(vocab, dtype=object)[idx]
@@ -161,6 +161,8 @@ def _tf_labels(f: Fields, tf: str, vocab: Sequence[str], align: str | None,
 
 def _datetime_to_timeslice(us: np.ndarray, valid: np.ndarray, tz: str,
                            calendar: Calendar, alignment: Any = None) -> pa.Array:
+    if us.shape[0] == 0:
+        return pa.array([], pa.string())
     meta = calendar.meta
     # a timeframe that cross-cuts the chain is implied by the others and
     # takes no part in the match
@@ -195,9 +197,23 @@ def datetime_to_timeslice(dtm: Any, calendar: Calendar,
     timeslice left out (weight 0) is still matched. In a calendar of hour
     blocks an hour falls in the block that holds it.
 
+    A datetime without a time zone is read as UTC, and so is a date (its
+    midnight). The fields of a pyarrow timestamp array with a time zone are
+    read in that zone; aware Python datetimes are converted to UTC and read
+    there. An empty input gives an empty list.
+
     The calendar's `utc_offset_minutes` shifts the instants first;
     `year_start` anchors YDAY and YEAR. `alignment` overrides how instants
     beyond a vocabulary map (one rule, or a mapping per timeframe).
+
+    Examples
+    --------
+    >>> import datetime as dt
+    >>> import timescales as ts
+    >>> cal = ts.calendar("m12_h24")
+    >>> ts.datetime_to_timeslice([dt.datetime(2021, 3, 1, 5),
+    ...                           dt.datetime(2021, 7, 15, 23)], cal)
+    ['m03_h05', 'm07_h23']
     """
     calendar = _check_calendar(calendar, "calendar")
     us, valid, tz = to_instants(dtm)
@@ -226,18 +242,41 @@ def _model_year_us(calendar: Calendar, year: int, by: object, tz: str) -> np.nda
     return grid_us((year, m, d), (year + 1, m, d), by, tz) - offset * 60 * US
 
 
-def _years(year: Any) -> list[int]:
-    ys = [year] if isinstance(year, (int, np.integer)) else list(year)
-    try:
-        return [int(y) for y in ys]
-    except (TypeError, ValueError):
-        return []
+def _empty_grid(tz: str) -> pa.Table:
+    return pa.table({"datetime": instants_array(np.zeros(0, np.int64), None, tz),
+                     "year": pa.array([], pa.int32()),
+                     "timeslice": pa.array([], pa.string())})
+
+
+def datetime_grid(calendar: Calendar, us: np.ndarray, valid: np.ndarray,
+                  data_tz: str, year: Any, by: object, tz: str) -> pa.Table:
+    """The labelled grid a datetime-keyed table is joined to, as
+    `expand_calendar()` returns it.
+
+    With `year=None` the grid spans the years of the instants, read in
+    their own zone and padded one year each side (the windows of
+    `year_start` and `utc_offset_minutes` reach into the neighbouring
+    Gregorian year); missing instants take no part. A table that holds no
+    instant needs no grid point and gets a grid of zero rows.
+    """
+    if year is None:
+        if not valid.any():
+            return _empty_grid(tz)
+        yy = Fields(us[valid], valid[valid], data_tz).year
+        year = list(range(int(yy.min()) - 1, int(yy.max()) + 2))
+    return expand_calendar(calendar, year, by=by, tz=tz)
 
 
 def expand_calendar(x: Calendar, year: Any, by: object = None, tz: str = "UTC",
                     alignment: str | Mapping[str, str] | None = None) -> pa.Table:
     """The model year(s) as a datetime grid labelled with timeslices:
-    columns `datetime`, `year`, `timeslice`."""
+    columns `datetime`, `year`, `timeslice`.
+
+    `year` is one year or several: integers, real numbers (truncated) or
+    numeric strings. The grid runs in steps of `by` (default: the step of
+    the finest timeframe) in the time zone `tz`; `by="DSTday"` steps local
+    days, which are 23 or 25 hours long where the clock changes.
+    """
     x = _check_calendar(x, "x")
     years = _years(year)
     if not years:

@@ -55,14 +55,22 @@
 #'   dictionary/character columns.)
 #' @param year Model year(s) for the base grid when attaching by datetime.
 #'   Default: the span of years observed in the data, padded one year each
-#'   side.
+#'   side; missing datetimes take no part in the span, and a table without
+#'   any datetime (zero rows included) needs no year.
 #' @param by,tz Base-grid resolution and time zone for the datetime route,
 #'   as in [`expand_calendar()`].
 #' @param collect For lazy inputs: materialise (`TRUE`) or return the
 #'   query (default).
 #'
 #' @return `data` with the new column(s) appended, in the input's class
-#'   (lazy in, lazy out).
+#'   (lazy in, lazy out). Rows keep their order and the columns of `data`
+#'   theirs; the new columns follow in a fixed order: the calendar column
+#'   `"<name>"` (absent when `data` already has it and it is the key), the
+#'   `"<name>.<TIMEFRAME>"` columns in the order of `timeframes`, the
+#'   `"<name>.token.<TIMEFRAME>"` columns in the same order, then
+#'   `"<name>.share"`, `"<name>.width"`, `"<name>.weight"` and
+#'   `"<name>.total"`. A zero-row `data` returns zero rows with the same
+#'   columns.
 #'
 #' @examples
 #' cal <- calendar("m12_h24")
@@ -162,14 +170,7 @@ join_calendar <- function(data, calendar, key = NULL, timeframes = NULL,
 
   if (dtm_route) {
     # datetime -> label via the base grid
-    if (is.null(year)) {
-      yy <- .ts_pull(
-        xq |>
-          dplyr::mutate(.ts_y = lubridate::year(!!rlang::sym(key))) |>
-          dplyr::summarise(mn = min(.ts_y), mx = max(.ts_y)))
-      year <- (as.integer(yy$mn[1]) - 1L):(as.integer(yy$mx[1]) + 1L)
-    }
-    grid <- expand_calendar(calendar, as.integer(year), by = by, tz = tz)
+    grid <- .ts_datetime_grid(xq, key, calendar, year, by, tz)
     grid <- grid[, c("datetime", "timeslice")]
     names(grid) <- c(key, ".ts_label")
     out <- dplyr::left_join(xq, grid, by = key, na_matches = "na")
@@ -183,7 +184,7 @@ join_calendar <- function(data, calendar, key = NULL, timeframes = NULL,
     }
     unknown <- setdiff(keys, leaf_ids)
     if (length(unknown) > 0L) {
-      .warn("%d code(s) in `x$%s` are not timeslices of the calendar: %s",
+      .warn("%d code(s) in `data$%s` are not timeslices of the calendar: %s",
             length(unknown), key, .preview(unknown))
     }
     lab_map <- data.frame(k = leaf_ids, .ts_label = leaf_ids,

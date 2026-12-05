@@ -2,19 +2,25 @@
 # make_json_goldens.R -- broad cross-language goldens for the Python port.
 #
 # Usage (from the package root):
-#   Rscript tools/specs/make_json_goldens.R [path/to/nestedscales]
+#   Rscript tools/specs/make_json_goldens.R [path/to/nestedscales | installed]
 #
 # Loads timescales from SOURCE on top of nestedscales loaded from SOURCE
-# (default ../nestedscales; its R code is the version submitted to CRAN).
+# (default ../nestedscales), or on top of the installed nestedscales when the
+# argument is `installed`. The header of every file names both versions.
 # Writes specs/json/<topic>.json: each case is a call (function, calendars,
 # data, arguments) and its result, with every warning and error message.
+# A zero-row table result also lists its `columns`. A case with `warm` holds
+# calls to make first, in the same session and with no cache cleared in
+# between: the result of the case must not depend on them.
 # Complements specs/golden/ (the small hand-picked set the R suite replays).
 # =========================================================================== #
 
 args <- commandArgs(trailingOnly = TRUE)
 ns_path <- if (length(args)) args[[1]] else file.path("..", "nestedscales")
 suppressMessages({
-  pkgload::load_all(ns_path, quiet = TRUE, export_all = FALSE)
+  if (!identical(ns_path, "installed")) {
+    pkgload::load_all(ns_path, quiet = TRUE, export_all = FALSE)
+  }
   pkgload::load_all(".", quiet = TRUE, export_all = FALSE)
 })
 out_dir <- file.path("specs", "json")
@@ -99,7 +105,11 @@ describe <- function(x) {
 encode <- function(v) {
   if (is.null(v)) return(list(kind = "null"))
   if (S7::S7_inherits(v, Calendar)) return(list(kind = "calendar", value = describe(v)))
-  if (is.data.frame(v)) return(list(kind = "table", value = rows(v)))
+  if (is.data.frame(v)) {
+    # rows carry the column names; a table without rows states them apart
+    return(c(list(kind = "table", value = rows(v)),
+             if (nrow(v) == 0L) list(columns = vec(names(v)))))
+  }
   if (inherits(v, "POSIXct")) return(list(kind = "datetime", value = iso(v)))
   if (is.character(v)) return(list(kind = "character", value = vec(v)))
   if (is.numeric(v) || is.logical(v)) return(list(kind = "numeric", value = I(as.numeric(v))))
@@ -137,13 +147,25 @@ dec_arg <- function(a) {
   a
 }
 cases <- list()
-call <- function(topic, fn, ..., ordered = TRUE) {
+# `warm`: a list of calls, each `list(fn, ...)`, made before the case with
+# the cache of maps emptied first and kept in between.
+call <- function(topic, fn, ..., ordered = TRUE, warm = NULL) {
   a <- list(...)
+  if (!is.null(warm)) {
+    clear_calendar_maps()
+    for (w in warm) do.call(get(w[[1]]), lapply(w[-1], dec_arg))
+  }
   r <- run(do.call(get(fn), lapply(a, dec_arg)))
   cases[[topic]][[length(cases[[topic]]) + 1L]] <<- c(
-    list(fn = fn, args = lapply(a, enc_arg), ordered = ordered), r)
+    list(fn = fn, args = lapply(a, enc_arg), ordered = ordered),
+    if (!is.null(warm)) list(warm = lapply(warm, function(w) {
+      list(fn = w[[1]], args = lapply(w[-1], enc_arg))
+    })),
+    r)
 }
 utc <- function(...) as.POSIXct(c(...), tz = "UTC")
+# wall-clock times of a zone
+zoned <- function(tz, ...) as.POSIXct(c(...), tz = tz)
 
 # ---- construction ----------------------------------------------------------- #
 
@@ -408,6 +430,142 @@ call("convert", "tsl2dtm", c("Q1", "Q4"), cal("fy04_q4"), 2021L)
 call("convert", "tsl2dtm", c("d015_h03", "d105_h00"), cal("d365_h24", filter = list(
   "YDAY", sprintf("d%03d", c(15, 105)))), 2021L)
 call("convert", "dtm2tsl", dts, "m12_h24")
+
+# ---- time zones other than UTC ------------------------------------------------ #
+# Appended to their topics, so the cases above keep their positions.
+# Day-of-year calendars follow the local date: the leap day, the first and
+# the last hour of the year and the fiscal anchor, in zones east and west of
+# UTC and in a half-hour zone.
+
+DOY <- c("d365", "d365_h24", "d365_hp3", "fy04_d365", "fy04_d365_h24")
+ZONES <- c("Europe/Berlin", "America/New_York", "Asia/Kolkata")
+wall <- c("2020-01-01 00:00:00", "2020-02-28 23:30:00", "2020-02-29 00:00:00",
+          "2020-02-29 23:00:00", "2020-03-01 00:00:00", "2020-03-31 23:00:00",
+          "2020-04-01 00:00:00", "2020-12-31 23:00:00", "2021-01-01 00:00:00",
+          "2021-03-31 23:59:59", "2021-04-01 00:00:00", "2021-12-31 23:00:00",
+          NA)
+for (tz in ZONES) {
+  for (id in c(DOY, "m12_md365_h24", "fy04_q4")) {
+    call("datetime", "datetime_to_timeslice", zoned(tz, wall), cal(id))
+  }
+  call("datetime", "as_timeframe", zoned(tz, wall), "YDAY")
+}
+call("datetime", "datetime_to_timeslice", zoned("Pacific/Auckland", wall),
+     cal("d365_h24"))
+
+# a step of three hours meets the hours whose UTC date is not the local one
+# in every zone
+for (tz in ZONES) {
+  call("grid", "expand_calendar", cal("d365"), 2020L, tz = tz)
+  call("grid", "expand_calendar", cal("fy04_d365"), 2019L, tz = tz)
+}
+call("grid", "expand_calendar", cal("d365_h24"), 2020L, by = "3 hours",
+     tz = "Europe/Berlin")
+call("grid", "expand_calendar", cal("d365_h24"), 2020L, by = "3 hours",
+     tz = "America/New_York")
+call("grid", "expand_calendar", cal("d365_h24"), 2021L, by = "3 hours",
+     tz = "Asia/Kolkata")
+call("grid", "expand_calendar", cal("d365_hp3"), 2020L, by = "3 hours",
+     tz = "America/New_York")
+call("grid", "expand_calendar", cal("fy04_d365_h24"), 2019L, by = "3 hours",
+     tz = "Europe/Berlin")
+call("grid", "expand_calendar", cal("fy04_d365_h24"), 2020L, by = "3 hours",
+     tz = "Asia/Kolkata")
+call("grid", "expand_calendar", cal("m12_md365_h24"), 2020L, by = "3 hours",
+     tz = "America/New_York")
+call("grid", "expand_calendar", cal("wd7_h24"), 2021L, by = "6 hours",
+     tz = "Europe/Berlin")
+call("grid", "expand_calendar", cal("fy04_q4"), 2020L, tz = "Asia/Kolkata")
+call("grid", "calendar_map_between", cal("d365"), cal("m12"), 2020L,
+     tz = "Europe/Berlin", ordered = FALSE)
+call("grid", "calendar_map_between", cal("fy04_d365"), cal("q4"), 2019L,
+     tz = "America/New_York", ordered = FALSE)
+# calendars of one name: each has its own map, whatever was mapped before
+call("grid", "calendar_map_between", cal("d365", utc_offset_minutes = 600L),
+     cal("m12"), 2021L, ordered = FALSE,
+     warm = list(list("calendar_map_between", cal("d365"), cal("m12"), 2021L)))
+call("grid", "calendar_map_between",
+     cal("d365", year_start = list(month = 4L, day = 1L)), cal("m12"), 2021L,
+     ordered = FALSE,
+     warm = list(list("calendar_map_between", cal("d365"), cal("m12"), 2021L)))
+call("grid", "calendar_map_between", cal("m12"),
+     cal("d365", year_start = list(month = 4L, day = 1L)), 2021L,
+     ordered = FALSE,
+     warm = list(list("calendar_map_between", cal("m12"), cal("d365"), 2021L)))
+# the order of the rows: year, source label, target label, by codepoint
+call("grid", "calendar_map_between", cal("s4"), cal("fy04_q4"),
+     c(2020L, 2021L))
+call("grid", "calendar_map_between", cal("m12"), cal("d360"), 2021L)
+
+leap_rows <- data.frame(
+  datetime = seq(zoned("Europe/Berlin", "2020-02-28 00:00:00"), by = "hour",
+                 length.out = 96), v = 1:96)
+call("recast", "recast_from_datetime", leap_rows, cal("d365"), year = 2020L,
+     rule = "sum", by = "hour", tz = "Europe/Berlin")
+call("recast", "recast_from_datetime", leap_rows, cal("d365"), rule = "sum",
+     by = "hour", tz = "Europe/Berlin", na_action = "keep")
+call("recast", "recast_from_datetime", leap_rows, cal("d365_h24"),
+     year = 2020L, rule = "mean", tz = "Europe/Berlin")
+fiscal_rows <- data.frame(
+  datetime = seq(zoned("America/New_York", "2021-03-31 00:00:00"),
+                 by = "hour", length.out = 48), v = 1:48)
+call("recast", "recast_from_datetime", fiscal_rows, cal("fy04_d365"),
+     rule = "sum", by = "hour", tz = "America/New_York")
+d_days <- data.frame(timeslice = sprintf("d%03d", c(1, 59, 60, 365)),
+                     v = c(24, 48, 72, 96))
+call("recast", "recast_to_datetime", d_days, cal("d365"), year = 2020L,
+     rule = "sum", by = "6 hours", tz = "Asia/Kolkata", ordered = FALSE)
+
+# tables without a datetime: zero rows, and missing datetimes
+no_rows <- data.frame(datetime = utc(character(0)), v = numeric(0),
+                      id = character(0))
+some_na <- data.frame(datetime = utc("2021-03-05 00:00:00", NA), v = c(1, 2))
+call("recast", "recast_from_datetime", no_rows, cal("m12"), rule = "sum")
+call("recast", "recast_from_datetime", no_rows, cal("m12"), year = 2021L,
+     rule = "sum")
+call("recast", "recast_from_datetime", some_na, cal("m12"), rule = "sum")
+call("recast", "recast_from_datetime", some_na[2, ], cal("m12"), rule = "sum",
+     na_action = "keep")
+
+call("navigate", "join_calendar", no_rows, cal("m12"))
+call("navigate", "join_calendar", no_rows, cal("m12"), timeframes = TRUE,
+     tokens = TRUE, meta = TRUE, as_factor = FALSE)
+call("navigate", "join_calendar", some_na, cal("m12"))
+# the join is by instant, so the datetimes are points of the grid: full
+# hours, and local midnights for a calendar of days
+on_hour <- wall[!is.na(wall) & grepl(":00:00$", wall)]
+call("navigate", "join_calendar",
+     data.frame(datetime = zoned("Europe/Berlin", on_hour), v = 1),
+     cal("d365_h24"), timeframes = "YDAY", tokens = TRUE, meta = TRUE,
+     as_factor = FALSE, tz = "Europe/Berlin")
+call("navigate", "join_calendar",
+     data.frame(datetime = zoned("Asia/Kolkata",
+                                 on_hour[grepl(" 00:00:00$", on_hour)]), v = 1),
+     cal("fy04_d365"), tz = "Asia/Kolkata")
+# messages name the argument that was passed
+for (fn in c("calendar_children", "calendar_descendants")) {
+  call("navigate", fn, m, "MONTH", "m02", target = "XX")
+}
+for (fn in c("calendar_parents", "calendar_ancestors")) {
+  call("navigate", fn, m, "HOUR", "m02_h05", target = "XX")
+}
+call("navigate", "join_calendar", data.frame(timeslice = c("m01", "zz"), w = 1),
+     cal("m12"))
+call("recast", "recast_to_datetime", data.frame(timeslice = c("Q1", "zz"),
+     v = c(9, 1)), cal("q4"), year = 2021L, rule = "sum", by = "month",
+     ordered = FALSE)
+call("recast", "recast_calendar", data.frame(timeslice = c("Q1", "Q2"),
+     v = c("a", "b")), cal("q4"), cal("m12"), 2021L, rule = "sum")
+call("recast", "recast_calendar", d_q4, cal("q4"), cal("m12"), 2021L,
+     rule = "sum", values = "w")
+
+call("convert", "tsl2dtm", c("d001_h00", "d059_h23", "d060_h00", "d365_h23"),
+     cal("d365_h24"), 2020L, tz = "Europe/Berlin")
+call("convert", "tsl2dtm", c("d001_h00", "d365_h23"), cal("d365_h24"), 2021L,
+     tz = "America/New_York")
+call("convert", "tsl2dtm", c("d001", "d335", "d365"), cal("fy04_d365"), 2019L,
+     tz = "Asia/Kolkata")
+call("convert", "dtm2tsl", zoned("America/New_York", wall), "d365_h24")
 
 for (topic in names(cases)) {
   jsonlite::write_json(

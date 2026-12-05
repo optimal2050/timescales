@@ -24,11 +24,14 @@ US = 1_000_000
 _STEP_UNITS = {"sec": 1, "secs": 1, "second": 1, "seconds": 1,
                "min": 60, "mins": 60, "minute": 60, "minutes": 60,
                "hour": 3600, "hours": 3600, "day": 86400, "days": 86400,
-               "DSTday": 86400, "week": 604800, "weeks": 604800}
+               "week": 604800, "weeks": 604800}
 
 
 _MONTH_UNITS = {"month": 1, "months": 1, "quarter": 3, "quarters": 3, "year": 12,
                 "years": 12}
+# steps of local days: a day of the grid is 23 or 25 hours long where the
+# clock of the zone changes
+_LOCAL_DAY_UNITS = ("DSTday", "DSTdays")
 
 
 def _parse_by(by: object) -> tuple[int, str]:
@@ -36,27 +39,30 @@ def _parse_by(by: object) -> tuple[int, str]:
     if isinstance(by, (int, float)) and not isinstance(by, bool):
         return int(by), "sec"
     m = re.fullmatch(r"\s*(?:(\d+)\s+)?([A-Za-z]+)\s*", str(by))
-    if not m or (m.group(2) not in _STEP_UNITS and m.group(2) not in _MONTH_UNITS):
+    if not m or (m.group(2) not in _STEP_UNITS and m.group(2) not in _MONTH_UNITS
+                 and m.group(2) not in _LOCAL_DAY_UNITS):
         _stop('unsupported `by`: "%s"; use e.g. "hour", "15 min", "day", "month"', by)
-    return int(m.group(1) or 1), m.group(2)
-
-
-def step_seconds(by: object) -> int:
-    """A fixed step in seconds ("hour", "15 min", "2 days", or seconds)."""
-    n, unit = _parse_by(by)
-    if unit in _MONTH_UNITS:
-        _stop('`by` = "%s" is a calendar step, not a fixed number of seconds', by)
-    return n * _STEP_UNITS[unit]
+    n = int(m.group(1) or 1)
+    if n < 1:
+        _stop('unsupported `by`: "%s"; the step must be positive', by)
+    return n, m.group(2)
 
 
 def grid_us(start: tuple[int, int, int], end: tuple[int, int, int], by: object,
             tz: str) -> np.ndarray:
     """Instants from local midnight `start` up to (excluding) `end`, as
-    `seq.POSIXt(by=)`: fixed steps are absolute; month/quarter/year steps
-    advance the month field from `start` (overflowing days roll forward)."""
+    `seq.POSIXt(by=)`: fixed steps are absolute; "DSTday" steps advance the
+    local date and keep local midnight; month/quarter/year steps advance
+    the month field from `start` (overflowing days roll forward)."""
     s_us = local_midnight_us(*start, tz)
     e_us = local_midnight_us(*end, tz)
     n, unit = _parse_by(by)
+    if unit in _LOCAL_DAY_UNITS:
+        first = _datetime.date(*start)
+        days = range(0, (_datetime.date(*end) - first).days, n)
+        dates = [first + _datetime.timedelta(days=k) for k in days]
+        return np.array([local_midnight_us(d.year, d.month, d.day, tz)
+                         for d in dates], dtype=np.int64)
     if unit not in _MONTH_UNITS:
         return np.arange(s_us, e_us, n * _STEP_UNITS[unit] * US, dtype=np.int64)
     step = n * _MONTH_UNITS[unit]
@@ -74,14 +80,35 @@ def grid_us(start: tuple[int, int, int], end: tuple[int, int, int], by: object,
     return np.array(out, dtype=np.int64)
 
 
+_FIXED_OFFSET = re.compile(r"([+-])(\d{2}):(\d{2})")
+
+
 @lru_cache(maxsize=64)
-def _zone(tz: str):
+def _zone(tz: str) -> _datetime.tzinfo:
+    """The zone of a name: an IANA name, or a fixed offset "+HH:MM" as a
+    pyarrow timestamp type may carry."""
     from zoneinfo import ZoneInfo
 
-    return ZoneInfo(tz)
+    if not isinstance(tz, str) or tz == "":
+        _stop("`tz` must be a time zone name, e.g. \"UTC\" or \"Europe/Berlin\"")
+    m = _FIXED_OFFSET.fullmatch(tz)
+    if m:
+        minutes = int(m.group(2)) * 60 + int(m.group(3))
+        if int(m.group(2)) > 23 or int(m.group(3)) > 59:
+            _stop('unknown time zone: "%s"', tz)
+        return _datetime.timezone(_datetime.timedelta(
+            minutes=-minutes if m.group(1) == "-" else minutes))
+    try:
+        return ZoneInfo(tz)
+    except (KeyError, ValueError, OSError):
+        # ZoneInfoNotFoundError is a KeyError
+        _stop('unknown time zone: "%s"; use an IANA name such as '
+              '"Europe/Berlin", or a fixed offset written "+HH:MM"', tz)
 
 
 def _is_utc(tz: str | None) -> bool:
+    if tz is not None and not isinstance(tz, str):
+        _stop("`tz` must be a time zone name, e.g. \"UTC\" or \"Europe/Berlin\"")
     return tz is None or tz.upper() in ("UTC", "GMT", "Z", "ETC/UTC", "+00:00")
 
 
@@ -110,47 +137,83 @@ def utc_offset_us(us: np.ndarray, tz: str | None) -> np.ndarray:
 def to_instants(x: Any) -> tuple[np.ndarray, np.ndarray, str]:
     """A datetime-like input as (UTC microseconds, validity mask, tz).
 
-    Accepts pyarrow timestamp/date arrays, numpy datetime64, pandas/polars
-    datetime series, Python datetimes/dates, and lists of them. Naive values
-    are UTC; dates are UTC midnight (as R's `as.POSIXct(<Date>)`).
+    Accepts pyarrow timestamp/date arrays, numpy datetime64 arrays and
+    scalars of any unit, pandas/polars datetime series, pandas Timestamps,
+    Python datetimes/dates, and lists of them. Naive values are UTC; dates
+    are UTC midnight (as R's `as.POSIXct(<Date>)`); aware Python datetimes
+    are converted to UTC. Finer than microseconds is truncated.
     """
     if isinstance(x, (pa.Array, pa.ChunkedArray)):
         arr = x
     elif isinstance(x, np.ndarray) and np.issubdtype(x.dtype, np.datetime64):
-        arr = pa.array(x)
-    elif type(x).__module__.split(".")[0] in ("pandas", "polars"):
-        arr = pa.array(x.to_arrow() if hasattr(x, "to_arrow") else x)
+        # an array without a unit can hold nothing but NaT
+        arr = (pa.nulls(x.size, pa.timestamp("us"))
+               if np.datetime_data(x.dtype)[0] == "generic"
+               else pa.array(x.astype("datetime64[us]").ravel()))
+    elif isinstance(x, np.datetime64):
+        arr = _instants_from_values([x])
+    elif type(x).__module__.split(".")[0] in ("pandas", "polars") and \
+            not isinstance(x, _datetime.date) and type(x).__name__ != "NaTType":
+        try:
+            arr = pa.array(x.to_arrow() if hasattr(x, "to_arrow") else x)
+        except (pa.ArrowException, TypeError, ValueError):
+            _stop("datetimes are required; got %s", type(x).__name__)
     else:
-        vals = [x] if isinstance(x, (_datetime.date, str)) else list(x)
-        if vals and all(isinstance(v, str) or v is None for v in vals):
-            _stop("datetimes are required, not character labels")
-        vals = [v if v is None or isinstance(v, _datetime.datetime) else
-                (_datetime.datetime(v.year, v.month, v.day) if isinstance(
-                    v, _datetime.date) else v) for v in vals]
-        aware = [v for v in vals if v is not None and v.tzinfo is not None]
-        if aware:
-            vals = [None if v is None else (v if v.tzinfo else v.replace(
-                tzinfo=_datetime.timezone.utc)).astimezone(_datetime.timezone.utc)
-                for v in vals]
-            arr = pa.array(vals, pa.timestamp("us", tz="UTC"))
-        else:
-            arr = pa.array(vals, pa.timestamp("us"))
+        scalar = isinstance(x, (_datetime.date, str, bytes, int, float)) or \
+            type(x).__name__ == "NaTType" or not hasattr(x, "__iter__")
+        arr = _instants_from_values([x] if scalar else list(x))
     if isinstance(arr, pa.ChunkedArray):
         arr = arr.combine_chunks()
     ty = arr.type
     if pa.types.is_date(ty):
         arr = pc.cast(pc.cast(arr, pa.date32()), pa.timestamp("s"))
         ty = arr.type
-    if pa.types.is_dictionary(ty):
+    if pa.types.is_dictionary(ty) or pa.types.is_string(ty) or \
+            pa.types.is_large_string(ty):
         _stop("datetimes are required, not character labels")
     if not pa.types.is_timestamp(ty):
         _stop("datetimes are required; got %s", ty)
     tz = ty.tz or "UTC"
-    us = pc.cast(arr, pa.timestamp("us", tz=ty.tz)).cast(pa.int64())
-    valid = np.asarray(pc.is_valid(us).to_numpy(zero_copy_only=False), dtype=bool)
-    vals = np.asarray(pc.fill_null(us, 0).to_numpy(zero_copy_only=False),
+    if not _is_utc(tz):
+        _zone(tz)
+    raw = arr.cast(pa.int64())
+    valid = np.asarray(pc.is_valid(raw).to_numpy(zero_copy_only=False), dtype=bool)
+    vals = np.asarray(pc.fill_null(raw, 0).to_numpy(zero_copy_only=False),
                       dtype=np.int64)
+    if ty.unit == "ns":
+        vals = np.floor_divide(vals, 1000)
+    else:
+        vals = vals * {"s": US, "ms": 1000, "us": 1}[ty.unit]
     return vals, valid, tz
+
+
+def _instants_from_values(vals: list) -> pa.Array:
+    """Python, numpy and pandas datetime scalars (None for a missing one)
+    as a microsecond timestamp array: UTC when any of them is aware."""
+    out: list = []
+    for v in vals:
+        if v is None or type(v).__name__ == "NaTType":
+            out.append(None)
+        elif isinstance(v, np.datetime64):
+            out.append(None if np.isnat(v) else
+                       v.astype("datetime64[us]").astype(object))
+        elif isinstance(v, _datetime.datetime):
+            # a pandas Timestamp carries nanoseconds a datetime cannot hold
+            out.append(v.to_pydatetime(warn=False) if hasattr(v, "to_pydatetime")
+                       else v)
+        elif isinstance(v, _datetime.date):
+            out.append(_datetime.datetime(v.year, v.month, v.day))
+        elif isinstance(v, (str, bytes)):
+            _stop("datetimes are required, not character labels")
+        else:
+            _stop("datetimes are required; got %s", type(v).__name__)
+    if any(v is not None and v.tzinfo is not None for v in out):
+        utc = _datetime.timezone.utc
+        out = [None if v is None else
+               (v if v.tzinfo else v.replace(tzinfo=utc)).astimezone(utc)
+               for v in out]
+        return pa.array(out, pa.timestamp("us", tz="UTC"))
+    return pa.array(out, pa.timestamp("us"))
 
 
 def instants_array(us: np.ndarray, valid: np.ndarray | None, tz: str,

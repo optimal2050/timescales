@@ -26,6 +26,8 @@ Results that list a leaftable (`filter`, `prune`) carry the timeframe columns as
 
 `json/` holds the broad case files written by `Rscript tools/specs/make_json_goldens.R` from the same R implementation: each case is a call and its result, with every warning and error message.
 
+A datetime argument is written as UTC instants with the time zone it is expressed in (`tz`); a `tz` argument of the call is the zone of the grid. A table result is a list of rows, and one without rows also lists its `columns`, in order. A case may hold `warm`, a list of calls (`fn`, `args`) to make first in the same session with no cache cleared in between: the result of the case must be the same with and without them, which is how the cases on the cache of `calendar_map_between()` are stated. A table marked `ordered` is compared row by row, in order.
+
 Generated and re-verified by the R implementation:
 `Rscript tools/specs/make_goldens.R` writes the files (byte-stable), and
 `tests/testthat/test-specs-golden.R` re-runs every case against them.

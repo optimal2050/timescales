@@ -4,16 +4,16 @@ tools/specs/make_goldens.R (a port of its `load_structure()`,
 import csv
 import math
 import warnings
-from pathlib import Path
 
 import pyarrow as pa
 import pytest
 import yaml
+from _specs import require_specs
 
 import timescales as ts
 from timescales.members import token_labels
 
-SPECS = Path(__file__).resolve().parents[2] / "specs"
+SPECS = require_specs("golden", "calendars")
 CASES = sorted(p for p in (SPECS / "golden").iterdir() if p.is_dir())
 LENGTH_COLS = ["share", "width", "weight", "total"]
 

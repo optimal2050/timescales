@@ -42,7 +42,8 @@ dictionary/character columns.)}
 
 \item{year}{Model year(s) for the base grid when attaching by datetime.
 Default: the span of years observed in the data, padded one year each
-side.}
+side; missing datetimes take no part in the span, and a table without
+any datetime (zero rows included) needs no year.}
 
 \item{by, tz}{Base-grid resolution and time zone for the datetime route,
 as in \code{\link[=expand_calendar]{expand_calendar()}}.}
@@ -56,7 +57,14 @@ query (default).}
 }
 \value{
 \code{data} with the new column(s) appended, in the input's class
-(lazy in, lazy out).
+(lazy in, lazy out). Rows keep their order and the columns of \code{data}
+theirs; the new columns follow in a fixed order: the calendar column
+\code{"<name>"} (absent when \code{data} already has it and it is the key), the
+\code{"<name>.<TIMEFRAME>"} columns in the order of \code{timeframes}, the
+\code{"<name>.token.<TIMEFRAME>"} columns in the same order, then
+\code{"<name>.share"}, \code{"<name>.width"}, \code{"<name>.weight"} and
+\code{"<name>.total"}. A zero-row \code{data} returns zero rows with the same
+columns.
 }
 \description{
 Adds a timeslice column named after the calendar (its

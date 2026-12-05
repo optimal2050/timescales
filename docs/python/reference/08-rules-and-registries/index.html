@@ -8,13 +8,13 @@
       
       
       
-        <link rel="canonical" href="https://optimal2050.github.io/timescales/python/reference/07-rules-and-registries/">
+        <link rel="canonical" href="https://optimal2050.github.io/timescales/python/reference/08-rules-and-registries/">
       
       
-        <link rel="prev" href="../06-conversions/">
+        <link rel="prev" href="../07-visualization/">
       
       
-        <link rel="next" href="../08-python-only/">
+        <link rel="next" href="../09-python-only/">
       
       
         
@@ -532,6 +532,34 @@
                 
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../07-visualization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visualization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
     
   
   
@@ -720,7 +748,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../08-python-only/" class="md-nav__link">
+      <a href="../09-python-only/" class="md-nav__link">
         
   
   
@@ -755,6 +783,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../r/articles/cheatsheet-timescales.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cheat sheet
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../r/" class="md-nav__link">
         
   
@@ -763,6 +818,33 @@
     
   
     R package
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    All languages
   
 
     
@@ -1025,6 +1107,8 @@
 
     <div class="doc doc-contents first">
 
+        <p>The rule registered for a value column, <code>{"rule": ...}</code>, or None.</p>
+
 
     </div>
 
@@ -1043,6 +1127,8 @@
 
     <div class="doc doc-contents first">
 
+        <p>The registered rules: columns <code>param</code>, <code>rule</code>.</p>
+
 
     </div>
 
@@ -1057,13 +1143,16 @@
 
 </h2>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">clear_calendar_rules</span><span class="p">(</span>
+    <span class="n">param</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
     <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
 
-        <p>Remove calendar rules: the named value columns, or all of them.</p>
+        <p>Remove calendar rules: those of the value columns <code>param</code>, or all of
+them. <code>name</code> is accepted as another name of <code>param</code>.</p>
 
 
     </div>
@@ -1108,6 +1197,8 @@
 
     <div class="doc doc-contents first">
 
+        <p>The conversion registered between two named calendars, or None.</p>
+
 
     </div>
 
@@ -1126,6 +1217,8 @@
 
     <div class="doc doc-contents first">
 
+        <p>The registered conversions: one column <code>key</code>, <code>"source-&gt;target"</code>.</p>
+
 
     </div>
 
@@ -1140,13 +1233,16 @@
 
 </h2>
 <div class="doc-signature highlight"><pre><span></span><code><span class="nf">clear_calendar_conversions</span><span class="p">(</span>
+    <span class="n">key</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
     <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
 
-        <p>Remove conversions: the named keys ("a-&gt;b"), or all of them.</p>
+        <p>Remove conversions: those of the keys <code>key</code> ("a-&gt;b"), or all of
+them. <code>name</code> is accepted as another name of <code>key</code>.</p>
 
 
     </div>

@@ -6,9 +6,15 @@ R/map.R).
 * `calendar_map_between(source, target, year)` -- between TWO calendars:
   the source -> datetime grid -> target route collapsed into one row per
   (year, source timeslice, target timeslice), memoised.
+
+Between-maps are memoised by what decides the result: the identity of both
+calendars (name and structure), the metadata that places datetimes in their
+timeslices (see `_map_key_of()`), the source's weights, and years, step and
+time zone. Registered maps are keyed by name alone.
 """
 from __future__ import annotations
 
+import json
 from collections.abc import Sequence
 from typing import Any
 
@@ -23,18 +29,39 @@ from ._utils import (
     _check_timeframe,
     _preview,
     _stop,
+    _years,
 )
 from .calendar_class import Calendar
-from .expand import _datetime_to_timeslice, _model_year_us, _years, default_step
+from .expand import _datetime_to_timeslice, _model_year_us, default_step
 from .members import leaf_ids
 
 _MAP_CACHE: dict[tuple, pa.Table] = {}
 _MAP_REGISTRY: dict[str, pa.Table] = {}
+_LABELLING_META = ("alignment", "tokens", "member_labels", "hour_blocks")
+
+
+def _map_key_of(cal: Calendar) -> tuple:
+    """The cache key of one calendar in a between-map.
+
+    The identity covers the name, the timeframes and the members. The
+    timeslice a datetime falls in also depends on metadata the identity
+    leaves out: the UTC offset, the start of the year, the alignment rules,
+    the tokens the timeframes were built from, stored member labels and the
+    hours of the hour blocks.
+    """
+    meta = cal.meta
+    ys = meta.get("year_start") or {"month": 1, "day": 1}
+    return (ns.scale_id(cal), int(meta.get("utc_offset_minutes") or 0),
+            (int(ys["month"]), int(ys["day"])),
+            json.dumps({f: meta.get(f) for f in _LABELLING_META}, default=list))
 
 
 def calendar_map(x: Calendar, source: str, target: str, weight: str | None = None,
                  **kwargs: Any) -> pa.Table:
-    """Crosswalk between two timeframes of one calendar."""
+    """Crosswalk between two timeframes of one calendar: one row per pair
+    of a member of `source` and a member of `target` that share leaf
+    timeslices, with the weight of the pair (`weight`: a weight column of
+    the leaftable, default `total`)."""
     if isinstance(source, Calendar) or isinstance(target, Calendar):
         _stop("`source` and `target` are timeframe names of `x`; for the map "
               "between two calendars use `calendar_map_between()`")
@@ -53,6 +80,19 @@ def calendar_map_between(source: Calendar, target: Calendar, year: Any,
     source timeslice falling in the pair). A null target marks grid points
     the target does not cover. A source timeslice that is left out (weight
     0) stands for nothing and has no rows.
+
+    Rows are sorted by `year`, then by the source label, then by the target
+    label, each in code-point order (digits, upper case, lower case), with
+    a null target last within its source timeslice. That is the
+    alphabetical order of the labels, not the member order of the
+    calendars: `s4` comes out as `FAL`, `SPR`, `SUM`, `WIN`.
+
+    Derived maps are cached for the session. The cache is keyed on the
+    identity of both calendars (`calendar_id()`), their
+    `utc_offset_minutes`, `year_start`, alignment rules and token metadata,
+    the source's weights, and `year`, `by` and `tz`, so calendars that
+    share a name and differ in any of these have separate maps. A map
+    registered with `register_calendar_map_between()` is returned as it is.
     """
     source = _check_calendar(source, "source")
     target = _check_calendar(target, "target")
@@ -71,10 +111,11 @@ def calendar_map_between(source: Calendar, target: Calendar, year: Any,
         return reg
     # the weights of the map are the parts of the year of the source's
     # timeslices; they enter the key, since a calendar with timeslices left
-    # out carries the name of the full one
+    # out has the identity of the full one
     src_ids = leaf_ids(source)
     mass = source.leaftable["total"].to_pylist()
-    ck = (s_nm, t_nm, tuple(years), str(by), tz, hash((tuple(src_ids), tuple(mass))))
+    ck = (_map_key_of(source), _map_key_of(target), tuple(years), str(by), tz,
+          hash((tuple(src_ids), tuple(mass))))
     if ck in _MAP_CACHE:
         return _MAP_CACHE[ck]
 
@@ -110,6 +151,11 @@ def calendar_map_between(source: Calendar, target: Calendar, year: Any,
     out = pa.table({"year": m["year"], s_nm: m["from"], t_nm: m["to"],
                     "n_from": pa.array(n_from, pa.int64()),
                     "n_overlap": m["n_overlap"], "w": pa.array(w, pa.float64())})
+    # strings sort by their UTF-8 bytes, which is code-point order; nulls
+    # sort last within the keys before them
+    out = out.take(pc.sort_indices(
+        out, sort_keys=[("year", "ascending"), (s_nm, "ascending"),
+                        (t_nm, "ascending")]))
     _MAP_CACHE[ck] = out
     return out
 
@@ -151,6 +197,8 @@ def register_calendar_map_between(source: Calendar | str, target: Calendar | str
 
 
 def get_calendar_map(x: Calendar | str, source: str, target: str) -> pa.Table | None:
+    """The crosswalk registered with `register_calendar_map()` between two
+    timeframes of a calendar (given as the object or its name), or None."""
     if not isinstance(x, str):
         x = _check_calendar(x, "x")
     return ns.get_scale_map(x, source, target)
@@ -158,11 +206,16 @@ def get_calendar_map(x: Calendar | str, source: str, target: str) -> pa.Table | 
 
 def get_calendar_map_between(source: Calendar | str,
                              target: Calendar | str) -> pa.Table | None:
+    """The crosswalk registered with `register_calendar_map_between()`
+    between two calendars (given as objects or names), or None."""
     return _MAP_REGISTRY.get("%s->%s" % (_map_name_of(source, "source"),
                                          _map_name_of(target, "target")))
 
 
 def list_calendar_maps() -> pa.Table:
+    """The registered crosswalks: columns `key`, `source`, `target`; the
+    maps between calendars first, then those between timeframes of one
+    calendar."""
     keys = [*sorted(_MAP_REGISTRY), *ns.list_scale_maps()["key"].to_pylist()]
     parts = [k.split(":", 1)[-1].split("->", 1) for k in keys]
     return pa.table({"key": pa.array(keys, pa.string()),
@@ -173,8 +226,13 @@ def list_calendar_maps() -> pa.Table:
 
 def clear_calendar_maps(registry: bool = False,
                         name: str | Sequence[str] | None = None) -> None:
-    """Drop the memo cache; with `registry=True` also the registered maps
-    (the named keys only, when `name` is given)."""
+    """Drop the memo cache of `calendar_map_between()`; with
+    `registry=True` also the registered maps.
+
+    `name` is an addition of this binding (the R function has no such
+    argument): with `registry=True` it limits the removal to the named
+    keys, as `list_calendar_maps()` shows them.
+    """
     _MAP_CACHE.clear()
     if registry:
         if name is None:

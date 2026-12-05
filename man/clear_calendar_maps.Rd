@@ -15,8 +15,9 @@ Default \code{FALSE}.}
 Invisibly \code{NULL}.
 }
 \description{
-Mainly useful in tests, or after mutating a Calendar object in place
-(between-maps are memoised by calendar NAME).
+Mainly useful in tests, to free memory, or after a token registered under
+an existing name changed (between-maps are memoised by the identity and
+the metadata of the two calendars, see \code{\link[=calendar_map_between]{calendar_map_between()}}).
 }
 \examples{
 clear_calendar_maps()                 # drop the memo cache only

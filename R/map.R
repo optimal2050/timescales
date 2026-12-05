@@ -13,10 +13,10 @@
 # data.frame / data.table / arrow backends -- the data never has to be
 # exploded to grid resolution.
 #
-# Between-maps are memoised by (from-name, to-name, years, by, tz). Calendars
-# are treated as immutable values: mutating or renaming a Calendar after
-# mapping leaves stale cache entries behind, exactly as with the pairwise
-# conversion registry.
+# Between-maps are memoised by what decides the result: the identity of both
+# calendars (`calendar_id()`: name and structure), the metadata that places
+# datetimes in their timeslices (see `.map_key_of()`), the source's weights,
+# and years, step and time zone. Registered maps are keyed by name alone.
 # =============================================================================
 
 #' @noRd
@@ -24,6 +24,27 @@
 
 #' @noRd
 .MAP_REGISTRY <- new.env(parent = emptyenv())
+
+#' Cache key of one calendar in a between-map
+#'
+#' `calendar_id()` covers the name, the timeframes and the members. The
+#' timeslice a datetime falls in also depends on metadata the identity leaves
+#' out: the UTC offset, the start of the year, the alignment rules, the tokens
+#' the timeframes were built from, stored member labels and the hours of the
+#' hour blocks.
+#' @noRd
+.map_key_of <- function(cal) {
+  meta <- S7::prop(cal, "meta")
+  ys <- meta$year_start %||% list(month = 1L, day = 1L)
+  fields <- c("alignment", "tokens", "member_labels", "hour_blocks")
+  rlang::hash(list(
+    id = calendar_id(cal),
+    utc_offset_minutes = as.integer(meta$utc_offset_minutes %||% 0L),
+    year_start = c(as.integer(ys$month), as.integer(ys$day)),
+    labelling = lapply(stats::setNames(fields, fields),
+                       function(f) meta[[f]])
+  ))
+}
 
 #' Crosswalk between two timeframes of a calendar
 #'
@@ -99,6 +120,18 @@ calendar_map <- function(x, source, target, weight = NULL, ...,
 #' registered with [`register_calendar_map_between()`] is returned as-is
 #' instead of being derived from the grid.
 #'
+#' Rows are sorted by `year`, then by the source label, then by the target
+#' label, each in codepoint order (the C locale: digits, upper case, lower
+#' case), with an `NA` target last within its source timeslice. That is the
+#' alphabetical order of the labels, as in [`calendar_map()`], not the member
+#' order of the calendars: `s4` comes out as `FAL`, `SPR`, `SUM`, `WIN`.
+#'
+#' Derived maps are cached for the session. The cache is keyed on the
+#' identity of both calendars ([`calendar_id()`]), their `utc_offset_minutes`,
+#' `year_start`, alignment rules and token metadata, the source's weights,
+#' and `year`, `by` and `tz`, so calendars that share a name and differ in
+#' any of these have separate maps.
+#'
 #' @param source,target [`Calendar`] objects (both must be named).
 #' @param from,to Deprecated names of `source` and `target`.
 #' @param year Integer vector of model year(s); multi-year maps carry all
@@ -156,10 +189,11 @@ calendar_map_between <- function(source, target, year, by = NULL, tz = "UTC",
 
   # the weights of the map are the parts of the year the source's timeslices
   # stand for; they enter the key, since a calendar with timeslices left out
-  # (weight 0) carries the name of the full one
+  # (weight 0) has the identity of the full one
   from_leaves <- S7::prop(from, "leaftable")
   share_map <- stats::setNames(from_leaves$total, .leaf_ids(from))
-  ck <- paste(from_nm, to_nm, paste(year, collapse = ","), by, tz,
+  ck <- paste(.map_key_of(from), .map_key_of(to),
+              paste(year, collapse = ","), by, tz,
               rlang::hash(share_map), sep = "\r")
   hit <- .MAP_CACHE[[ck]]
   if (!is.null(hit)) {
@@ -382,8 +416,9 @@ list_calendar_maps <- function() {
 
 #' Clear the crosswalk cache (and optionally the registered maps)
 #'
-#' Mainly useful in tests, or after mutating a Calendar object in place
-#' (between-maps are memoised by calendar NAME).
+#' Mainly useful in tests, to free memory, or after a token registered under
+#' an existing name changed (between-maps are memoised by the identity and
+#' the metadata of the two calendars, see [`calendar_map_between()`]).
 #'
 #' @param registry Also clear the maps registered with
 #'   [`register_calendar_map()`] and [`register_calendar_map_between()`].

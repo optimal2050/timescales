@@ -41,18 +41,30 @@ def register_calendar_rule(param: str, rule: str) -> dict:
 
 
 def get_calendar_rule(param: str) -> dict | None:
+    """The rule registered for a value column, `{"rule": ...}`, or None."""
     e = ns.get_scale_rule(param, scope="calendar")
     return None if e is None else {"rule": e["rule"]}
 
 
 def list_calendar_rules() -> pa.Table:
+    """The registered rules: columns `param`, `rule`."""
     d = ns.list_scale_rules(scope="calendar")
     return d.select(["param", "rule"])
 
 
-def clear_calendar_rules(name: str | Sequence[str] | None = None) -> None:
-    """Remove calendar rules: the named value columns, or all of them."""
-    ns.clear_scale_rules(name, scope="calendar")
+def _one_of(first: object, name: object, arg: str, fn: str) -> object:
+    """The value of an argument that also answers to `name`."""
+    if first is not None and name is not None:
+        _stop("%s(): pass `%s` or its alias `name`, not both", fn, arg)
+    return name if first is None else first
+
+
+def clear_calendar_rules(param: str | Sequence[str] | None = None, *,
+                         name: str | Sequence[str] | None = None) -> None:
+    """Remove calendar rules: those of the value columns `param`, or all of
+    them. `name` is accepted as another name of `param`."""
+    param = _one_of(param, name, "param", "clear_calendar_rules")
+    ns.clear_scale_rules(param, scope="calendar")
 
 
 def register_calendar_conversion(source: str, target: str,
@@ -73,17 +85,22 @@ def register_calendar_conversion(source: str, target: str,
 
 
 def get_calendar_conversion(source: str, target: str) -> Callable | None:
+    """The conversion registered between two named calendars, or None."""
     return _CONVERSION_REGISTRY.get("%s->%s" % (source, target))
 
 
 def list_calendar_conversions() -> pa.Table:
+    """The registered conversions: one column `key`, `"source->target"`."""
     return pa.table({"key": pa.array(sorted(_CONVERSION_REGISTRY), pa.string())})
 
 
-def clear_calendar_conversions(name: str | Sequence[str] | None = None) -> None:
-    """Remove conversions: the named keys ("a->b"), or all of them."""
-    if name is None:
+def clear_calendar_conversions(key: str | Sequence[str] | None = None, *,
+                               name: str | Sequence[str] | None = None) -> None:
+    """Remove conversions: those of the keys `key` ("a->b"), or all of
+    them. `name` is accepted as another name of `key`."""
+    key = _one_of(key, name, "key", "clear_calendar_conversions")
+    if key is None:
         _CONVERSION_REGISTRY.clear()
         return
-    for k in [name] if isinstance(name, str) else name:
+    for k in [key] if isinstance(key, str) else key:
         _CONVERSION_REGISTRY.pop(k, None)

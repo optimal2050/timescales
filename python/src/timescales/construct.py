@@ -24,6 +24,17 @@ from .tokens import get_calendar_token, list_calendar_tokens, token_expand
 _DEFAULT_YS = {"month": 1, "day": 1}
 
 
+def _year_start(year_start: Any) -> dict:
+    """`year_start` as `{"month": , "day": }`; None is January 1."""
+    if year_start is None:
+        return dict(_DEFAULT_YS)
+    if not isinstance(year_start, Mapping) or year_start.get("month") is None \
+            or year_start.get("day") is None:
+        _stop('`year_start` must be a mapping with `month` and `day`, e.g. '
+              '{"month": 4, "day": 1}')
+    return dict(year_start)
+
+
 def calendar_from_leaftable(leaftable: Any, timeframes: Sequence[str] | str,
                             members: Mapping[str, Sequence[str]] | None = None,
                             name: str = "", desc: str = "",
@@ -50,6 +61,7 @@ def calendar_from_leaftable(leaftable: Any, timeframes: Sequence[str] | str,
     """
     row_order = _check_choice(row_order, ("nested", "given"), "row_order")
     layout = _check_choice(layout, ("auto", "nested", "bare"), "layout")
+    year_start = _year_start(year_start)
     lt = leaftable if isinstance(leaftable, pa.Table) else backend_pull(leaftable)
     timeframes = _as_list(timeframes)
     if not timeframes or not all(isinstance(t, str) for t in timeframes):
@@ -99,7 +111,7 @@ def calendar_from_leaftable(leaftable: Any, timeframes: Sequence[str] | str,
         _stop("arguments `leaves`/`levels` were renamed `leaftable`/`members` "
               "(2026-08 lattice); update the call")
     m: dict[str, Any] = {"name": str(name), "desc": str(desc),
-                         "year_start": dict(year_start or _DEFAULT_YS),
+                         "year_start": year_start,
                          "utc_offset_minutes": int(utc_offset_minutes),
                          "year_fraction": float(year_fraction)}
     for k, v in meta.items():  # R's modifyList(): NULL removes the entry
@@ -156,6 +168,16 @@ def calendar_build(*tokens: str, name: str | None = None, desc: str = "",
     hour with the days it stands for as its weight. The rows run in nested,
     chronological order. A nontrivial `year_start` rotates the
     MONTH/QUARTER member order.
+
+    `year_start` is a mapping `{"month": , "day": }`. Keyword arguments
+    other than the named ones become entries of `meta`.
+
+    Examples
+    --------
+    >>> import timescales as ts
+    >>> cal = ts.calendar_build("q4", "h24")
+    >>> cal.timeframes, len(cal)
+    (('QUARTER', 'HOUR'), 96)
     """
     if not tokens:
         _stop("`calendar_build()` requires at least one token name as a positional "
@@ -172,7 +194,7 @@ def calendar_build(*tokens: str, name: str | None = None, desc: str = "",
         _stop("Named argument(s) %s collide with construction arguments; rename "
               "the meta entr%s", ", ".join("`%s`" % b for b in bad),
               "ies" if len(bad) > 1 else "y")
-    year_start = dict(year_start or _DEFAULT_YS)
+    year_start = _year_start(year_start)
     plain = [token_expand(t) for t in tokens]
     exps = plain
     if _nontrivial_year_start(year_start):
@@ -228,7 +250,25 @@ def calendar_build(*tokens: str, name: str | None = None, desc: str = "",
 
 def calendar(name: str, **kwargs: Any) -> Calendar:
     """A calendar by catalog id (`"m12_md365_h24"`) or token string
-    (`"d365_h24"`); a `y_` prefix marks a year-qualified calendar."""
+    (`"d365_h24"`); a `y_` prefix marks a year-qualified calendar.
+
+    Keyword arguments go to `calendar_build()`: `desc`, `year_start`
+    (`{"month": , "day": }`), `utc_offset_minutes` and `year_fraction` are
+    its own, and any other keyword becomes an entry of `meta` under its
+    name, as the `...` of the R function does. A misspelt keyword is
+    therefore stored as metadata, not refused.
+
+    Examples
+    --------
+    >>> import timescales as ts
+    >>> cal = ts.calendar("d365_h24")
+    >>> cal
+    <Calendar 'd365_h24' [YDAY/HOUR] leaf=8760>
+    >>> ts.calendar_timeslices(cal)[:2]
+    ['d001_h00', 'd001_h01']
+    >>> ts.calendar("m12", year_start={"month": 4, "day": 1}).members["MONTH"][0]
+    'm04'
+    """
     if not isinstance(name, str) or name == "":
         _stop("`name` must be a single non-empty character string")
     parsed = name[2:] if name.startswith("y_") else name

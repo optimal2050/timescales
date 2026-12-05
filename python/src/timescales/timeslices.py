@@ -14,16 +14,16 @@ from typing import Any
 import pyarrow as pa
 
 from ._dt import to_instants
-from ._utils import _as_list, _calendar_name, _check_calendar, _stop
+from ._utils import _as_list, _calendar_name, _check_calendar, _stop, _years
 from .calendar_class import Calendar
 from .construct import calendar
-from .expand import _datetime_to_timeslice, _years, expand_calendar
+from .expand import _datetime_to_timeslice, expand_calendar
 from .map import calendar_map_between
 from .members import _strs, leaf_ids, token_labels
 from .navigate import _source_of
 from .timeframes import (
     TIMEFRAME_FORMATTERS,
-    as_timeframe,
+    _as_timeframe_numeric,
     calendar_hour_blocks,
     match_timeframe,
     timeframe_number,
@@ -126,8 +126,7 @@ def _resolve_timeframe(x: list, cal: Calendar, tf: str, year: Any) -> dict:
 
 
 def _as_timeframe_character(x: Any, timeframe: str, format: str = "numeric",
-                            calendar: Any = None, year: Any = None,
-                            **_: Any) -> list:
+                            calendar: Any = None, year: Any = None) -> list:
     tf = match_timeframe(timeframe)
     cal = _as_calendar(calendar)
     labels = [None if v is None else str(v) for v in _as_list(x)]
@@ -146,32 +145,40 @@ def _as_timeframe_character(x: Any, timeframe: str, format: str = "numeric",
 def tsl2hour(tsl: Any, calendar: Any) -> list:
     """Hour of day (0-23) of each timeslice; an error for a calendar whose
     timeslices of HOUR are blocks of several hours."""
-    return as_timeframe(_strs_of(tsl), "HOUR", calendar=calendar)
+    return _as_timeframe_character(_strs_of(tsl), "HOUR", calendar=calendar)
 
 
 def tsl2yday(tsl: Any, calendar: Any) -> list:
     """Day of year of each timeslice."""
-    return as_timeframe(_strs_of(tsl), "YDAY", calendar=calendar)
+    return _as_timeframe_character(_strs_of(tsl), "YDAY", calendar=calendar)
 
 
 def tsl2month(tsl: Any, calendar: Any, year: Any = None) -> list:
-    """Month (1-12) of each timeslice."""
-    return as_timeframe(_strs_of(tsl), "MONTH", calendar=calendar, year=year)
+    """Month (1-12) of each timeslice.
+
+    Examples
+    --------
+    >>> import timescales as ts
+    >>> ts.tsl2month(["d032_h00", "d365_h23"], ts.calendar("d365_h24"))
+    [2, 12]
+    """
+    return _as_timeframe_character(_strs_of(tsl), "MONTH", calendar=calendar,
+                                   year=year)
 
 
 def hour2HOUR(x: Any, calendar: Any = None) -> list:  # noqa: N802 (R name)
     """Hours (0-23) as HOUR labels; with a calendar of hour blocks, the
     block each hour falls in."""
-    return as_timeframe(_nums(x), "HOUR", format="token", calendar=calendar)
+    return _as_timeframe_numeric(_nums(x), "HOUR", "token", calendar)
 
 
 def yday2YDAY(x: Any, calendar: Any = None) -> list:  # noqa: N802 (R name)
     """Days of year as YDAY labels."""
-    return as_timeframe(_nums(x), "YDAY", format="token", calendar=calendar)
+    return _as_timeframe_numeric(_nums(x), "YDAY", "token", calendar)
 
 
 def _strs_of(x: Any) -> list:
-    return [None if v is None else str(v) for v in _as_list(x)] or [""]
+    return [None if v is None else str(v) for v in _as_list(x)]
 
 
 def _nums(x: Any) -> list:
@@ -182,7 +189,9 @@ def _nums(x: Any) -> list:
 def tsl2dtm(tsl: Any, calendar: Any, year: Any, tz: str = "UTC",
             alignment: Any = None) -> pa.Array:
     """The instant each timeslice starts at, in `year` (one, or one per
-    timeslice). The timeslices of a subset are dated against its source."""
+    timeslice): a timestamp array in the time zone `tz` (UTC by default).
+    The timeslices of a subset are dated against its source. A year is an
+    integer, a real number (truncated) or a numeric string."""
     cal = _as_calendar(calendar)
     tsl = [None if v is None else str(v) for v in _as_list(tsl)]
     years = _years(year)
@@ -221,7 +230,9 @@ def _grid_match(tsl: list, years: list[int], grid: pa.Table) -> list:
 
 
 def dtm2tsl(dtm: Any, calendar: Any, alignment: Any = None) -> list:
-    """The timeslice each datetime falls in."""
+    """The timeslice each datetime falls in, as
+    `datetime_to_timeslice()`; `calendar` may be a name. A datetime without
+    a time zone is read as UTC."""
     cal = _as_calendar(calendar)
     us, valid, tz = to_instants(dtm)
     return _datetime_to_timeslice(us, valid, tz, cal, alignment).to_pylist()

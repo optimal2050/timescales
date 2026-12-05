@@ -87,6 +87,9 @@ def same_calendar(got, want):
 
 
 def _r_available():
+    # the R half loads the R package from the repository this binding is in
+    if not (REPO / "DESCRIPTION").is_file():
+        return False
     try:
         run = subprocess.run(
             [RSCRIPT, "-e", "stopifnot(requireNamespace('pkgload', quietly = TRUE),"
@@ -112,7 +115,8 @@ def test_python_round_trip(tmp_path):
 
 
 @pytest.mark.skipif(not _r_available(),
-                    reason="Rscript with pkgload and nestedscales >= 0.3.0 needed")
+                    reason="the R package sources and an Rscript with pkgload "
+                           "and nestedscales >= 0.3.0 are needed")
 def test_definitions_cross_the_bindings(tmp_path):
     r_dir, py_dir = tmp_path / "r", tmp_path / "py"
     r_dir.mkdir()

@@ -11,8 +11,9 @@
 #let accent-st = state("accent", ink)
 
 #let sheet(title: "", subtitle: [], pkg: "", version: "", dev: false, url: "", date: "",
-           accent: ink, logo: none, ncol: 4, base: 6.8pt, body) = {
+           accent: ink, logo: none, ncol: 4, base: 6.8pt, seealso: (), body) = {
   let ver = pkg + " " + version + if dev { " (dev)" } else { "" }
+  let see-line = if seealso.len() > 0 [See also: #seealso.map(s => link(s.at(1), s.at(0))).join([ #sym.dot.c ])]
   set document(title: pkg + " :: " + title, keywords: (pkg, version),
                description: "Cheat sheet for " + ver + ", built " + date)
   // The version as a label: outlined for a development version, filled for a release.
@@ -42,7 +43,10 @@
         )),
     footer-descent: 30%,
     footer: context text(size: 5.8pt, fill: muted)[
-      #ver #sym.dot.c #date #h(1fr)#counter(page).display("1 / 1", both: true)],
+      #show link: set text(fill: muted)
+      #show link: underline.with(stroke: 0.3pt + muted, offset: 1.2pt)
+      #ver #sym.dot.c #date #h(1fr) #see-line #h(10pt)
+      #counter(page).display("1 / 1", both: true)],
   )
   accent-st.update(accent)
   body
@@ -85,7 +89,7 @@
     if py == true { h(3pt); if pyurl != none { link(pyurl, pybadge) } else { pybadge } }
     if type(py) == str {
       block(above: 0.18em, below: 0pt, inset: (left: 5pt), {
-        pybadge; h(2pt); text(font: mono, size: 0.88em, fill: muted, py) })
+        if pyurl != none { link(pyurl, pybadge) } else { pybadge }; h(2pt); text(font: mono, size: 0.88em, fill: muted, py) })
     }
     if desc != none { block(above: 0.22em, below: 0pt, inset: (left: 5pt), text(size: 0.94em, desc)) }
   })

@@ -4,7 +4,8 @@ Adds a timeslice column NAMED AFTER THE CALENDAR, so several calendars can
 sit side by side; optional `<name>.<TF>` member columns, `<name>.token.<TF>`
 token-label columns and the four length columns `<name>.share`, `.width`,
 `.weight`, `.total`. Datetime-keyed data is labelled on the grid;
-timeslice-keyed data is validated. Row order is kept.
+timeslice-keyed data is validated. Row order is kept, and the new columns
+follow those of the data in a fixed order.
 """
 from __future__ import annotations
 
@@ -14,12 +15,12 @@ from typing import Any
 import nestedscales as ns
 import pyarrow as pa
 import pyarrow.compute as pc
-from nestedscales.backend import backend_scan
+from nestedscales.extend import backend_scan
 
-from ._dt import Fields, to_instants
+from ._dt import to_instants
 from ._utils import _as_list, _calendar_name, _check_calendar, _preview, _stop, _warn
 from .calendar_class import Calendar
-from .expand import _years, expand_calendar
+from .expand import datetime_grid
 from .members import leaf_ids, token_labels, token_vocab
 from .timeframes import LENGTH_COLS
 
@@ -44,6 +45,30 @@ def join_calendar(data: Any, calendar: Calendar, key: str | None = None,
     (`"<name>.token.<TF>"`), and `meta=True` the lengths `"<name>.share"`,
     `".width"`, `".weight"` and `".total"`, the last being the part of the
     year the timeslice stands for.
+
+    The rows keep their order and the columns of `data` theirs. The new
+    columns follow in a fixed order: the calendar column `"<name>"` (absent
+    when `data` already has it and it is the key), the `"<name>.<TF>"`
+    columns in the order of `timeframes`, the `"<name>.token.<TF>"` columns
+    in the same order, then `"<name>.share"`, `".width"`, `".weight"` and
+    `".total"`.
+
+    A timeslice key is checked against the calendar: codes that are not
+    its timeslices are warned about and get nulls, and it is an error when
+    none matches. A datetime key is labelled on the grid of `year` (default:
+    the years of the data, padded one year each side; missing datetimes
+    take no part), in steps of `by` in the time zone `tz`. A datetime
+    without a time zone is read as UTC. A table without rows returns no
+    rows and the same columns.
+
+    Examples
+    --------
+    >>> import pyarrow as pa
+    >>> import timescales as ts
+    >>> d = pa.table({"timeslice": ["m01", "m02"], "v": [1.0, 2.0]})
+    >>> out = ts.join_calendar(d, ts.calendar("m12"), meta=True)
+    >>> out.column_names
+    ['timeslice', 'v', 'm12', 'm12.share', 'm12.width', 'm12.weight', 'm12.total']
     """
     calendar = _check_calendar(calendar)
     bk = ns.backend_of(data, "data")
@@ -80,17 +105,14 @@ def join_calendar(data: Any, calendar: Calendar, key: str | None = None,
     if clash:
         _stop('attaching calendar "%s" would overwrite existing column(s): %s',
               nm, _preview(clash))
-    if not new_cols:
+    if not new_cols and dtm_route:
         return data
 
     t = backend_scan(data, bk)
     leaf_ts = pa.array(ids, pa.string())
     if dtm_route:
-        us, valid, _ = to_instants(t[key])
-        if year is None:
-            yy = Fields(us, valid, tz).year[valid]
-            year = list(range(int(yy.min()) - 1, int(yy.max()) + 2))
-        grid = expand_calendar(calendar, _years(year), by=by, tz=tz)
+        us, valid, tz_x = to_instants(t[key])
+        grid = datetime_grid(calendar, us, valid, tz_x, year, by, tz)
         g_us = pc.cast(pc.cast(grid["datetime"], pa.timestamp("us", tz=tz)),
                        pa.int64())
         pos = pc.index_in(pa.array(us, mask=~valid), value_set=g_us)
@@ -103,12 +125,16 @@ def join_calendar(data: Any, calendar: Calendar, key: str | None = None,
             _stop("no rows of `data` matched the calendar's timeslices; check `key=`")
         unknown = [k for k in uniq if k not in known]
         if unknown:
-            _warn("%d code(s) in `x$%s` are not timeslices of the calendar: %s",
+            _warn("%d code(s) in `data$%s` are not timeslices of the calendar: %s",
                   len(unknown), key, _preview(unknown))
+        if not new_cols:
+            return data
         label = leaf_ts.take(pc.index_in(keys, value_set=leaf_ts))
 
     idx = pc.index_in(label, value_set=leaf_ts)
     out = t
+    if key != nm:
+        out = out.append_column(nm, label)
     for tf in timeframes:
         col = lt[tf].combine_chunks()
         if as_factor:
@@ -123,6 +149,4 @@ def join_calendar(data: Any, calendar: Calendar, key: str | None = None,
     if meta:
         for c in LENGTH_COLS:
             out = out.append_column("%s.%s" % (nm, c), lt[c].combine_chunks().take(idx))
-    if key != nm:
-        out = out.append_column(nm, label)
     return ns.backend_restore(out, bk, collect)

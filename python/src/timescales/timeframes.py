@@ -23,7 +23,14 @@ import pyarrow as pa
 import pyarrow.compute as pc
 
 from ._dt import Fields, to_instants
-from ._utils import _as_list, _calendar_name, _check_calendar, _preview, _stop
+from ._utils import (
+    _as_list,
+    _calendar_name,
+    _check_calendar,
+    _preview,
+    _stop,
+    _user_stacklevel,
+)
 
 CORE_TIMEFRAMES = ("YEAR", "QUARTER", "MONTH", "MDAY", "YDAY", "HOUR", "MINUTE",
                    "SECOND", "WDAY", "WHOUR", "MWEEK", "WEEK", "SEASON",
@@ -177,7 +184,7 @@ def _deprecate_hourtype() -> None:
     warnings.warn(
         'as_timeframe(timeframe = "HOURTYPE") was deprecated in timescales 0.8.0. '
         "The hour types are timeslices of `HOUR`; the block of a datetime is "
-        '`dtm2tsl(x, "hp3")`.', DeprecationWarning, stacklevel=4)
+        '`dtm2tsl(x, "hp3")`.', DeprecationWarning, stacklevel=_user_stacklevel())
 
 
 def match_timeframe(timeframe: object, arg: str = "timeframe") -> str:
@@ -193,11 +200,20 @@ def match_timeframe(timeframe: object, arg: str = "timeframe") -> str:
     return tf
 
 
+def _is_scalar(x: Any) -> bool:
+    """A single value that is not a string: a datetime, a date, a numpy or
+    pandas scalar."""
+    return not isinstance(x, (str, bytes)) and not hasattr(x, "__iter__") and \
+        not hasattr(x, "to_pylist")
+
+
 def _is_numberlike(x: Any) -> bool:
     if isinstance(x, (int, float)) and not isinstance(x, bool):
         return True
     if isinstance(x, np.ndarray):
         return np.issubdtype(x.dtype, np.number)
+    if _is_scalar(x):
+        return False
     vals = [z for z in _as_list(x) if z is not None] if not isinstance(
         x, (str, bytes)) else [x]
     return bool(vals) and all(isinstance(z, (int, float)) and not isinstance(z, bool)
@@ -211,17 +227,20 @@ def _is_stringlike(x: Any) -> bool:
         t = x.type
         return pa.types.is_string(t) or pa.types.is_large_string(t) or \
             pa.types.is_dictionary(t)
+    if _is_scalar(x):
+        return False
     vals = [z for z in _as_list(x) if z is not None]
     return bool(vals) and all(isinstance(z, str) for z in vals)
 
 
 def as_timeframe(x: Any, timeframe: str,
-                 format: Literal["numeric", "token"] = "numeric",
-                 **kwargs: Any) -> list:
+                 format: Literal["numeric", "token"] = "numeric", *,
+                 calendar: Any = None, year: Any = None,
+                 week_start: int | None = None) -> list:
     """Read one timeframe off datetimes, timeslices, or numbers.
 
     * datetimes: the field in the datetimes' time zone (`week_start=` for
-      WDAY/MWEEK);
+      WDAY/MWEEK); a datetime without a time zone is read as UTC;
     * timeslices: read from `calendar=` (a Calendar or a name) by a join,
       never by parsing the text; `year=` for the weekday-derived timeframes;
     * numbers: `format="token"` spells them with the calendar's vocabulary
@@ -230,15 +249,28 @@ def as_timeframe(x: Any, timeframe: str,
 
     `"HOURTYPE"` still answers and is deprecated: the hour types are
     timeslices of `HOUR`.
+
+    `calendar`, `year` and `week_start` are the only keywords: another one
+    is a `TypeError`, not ignored.
+
+    Examples
+    --------
+    >>> import datetime as dt
+    >>> import timescales as ts
+    >>> ts.as_timeframe([dt.datetime(2021, 3, 1, 5)], "MONTH")
+    [3]
+    >>> ts.as_timeframe([dt.datetime(2021, 3, 1, 5)], "HOUR", format="token")
+    ['h05']
     """
     if format not in ("numeric", "token"):
         _stop("`format` should be one of: numeric, token")
     if _is_stringlike(x):
         from .timeslices import _as_timeframe_character
 
-        return _as_timeframe_character(x, timeframe, format, **kwargs)
+        return _as_timeframe_character(x, timeframe, format, calendar=calendar,
+                                       year=year)
     if _is_numberlike(x):
-        return _as_timeframe_numeric(x, timeframe, format, kwargs.get("calendar"))
+        return _as_timeframe_numeric(x, timeframe, format, calendar)
     us, valid, tz = to_instants(x)
     tf = timeframe.upper()
     if tf == "HOURTYPE":
@@ -247,7 +279,7 @@ def as_timeframe(x: Any, timeframe: str,
         _stop("Unsupported timeframe: '%s'. Must be one of: %s", tf,
               ", ".join(CORE_TIMEFRAMES))
     f = Fields(us, valid, tz)
-    v = extract(f, tf, kwargs.get("week_start"))
+    v = extract(f, tf, week_start)
     if format == "numeric":
         return [None if z != z else (z if tf == "SECOND" else int(z))
                 for z in v.tolist()]

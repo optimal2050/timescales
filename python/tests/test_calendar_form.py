@@ -567,9 +567,9 @@ def test_join_attaches_members_tokens_and_lengths():
     out = ts.join_calendar(d, cal, timeframes=True, tokens=True, meta=True,
                            as_factor=False)
     assert out.column_names == [
-        "timeslice", "v", "m12_h24.MONTH", "m12_h24.HOUR", "m12_h24.token.MONTH",
-        "m12_h24.token.HOUR", "m12_h24.share", "m12_h24.width", "m12_h24.weight",
-        "m12_h24.total", "m12_h24"]
+        "timeslice", "v", "m12_h24", "m12_h24.MONTH", "m12_h24.HOUR",
+        "m12_h24.token.MONTH", "m12_h24.token.HOUR", "m12_h24.share",
+        "m12_h24.width", "m12_h24.weight", "m12_h24.total"]
     assert out["m12_h24.HOUR"].to_pylist() == ["m02_h05", "m01_h00"]
     assert out["m12_h24.token.HOUR"].to_pylist() == ["h05", "h00"]
     assert out["m12_h24.weight"].to_pylist() == [28.0, 31.0]

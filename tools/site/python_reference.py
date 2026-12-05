@@ -102,6 +102,18 @@ def main() -> None:
         shutil.rmtree(REF)
     REF.mkdir(parents=True)
     shutil.copyfile(PY / "README.md", DOCS / "index.md")
+    # the home page also points to the rest of the site
+    has_sheet = (ROOT / "cheatsheets" / (pkg + ".yml")).exists()
+    see = ["", "## See also", ""]
+    if has_sheet:
+        see.append("* [Cheat sheet](../r/articles/cheatsheet-%s.html) "
+                   "([PDF](../r/cheatsheets/%s-cheatsheet.pdf)): the R "
+                   "functions on two pages, those with a Python twin marked"
+                   % (pkg, pkg))
+    see += ["* [R package](../r/): reference, articles and release notes",
+            "* [All languages](../): the landing page of the site"]
+    with open(DOCS / "index.md", "a", encoding="utf-8") as fh:
+        fh.write("\n".join(see) + "\n")
     logo = ROOT / "man" / "figures" / "logo.png"
     if logo.exists():
         (DOCS / "assets").mkdir(exist_ok=True)
@@ -140,9 +152,13 @@ def main() -> None:
     if logo.exists():
         theme["logo"] = "assets/logo.png"
         theme["favicon"] = "assets/logo.png"
-    nav = [{"Home": "index.md"}, {"Reference": nav_ref}, {"R package": "../r/"}]
+    nav = [{"Home": "index.md"}, {"Reference": nav_ref}]
+    if has_sheet:
+        nav.append({"Cheat sheet": "../r/articles/cheatsheet-%s.html" % pkg})
+    nav.append({"R package": "../r/"})
     if has_api:
         nav.append({"Cross-language API": "../r/API.html"})
+    nav.append({"All languages": "../"})
     mk = {
         "site_name": "%s for Python" % pkg,
         "site_url": "https://optimal2050.github.io/%s/python/" % pkg,

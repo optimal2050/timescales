@@ -5,18 +5,77 @@ failure anywhere in the stack.
 """
 from __future__ import annotations
 
+import math
+import os
+import sys
 import warnings
 from collections.abc import Iterable
+from typing import Any
 
 from nestedscales import NestedScalesError, NestedScalesWarning
+
+_PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
 def _stop(msg: str, *args: object) -> None:
     raise NestedScalesError(msg % args if args else msg)
 
 
+def _user_stacklevel() -> int:
+    """The `stacklevel` of `warnings.warn()`, called in the function that
+    calls this one, that names the first frame outside the package."""
+    level = 1
+    frame = sys._getframe(1)
+    while frame is not None and os.path.dirname(
+            os.path.abspath(frame.f_code.co_filename)) == _PACKAGE_DIR:
+        frame = frame.f_back
+        level += 1
+    return level
+
+
 def _warn(msg: str, *args: object) -> None:
-    warnings.warn(msg % args if args else msg, NestedScalesWarning, stacklevel=3)
+    warnings.warn(msg % args if args else msg, NestedScalesWarning,
+                  stacklevel=_user_stacklevel())
+
+
+def _one_year(y: object) -> int | None:
+    """One year as an int: integers, real numbers (truncated, as R's
+    `as.integer()`) and numeric strings; None for anything else."""
+    if isinstance(y, bool):
+        return None
+    if hasattr(y, "as_py"):
+        y = y.as_py()
+    if hasattr(y, "item") and not isinstance(y, (int, float, str)):
+        try:
+            y = y.item()
+        except (TypeError, ValueError):
+            return None
+    if isinstance(y, bool):
+        return None
+    if isinstance(y, int):
+        return y
+    if isinstance(y, str):
+        try:
+            y = float(y.strip())
+        except ValueError:
+            return None
+    if isinstance(y, float):
+        return int(y) if math.isfinite(y) else None
+    return None
+
+
+def _years(year: Any) -> list[int]:
+    """`year` as a list of ints: one year or a sequence of them. Empty when
+    there is none or any entry is not a year; the caller raises."""
+    if year is None:
+        return []
+    if isinstance(year, (str, bytes)) or not hasattr(year, "__iter__") or \
+            getattr(year, "ndim", 1) == 0:
+        vals = [year]
+    else:
+        vals = year.to_pylist() if hasattr(year, "to_pylist") else list(year)
+    out = [_one_year(y) for y in vals]
+    return [] if any(y is None for y in out) else out
 
 
 def _preview(x: Iterable[object], n: int = 3) -> str:

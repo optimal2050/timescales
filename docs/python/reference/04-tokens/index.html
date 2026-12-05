@@ -615,7 +615,35 @@
   
   
     <li class="md-nav__item">
-      <a href="../07-rules-and-registries/" class="md-nav__link">
+      <a href="../07-visualization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visualization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../08-rules-and-registries/" class="md-nav__link">
         
   
   
@@ -643,7 +671,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../08-python-only/" class="md-nav__link">
+      <a href="../09-python-only/" class="md-nav__link">
         
   
   
@@ -678,6 +706,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../r/articles/cheatsheet-timescales.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cheat sheet
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../r/" class="md-nav__link">
         
   
@@ -686,6 +741,33 @@
     
   
     R package
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    All languages
   
 
     
@@ -794,6 +876,7 @@
     <span class="n">timeframe</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
     <span class="n">expand</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[],</span> <span class="n">Any</span><span class="p">],</span>
     <span class="n">alignment</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">unit</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span>
 </code></pre></div>
 
@@ -801,7 +884,7 @@
 
         <p>Register a token: <code>expand()</code> returns <code>{"label": [...], "share": [...]}</code>
 (or a table with those columns) with unique labels and shares summing
-to 1.</p>
+to 1. <code>unit</code> states the unit of the timeframe in hours.</p>
 
 
     </div>
@@ -821,7 +904,9 @@ to 1.</p>
 
     <div class="doc doc-contents first">
 
-        <p>A token's definition: <code>timeframe</code>, <code>expand</code>, and optional <code>alignment</code>.</p>
+        <p>A token's definition: <code>timeframe</code>, <code>expand</code>, and optionally
+<code>alignment</code>, <code>unit</code> (hours) and <code>cycle</code>. The dict is a copy: changing
+it does not change the registry.</p>
 
 
     </div>
@@ -840,6 +925,8 @@ to 1.</p>
 </code></pre></div>
 
     <div class="doc doc-contents first">
+
+        <p>The names of the registered tokens, built in and added, sorted.</p>
 
 
     </div>

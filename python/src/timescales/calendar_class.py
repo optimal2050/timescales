@@ -34,7 +34,9 @@ import pyarrow.compute as pc
 from nestedscales import (
     NestedScale,
     backend_pull,
+    extend,
     scale_alias_property,
+    scale_id,
     scale_vocab,
 )
 
@@ -44,6 +46,43 @@ from .timeframes import LENGTH_COLS, calendar_units, length_errors, with_lengths
 _RESERVED = ("slice", "timeslice", *LENGTH_COLS)
 
 
+class _ReadOnlyDict(dict):
+    """A mapping held inside `meta` (`year_start`, `tokens`, `units`, ...):
+    a dict that refuses changes, so that a calendar shared between callers
+    or kept in a cache cannot be altered through it. `dict(x)` is a plain
+    copy."""
+
+    __slots__ = ()
+
+    def _refuse(self, *args: object, **kwargs: object) -> None:
+        raise TypeError(
+            "the metadata of a calendar is read-only; build a changed copy "
+            "with Calendar(leaftable=x.leaftable, timeframes=x.timeframes, "
+            "members=x.members, meta={**x.meta, ...})")
+
+    __setitem__ = __delitem__ = __ior__ = _refuse  # type: ignore[assignment]
+    clear = pop = popitem = setdefault = update = _refuse  # type: ignore[assignment]
+
+    def copy(self) -> dict:
+        return dict(self)
+
+    def __reduce__(self) -> tuple:
+        return (type(self), (dict(self),))
+
+
+def freeze_meta(meta: Mapping) -> dict:
+    """`meta` with every mapping nested in it made read-only (the engine
+    protects the top level only). Other values are kept as they are."""
+    def frozen(v: Any) -> Any:
+        if isinstance(v, _ReadOnlyDict):
+            return v
+        if isinstance(v, dict):
+            return _ReadOnlyDict({k: frozen(z) for k, z in v.items()})
+        return v
+
+    return {k: frozen(v) for k, v in meta.items()}
+
+
 class Calendar(NestedScale):
     """A nested time partition of a model year; the leaf column is the
     finest timeframe.
@@ -51,10 +90,33 @@ class Calendar(NestedScale):
     Built with `calendar()` from the catalog, `calendar_build()` from tokens
     or `calendar_from_leaftable()` from a table. `width` and `weight`
     default to 1 and `total` is computed.
+
+    A calendar is a value: its fields cannot be assigned, `meta`, `members`
+    and the mappings inside `meta` refuse changes, and every function
+    returns a new object. Two calendars are equal when every field is
+    equal; `hash(x)` is taken from `calendar_id(x)`, so equal calendars
+    hash alike and a calendar can key a dict.
+
+    `len(x)` is the number of leaf timeslices and `x[timeframe, timeslice]`
+    is `filter_calendar(x, timeframe, timeslice)`. A calendar is not a
+    container of its timeslices: iterating over it and `in` raise
+    `TypeError`; `calendar_timeslices(x)` lists them.
+
+    Examples
+    --------
+    >>> import timescales as ts
+    >>> cal = ts.calendar("m12_h24")
+    >>> cal
+    <Calendar 'm12_h24' [MONTH/HOUR] leaf=288>
+    >>> len(cal), cal.timeframes
+    (288, ('MONTH', 'HOUR'))
+    >>> cal["MONTH", "m01"]
+    <Calendar 'm12_h24[MONTH:m01]' [MONTH/HOUR] leaf=24>
     """
 
-    _r_package = "timescales"
     timeframes = scale_alias_property("frames")
+    __iter__ = None
+    __contains__ = None
 
     def __init__(self, leaftable: Any, timeframes: Sequence[str] | str,
                  members: Mapping[str, Sequence[str]], meta: Mapping | None = None,
@@ -82,24 +144,29 @@ class Calendar(NestedScale):
             else:
                 meta.pop("weights", None)
                 meta.pop("default_weight", None)
+            meta = freeze_meta(meta)
         leaf = tfs[-1] if tfs and isinstance(tfs[-1], str) else "timeslice"
-        for k, v in (("leaftable", lt), ("frames", tfs),
-                     ("members", dict(members) if isinstance(members, Mapping)
-                      else members),
-                     ("leaf", leaf), ("meta", meta), ("attributes", attributes),
-                     ("aliases", aliases), ("labels", labels)):
-            object.__setattr__(self, k, v)
-        self._construct()
-
-    def _errors(self) -> list[str]:
-        return [*super()._errors(), *_validate_calendar(self)]
+        extend.scale_init(
+            self, leaftable=lt, frames=tfs,
+            members=dict(members) if isinstance(members, Mapping) else members,
+            leaf=leaf, meta=meta, attributes=attributes, aliases=aliases,
+            labels=labels)
+        extend.scale_construct(self)
 
     def __repr__(self) -> str:
-        return "<Calendar[%s] leaf=%d>" % ("/".join(self.frames),
-                                           self.leaftable.num_rows)
+        name = self.meta.get("name") if isinstance(self.meta, Mapping) else None
+        return "<Calendar %s[%s] leaf=%d>" % (
+            "'%s' " % name if name else "", "/".join(self.frames),
+            self.leaftable.num_rows)
 
     def __str__(self) -> str:
         return _format_calendar(self)
+
+    def __hash__(self) -> int:
+        return hash(scale_id(self))
+
+    def __len__(self) -> int:
+        return self.leaftable.num_rows
 
     def __getitem__(self, idx: tuple) -> Calendar:
         """`x[timeframe, timeslice]` is `filter_calendar(x, timeframe,
@@ -109,6 +176,9 @@ class Calendar(NestedScale):
         if not isinstance(idx, tuple) or len(idx) != 2:
             _stop("subset a calendar as `x[timeframe, timeslice]`")
         return filter_calendar(self, idx[0], idx[1])
+
+
+extend.set_scale_package(Calendar, "timescales")
 
 
 @scale_vocab.register(Calendar)
@@ -226,15 +296,18 @@ def _validate_calendar(self: Calendar) -> list[str]:
     return errs
 
 
+extend.register_scale_validator(Calendar, _validate_calendar)
+
+
 def _format_calendar(x: Calendar) -> str:
     from .members import _upgrade_calendar, meta_token
     from .navigate import _source_of, _source_record
 
     x = _upgrade_calendar(x)
     meta = x.meta
-    out = ["Calendar: %s " % (meta.get("name") or "<unnamed>")]
+    out = ["Calendar: %s" % (meta.get("name") or "<unnamed>")]
     if meta.get("desc"):
-        out.append("Description: %s " % meta["desc"])
+        out.append("Description: %s" % meta["desc"])
     out.append("Timeframes (%d):" % len(x.frames))
     aln = meta.get("alignment") or {}
     units = calendar_units(meta, x.frames)

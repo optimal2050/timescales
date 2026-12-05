@@ -1,20 +1,27 @@
 """Replay specs/json/*.json, written by tools/specs/make_json_goldens.R from
 the R sources: construction, datetimes, grids and maps, recast, navigation,
-conversions -- results, warnings and error messages."""
+conversions -- results, warnings and error messages.
+
+A case may hold `warm`, calls to make first with no cache cleared in
+between: its result must be the same with and without them. A table result
+without rows lists its `columns`, in order."""
 import datetime as dt
 import json
 import math
 import warnings
-from pathlib import Path
 
 import nestedscales as ns
 import pyarrow as pa
 import pytest
+from _specs import require_specs
 
 import timescales as ts
 
-JSON = Path(__file__).resolve().parents[2] / "specs" / "json"
+JSON = require_specs("json") / "json"
 TOPICS = ["construct", "datetime", "grid", "recast", "navigate", "convert"]
+# the cases the files held when the counter was last looked at: fewer means
+# a file or a block of cases went missing
+MIN_CASES = 390
 CASES = [(t, i, c) for t in TOPICS
          for i, c in enumerate(json.loads((JSON / ("%s.json" % t)).read_text(
              encoding="utf-8"))["cases"])]
@@ -166,6 +173,14 @@ def compare_calendar(got, value):
     assert rows(lt_got) == [row_key(r) for r in lt_want]
 
 
+def columns_of(want):
+    """The columns a table result states: those listed for a table without
+    rows, those of the first row otherwise."""
+    if "columns" in want:
+        return strs(want["columns"])
+    return list(want["value"][0]) if want["value"] else None
+
+
 def compare(got, want, ordered):
     kind = want["kind"]
     if kind == "null":
@@ -175,6 +190,11 @@ def compare(got, want, ordered):
     if kind == "calendar":
         compare_calendar(got, value)
     elif kind == "table":
+        if not isinstance(got, pa.Table):
+            got = ns.backend_pull(got)
+        cols = columns_of(want)
+        if cols is not None:
+            assert got.column_names == cols
         have = rows(got)
         exp = [row_key(r) for r in value]
         if ordered:
@@ -201,6 +221,12 @@ def label(c):
 @pytest.mark.parametrize("case", CASES, ids=[label(c) for c in CASES])
 def test_json_golden(case):
     _, _, c = case
+    warm = c.get("warm") or []
+    for w in [warm] if isinstance(warm, dict) else warm:
+        w_pos, w_kw = call_args(w["args"])
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            getattr(ts, w["fn"])(*w_pos, **w_kw)
     fn = getattr(ts, c["fn"])
     pos, kw = call_args(c["args"])
     with warnings.catch_warnings(record=True) as rec:
@@ -217,4 +243,9 @@ def test_json_golden(case):
 
 
 def test_every_json_case_is_replayed():
-    assert len(CASES) == 317
+    files = sorted(JSON.glob("*.json"))
+    assert sorted(f.stem for f in files) == sorted(TOPICS)
+    held = sum(len(json.loads(f.read_text(encoding="utf-8"))["cases"])
+               for f in files)
+    assert len(CASES) == held
+    assert held >= MIN_CASES

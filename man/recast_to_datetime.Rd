@@ -42,7 +42,10 @@ or aggregated into (\code{from_datetime}).}
 \item{year}{Model year(s) for the grid. \code{recast_to_datetime()}: defaults to
 the distinct values of \code{data$year} when present (required otherwise).
 \code{recast_from_datetime()}: defaults to the span of years observed in
-\code{data$datetime} (padded one year each side for year_start offsets).}
+\code{data$datetime} (padded one year each side for year_start offsets);
+missing datetimes take no part in the span, and a table without any
+datetime (zero rows included) needs no year and returns zero rows with
+the columns of any other result.}
 
 \item{key}{\code{to_datetime}: the timeslice key column, default \code{"timeslice"}
 (falling back to a column named like the calendar). \code{from_datetime}: the

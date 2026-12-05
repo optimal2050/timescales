@@ -28,7 +28,10 @@ def calendar_layout(x: Calendar, annual: bool = True) -> pa.Table:
     yf = meta.get("year_fraction", 1)
     order = nested_row_order(x.leaftable, tfs, x.members)
     lt = x.leaftable.take(pa.array(order, pa.int64()))
-    labs = {tf: [token_labels(x, tf)[i] for i in order] for tf in tfs}
+    labs = {}
+    for tf in tfs:
+        by_row = token_labels(x, tf)
+        labs[tf] = [by_row[i] for i in order]
     cols = {c: lt[c].to_pylist() for c in ("share", "width", "weight", "total")}
     codes = {tf: _strs(lt, tf) for tf in tfs}
     n = lt.num_rows

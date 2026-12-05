@@ -1,7 +1,9 @@
 # Sheet: timescales -- calendars, timeslices, datetimes, recasting, plots.
+# Panel titles and their order are shared with the nestedscales and geoscales
+# sheets; package-specific panels sit in the two "extras" slots only.
 # Code lines: <= 54 characters in the band, <= 42 in a column.
 title: Calendars and timeslices
-subtitle: 'Nested timeframes for a model year: build a calendar, place datetimes and data on it, recast between resolutions, draw it'
+subtitle: 'Nested timeframes for a model year: take a calendar, put datetimes and data onto it, recast between resolutions, draw it'
 accent: '#31688E'
 pages: 2
 base: 7.3
@@ -11,92 +13,60 @@ setup: |
   library(ggplot2)
 
 bands:
-  - widths: [1.3fr, 1.35fr, 1.35fr]
+  - widths: [1.3fr, 1.3fr, 1.4fr]
     panels:
-      - title: A calendar
+      - title: The round trip
         items:
           - code: |
               library(timescales)
-              cal <- calendar("m12_h24")
-              cal
-            output: 5
-          - text: 'A **calendar** splits one model year into nested **timeframes**, coarsest first, under an implicit `ANNUAL` root. The **members** of a timeframe are its timeslices: `m01` at `MONTH`, `m01_h00` at `HOUR`, 24 per month. Members of the finest timeframe are the **leaves**, one row each of the leaftable:'
-          - code: head(calendar_leaftable(cal), 3)
+              library(dplyr)
+              cal <- calendars$m12_h24   # 12 months x 24 hours
+              wind <- merra2_cities |>   # hourly, UTC, 2019
+                filter(city == "Reykjavik") |>
+                select(datetime, W50M) |>          # m/s at 50 m
+                mutate(datetime = datetime - 1800) # hour start
+              wind_m12_h24 <- recast_from_datetime(wind, cal,
+                rule = c(W50M = "mean"))
+              head(wind_m12_h24, 3)
             output: 4
-            output_width: 60
-      - title: '`autoplot(calendars$s4_hp3)`'
+            output_width: 54
+            note: 'A shipped calendar, 8760 hourly values, one recast with a rule: 288 rows, one per timeslice, the mean wind speed (m/s) of that hour of the day in that month.'
+      - title: Drawn
         items:
-          - figure: autoplot(calendars$s4_hp3)
+          - figure: gg_calendar(cal, data = wind_m12_h24, z = "W50M", year = 2019) + labs(fill = "m/s")
+            show_call: false
             w: 7.6
             h: 2.9
-            alt: Icicle of the s4_hp3 calendar, ANNUAL over four seasons over day, peak and night blocks
-          - text: 'One band per timeframe; each rectangle as long as the part of the year it stands for. `DAY`, `PEAK`, `NIGHT` are timeslices of `HOUR` 11, 4 and 9 hours wide (h06–h16, h17–h20, h21–h05).'
-      - title: Share, width, weight
+            alt: Icicle of m12_h24 filled with Reykjavik wind speed at 50 m in 2019, from the annual mean to month by hour
+            caption: '`gg_calendar(cal, data = wind_m12_h24, z = "W50M", year = 2019)`'
+          - text: 'One band per timeframe, each rectangle as long as the part of the year it stands for; with data, each band holds the value recast to its timeframe. `autoplot(cal)` draws the bare calendar.'
+      - title: Words
         items:
           - table:
-              - ['`share`', 'one unit of the timeframe, as a fraction of the year (an `HOUR`: 1/8760)']
-              - ['`width`', 'length on the time axis, in those units (default 1)']
-              - ['`weight`', 'times the timeslice repeats; 0 leaves it out']
-              - ['`total`', '`share × width × weight`: the part of the year it stands for; sums to `year_fraction`']
+              - ['**shared**', '**here**', '**meaning**']
+              - ['frame', '**timeframe**', 'one level of the calendar, coarsest first under an implicit `ANNUAL`: `MONTH`, `HOUR`']
+              - ['member', '**timeslice**', 'one element of a timeframe: `m01`, `m01_h00`']
+              - ['leaf', 'leaf timeslice', 'a member of the finest timeframe; one row of the leaftable']
+              - ['share', '`share`', 'one unit of the timeframe as a fraction of the year (an hour: 1/8760)']
+              - ['width', '`width`', 'length on the time axis, in those units (default 1)']
+              - ['weight', '`weight`', 'times the timeslice repeats in the year; 0 leaves it out']
+            columns: '(auto, auto, 1fr)'
+          - text: '`total = share × width × weight`: the part of the year a timeslice stands for; the totals sum to `year_fraction`. A **token** (`m12`, `h24`) is the building block that names the members of one timeframe.'
           - table:
               - ['**timeslice**', '**unit**', '**width**', '**weight**']
               - ['dated hour (`d365_h24`)', '1 h', '1', '1']
-              - ['average-day hour (`WIN_h12`, `s4_h24`)', '1 h', '1', '90']
+              - ['average-day hour (`s4_h24`)', '1 h', '1', '90']
               - ['hour block (`WIN_DAY`, `s4_hp3`)', '1 h', '11', '90']
-              - ['weekday (`MON`, `wd7`)', '1 day', '1', '52.14']
               - ['month (`m01`, `m12`)', '31 days', '1', '1']
             columns: '(1fr, auto, auto, auto)'
-          - code: calendar_width(calendars$s4_hp3)[1:2, ]
-            output: 3
-            output_width: 60
 
 panels:
-  - title: Build
+  - title: Get a ready-made scale
     items:
       - fn: calendar
         args: [name, '...']
-        note: 'A catalog design by id, or any `_`-joined tokens; `...` passes `year_start`, `utc_offset_minutes`, `year_fraction`, `desc`.'
-      - fn: calendar_build
-        args: ['...', name, year_start, utc_offset_minutes, year_fraction]
-        note: 'Tokens coarsest first; the Cartesian product of their labels is the leaftable.'
-      - code: |
-          q <- calendar_build("q4", "h24")
-          calendar_timeslices(q)[1:3]
-        output: 1
-        output_width: 42
-      - fn: calendar_from_leaftable
-        args: [leaftable, timeframes, members, name, layout, units]
-        note: 'Any table of leaves with `share` (optional `width`, `weight`); bare labels are composed into members.'
-      - code: |
-          lt <- data.frame(
-            SEASON = rep(c("WIN", "SUM"), each = 2),
-            PART = rep(c("DAY", "NIGHT"), 2),
-            share = 0.25)
-          sn <- calendar_from_leaftable(lt,
-            c("SEASON", "PART"), name = "s2_p2")
-          calendar_timeslices(sn)
-        output: 2
-        output_width: 42
-
-  - title: Inspect
-    items:
-      - fn: calendar_timeframes
-        args: [x, finest]
-        note: 'Timeframe names, coarsest first; `calendar_rank()` gives a position.'
-      - fn: calendar_timeslices
-        args: [x, timeframe]
-        note: 'The members of a timeframe, in order; without one, the leaves.'
-      - fn: calendar_leaftable
-        args: [x]
-        note: 'One row per leaf: a member column per timeframe, `share`, `width`, `weight`, `total`.'
-      - fn: calendar_width
-        args: [x]
-      - text: '`summary(cal)`: sizes, tokens, coverage, ranges of the lengths. `names(cal)` gives the timeframes, not the leaftable columns.'
-
-  - title: The catalog
-    break: column
-    items:
-      - text: '43 designs: `calendars$<id>` is pre-built and identical to `calendar(id)`; `calendar_catalog()` gives id, timeframes, size, coverage class and regularity.'
+        note: 'A catalogue design by id, or any `_`-joined tokens; `...` passes `year_start`, `utc_offset_minutes`, `year_fraction`.'
+      - text: '`calendars$<id>` holds the 43 catalogue designs pre-built, identical to `calendar(id)`. `calendar_catalog()` lists id, timeframes, size, coverage class and regularity.'
       - table:
           - ['`d365_h24`', '8760', 'dated hours, no Feb 29']
           - ['`m12_h24`', '288', 'an average day per month']
@@ -112,25 +82,65 @@ panels:
           - ['**truncated**', 'a stylised year drops instants (`d365`)']
           - ['**averaged**', 'recurring periods merged (`m12_h24`)']
           - ['**sampled**', 'a subset taken with `filter_calendar()`']
-
-  - title: Year start, offset, tokens
-    items:
       - code: |
-          calendar_timeslices(
-            calendar("fy04_m12"))[1:4]
+          calendar_catalog() |>
+            filter(n_timeslices == 288) |>
+            select(id, timeframes, coverage_class)
+        output: 3
+        output_width: 46
+      - fn: calendar_build
+        args: ['...', name, year_start, utc_offset_minutes, year_fraction]
+        note: 'Tokens coarsest first; the Cartesian product of their labels is the leaftable.'
+      - code: |
+          q4_h24 <- calendar_build("q4", "h24")
+          calendar_timeslices(q4_h24)[1:3]
         output: 1
         output_width: 42
-      - text: 'Labels stay Gregorian (`m04` is April); the member order and the anchored `YEAR`/`YDAY` move: `fy04_*` year 2021 runs 2021-04-01 to 2022-03-31. Any anchor: `year_start = list(month = 7L, day = 1L)`. `utc_offset_minutes = 330L`: UTC + 5:30, constant offsets only.'
-      - fn: register_calendar_token
-        args: [name, timeframe, expand, alignment, unit]
-        note: 'A custom token: `expand()` returns `label` and `share` (summing to 1).'
+
+  - title: Build from a table
+    break: column
+    items:
+      - fn: calendar_from_leaftable
+        args: [leaftable, timeframes, members, name, layout, units]
+        note: 'Any table of leaves with `share` (optional `width`, `weight`); bare labels are composed into members.'
       - code: |
-          register_calendar_token("d4q", "YDAY",
-            function() data.frame(
-              label = paste0("Q", 1:4, "d"),
-              share = c(90, 91, 92, 92) / 365))
-          calendar_build("d4q", "h24")
-      - text: 'Built in (`list_calendar_tokens()`): `d360` `d364` `d365` `d366` `m12` `m12a` `q4` `s4` `w52` `w53` `wd7` `wk2` `h24` `h168` `hp3` `min60`.'
+          leaves <- data.frame(
+            SEASON = rep(c("WIN", "SUM"), each = 2),
+            PART = rep(c("DAY", "NIGHT"), 2),
+            share = 0.25)
+          s2_p2 <- calendar_from_leaftable(leaves,
+            c("SEASON", "PART"), name = "s2_p2")
+          calendar_timeslices(s2_p2)
+        output: 2
+        output_width: 42
+
+  - title: Inspect
+    items:
+      - fn: calendar_timeframes
+        args: [x, finest]
+        note: 'Timeframe names, coarsest first; `calendar_rank()` gives a position.'
+      - fn: calendar_timeslices
+        args: [x, timeframe]
+        note: 'The members of a timeframe, in order; without one, the leaves.'
+      - fn: calendar_leaftable
+        args: [x]
+        note: 'One row per leaf: a member column per timeframe, `share`, `width`, `weight`, `total`.'
+      - code: |
+          calendar_leaftable(cal) |>
+            select(HOUR, share, weight, total) |>
+            head(2)
+        output: 3
+        output_width: 46
+      - fn: calendar_width
+        args: [x]
+        note: 'Unit, width, weight and hours of every leaf.'
+      - fn: calendar_id
+        args: [calendar]
+        note: '`"m12_h24@c15c0ad6"`: name and a hash of the timeframes and members, the same in R and Python.'
+      - fn: calendar_tree
+        args: [calendar]
+        note: 'The parts of the object, each marked fixed, derived or mutable.'
+      - text: '`summary(cal)`: sizes, tokens, coverage, ranges of the lengths. `Calendar` is an S7 class: `cal@leaftable`, `@timeframes`, `@members`, `@meta`. `upgrade_calendar()` converts an object saved by an older version.'
 
   - title: Navigate
     break: column
@@ -146,276 +156,282 @@ panels:
                            token = "h05")
         output: 2
         output_width: 42
+      - code: |
+          calendar_children(cal, "MONTH", "m01") |>
+            head(3)
+        output: 1
+        output_width: 42
       - text: 'A **token label** (`h05`) names a member inside its parent. `calendar_descendants()`, `calendar_ancestors()`: every finer / coarser timeframe as `data.frame(timeframe, timeslice)`; `calendar_family()`: adjacent parent–child pairs; `calendar_ancestry()`: all ancestor–descendant pairs.'
       - fn: calendar_next
         args: [x, timeframe, within, wrap]
         note: 'The successor of each timeslice, for storage levels and ramps; a cycle unless `wrap = FALSE`.'
       - code: |
-          tail(calendar_next(cal,
-            within = "MONTH"), 1)
+          calendar_next(cal, within = "MONTH") |>
+            tail(1)
         output: 2
         output_width: 42
-      - fn: calendar_share
-        args: [x, timeframe, within]
-        note: '`total` summed to a timeframe and normalised; per parent with `within`.'
+        note: 'The last hour of the average December day is followed by its first.'
 
-  - title: Identity
-    items:
-      - fn: calendar_id
-        args: [calendar]
-        note: '`"<name>@<hash>"` of the timeframes and members, as `"m12_h24@c15c0ad6"`; the hash is the same in R and Python.'
-      - fn: calendar_tree
-        args: [calendar]
-        note: 'The parts, each marked fixed, derived or mutable.'
-      - fn: upgrade_calendar
-        args: [calendar]
-      - text: '`Calendar` is an S7 class: `cal@leaftable`, `@timeframes`, `@members`, `@meta`.'
-
-  - title: Subsets and samples
+  - title: Subset and coarsen
     break: column
     items:
       - fn: filter_calendar
         args: [x, timeframe, timeslice, token]
-        note: 'Keep the leaves under selected members; nothing renormalised. `cal["MONTH", "m01"]` selects by name.'
+        note: 'Keep the leaves under the selected members; nothing is renormalised. `cal["MONTH", "m01"]` selects by name.'
       - code: |
-          two <- filter_calendar(
+          two_days <- filter_calendar(
             calendars$d365_h24,
             "YDAY", c("d015", "d196"))
-          calendar_coverage(two)
+          calendar_coverage(two_days)
         output: 2
         output_width: 42
       - fn: calendar_coverage
         args: [x, weight]
-      - fn: calendar_source
-        args: [calendar, record]
-        note: 'The calendar a subset was taken from: rebuilt from the catalog, or kept in the record.'
+        note: 'The fraction of the year the calendar stands for: 2 / 365 here, 1 for a full one.'
+      - fn: calendar_share
+        args: [x, timeframe, within]
+        note: '`total` summed to a timeframe and normalised to 1; per parent with `within`.'
       - fn: prune_calendar
         args: [x, timeframe]
         note: 'Cut the hierarchy at a timeframe: leaves merge, totals sum. `"ANNUAL"` gives one timeslice.'
-      - text: '**Coarse vs sampled.** `m12_h24` groups the year: each hour repeats on 28–31 days, totals sum to 1. Days filtered from `d365_h24` keep dated hours (weight 1) and leave the rest out. Both hold `HOUR`; the weight tells them apart.'
+      - code: |
+          prune_calendar(cal, "MONTH") |>
+            calendar_share("MONTH") |>
+            head(2)
+        output: 3
+        output_width: 42
+      - fn: calendar_source
+        args: [calendar, record]
+        note: 'The calendar a subset was taken from.'
 
-  - title: Pitfalls
+  - title: Year start, offset, tokens
     items:
-      - bullets:
-          - 'No silent rule: a value column without `rule =` or a registered rule stops the recast.'
-          - '`d365` has no Feb 29: in a leap year that day is `NA`, and a recast into it drops a grid point with a warning.'
-          - '`filter_calendar()` does not renormalise; `calendar_share()` gives normalised shares.'
-          - '`weighted_mean` and `mean` differ where declared shares differ from real time.'
-          - 'Fiscal calendars on calendar-year data: keep the fiscal window first, or January–March land on the slots of the year after.'
-          - 'A wall needs `year =`; without it the days fall back to a plain sequence.'
+      - code: |
+          calendar("fy04_m12") |>
+            calendar_timeslices() |>
+            head(4)
+        output: 1
+        output_width: 42
+      - text: 'Labels stay Gregorian (`m04` is April); the member order moves: year 2021 of `fy04_*` runs 2021-04-01 to 2022-03-31. Any anchor: `year_start = list(month = 7L, day = 1L)`. `utc_offset_minutes = 330L` is UTC + 5:30; constant offsets only.'
+      - text: 'Tokens (`list_calendar_tokens()`): `d360` `d364` `d365` `d366` `m12` `m12a` `q4` `s4` `w52` `w53` `wd7` `wk2` `h24` `h168` `hp3` `min60`; more with `register_calendar_token()`.'
 
-  - title: Datetimes and timeslices
+  - title: Data onto the scale
     break: page
     items:
+      - fn: recast_from_datetime
+        args: [data, calendar, year, key, values, rule, by, na_action]
+        note: 'Datetime-keyed rows up into a calendar. Numeric columns are values (or name them in `values`); the rest ride along as identifiers.'
+      - fn: recast_to_datetime
+        args: [data, calendar, year, rule, by, attach_weight]
+        note: 'The way back: timeslice-keyed rows down to the datetime grid of `year`.'
+      - code: |
+          recast_to_datetime(wind_m12_h24, cal,
+              year = 2019, rule = "mean") |>
+            select(datetime, W50M) |>
+            head(2)
+        output: 3
+        output_width: 42
       - fn: datetime_to_timeslice
         args: [dtm, calendar, alignment]
         note: 'The leaf each instant falls in; `NA` where not covered. Short form `dtm2tsl()`.'
       - code: |
-          t <- as.POSIXct(c("2025-01-15 03:00",
-            "2025-07-20 18:00"), tz = "UTC")
-          dtm2tsl(t, calendars$s4_hp3)
+          as.POSIXct(c("2025-01-15 03:00",
+              "2025-07-20 18:00"), tz = "UTC") |>
+            dtm2tsl(calendars$s4_hp3)
         output: 1
         output_width: 42
-      - fn: tsl2dtm
-        args: [tsl, calendar, year, tz]
-        note: 'The instant each timeslice starts at.'
-      - fn: tsl2hour
-        args: [tsl, calendar]
-        note: ''
-      - fn: tsl2month
-        args: [tsl, calendar, year]
-        note: ''
-      - fn: tsl2yday
-        args: [tsl, calendar]
-        note: 'Hour of the day, month, day of the year: integers, read through the calendar, never parsed.'
-      - code: tsl2hour(c("m01_h00", "m04_h20"), cal)
-        output: 1
-        output_width: 42
-      - fn: hour2HOUR
-        args: [x, calendar]
-        note: ''
-      - fn: yday2YDAY
-        args: [x, calendar]
-        note: 'Back to labels: `h05`, `d032`; on an `hp3` calendar the block an hour falls in.'
-      - fn: as_timeframe
-        args: [x, timeframe, format]
-        note: 'One component of a datetime (`"MONTH"`, `"WDAY"`, …); `format = "token"` gives `"m04"`, `"TUE"`.'
-
-  - title: Grids and alignment
-    items:
       - fn: expand_calendar
         args: [x, year, by, tz]
-        note: 'The grid of a model year, each point with its timeslice; leap- and fiscal-aware.'
-      - code: |
-          nrow(expand_calendar(calendars$m12,
-            year = 2020, by = "day"))
-        output: 1
-        output_width: 42
-      - fn: base_calendar
-        args: [years, by, tz]
-        note: 'The real instant grid every conversion routes through (8784 hours in 2020).'
-      - table:
-          - ['`drop_feb29`', 'Feb 29 → `NA`; Dec 31 stays `d365`']
-          - ['`drop_last`', 'past the last label → `NA` (`d360`)']
-          - ['`repeat_last`', 'clamp to the last label (week 53 → `w52`)']
-          - ['`exact`', 'an error']
-      - text: '`ALIGNMENT_RULES`: tokens seed `meta$alignment`; `alignment =` overrides per call.'
+        note: 'The datetime grid of a model year, each point with its timeslice; leap- and fiscal-aware. `base_calendar()`: the bare grid of real instants.'
 
-  - title: Hourly data to timeslices
-    items:
-      - code: |
-          w <- merra2_cities[
-            merra2_cities$city == "Reykjavik", ]
-          w$timeslice <- dtm2tsl(w$datetime, cal)
-          w <- aggregate(W50M ~ timeslice, w, mean)
-      - figure: gg_calendar(cal, data = w, z = "W50M", year = 2019) + labs(fill = "m/s")
-        show_call: false
-        w: 6.4
-        h: 2.4
-        alt: Icicle of m12_h24 filled with Reykjavik wind speed at 50 m in 2019, from the annual mean to month by hour
-      - text: '`gg_calendar(cal, data = w, z = "W50M", year = 2019)`: each band holds the value recast to its timeframe.'
-
-  - title: Recast between calendars
-    break: column
+  - title: Recast
     items:
       - fn: recast_calendar
-        args: [data, source, target, year, values, rule, by, na_action, parent]
-        note: 'Values from one calendar to another through the datetime grid of `year`. Numeric columns are values (or name them in `values`); the rest ride along as identifiers.'
+        args: [data, source, target, year, rule, by, na_action, parent]
+        note: 'From one calendar to another through the datetime grid of `year`: down to the grid, up into `target`.'
       - code: |
-          m <- data.frame(
+          load_m12 <- data.frame(
             timeslice = sprintf("m%02d", 1:12),
             load = c(120, 118, 105, 92, 85, 88,
                      95, 100, 98, 90, 105, 122))
-          recast_calendar(m, calendars$m12,
-            calendars$q4, year = 2025,
-            rule = "weighted_mean")
+          recast_calendar(load_m12,   # GW
+            calendars$m12, calendars$q4,
+            year = 2025, rule = "weighted_mean")
         output: 5
         output_width: 42
         note: 'Q1 = (31·120 + 28·118 + 31·105) / 90.'
-      - code: |
-          recast_calendar(m, calendars$m12,
-            "ANNUAL", year = 2025, rule = "sum")
-        output: 2
-        output_width: 42
-        note: 'A timeframe name of `source` (or `"ANNUAL"`) as `target` aggregates within it.'
       - table:
-          - ['`weighted_mean`', 'mean weighted by `total`: intensive (load, price)']
-          - ['`sum`', 'split down, sum up; totals conserved: extensive (energy)']
-          - ['`mean`', 'plain time-weighted mean over the grid']
-          - ['`copy`', 'the common value; an error if not constant']
-          - ['`sd`', 'spread over the grid; aggregation only']
-          - ['`share`, `logshare`', 'each timeslice''s share of its parent; keyed by `source`']
-      - text: '`na_action`: grid points `target` does not cover are `"drop"`ped with a warning, kept as an `NA` row (`"keep"`, totals conserved) or an `"error"`.'
+          - ['**rule**', '**going up**', '**going down**']
+          - ['`weighted_mean`', 'mean, by `total`', 'copy']
+          - ['`sum`', 'sum', 'equal split']
+          - ['`mean`', 'plain mean', 'copy']
+          - ['`copy`', 'one value or error', 'copy']
+          - ['`sd`', 'standard deviation', 'none']
+          - ['`share`, `logshare`', 'share of the parent', 'none']
+        columns: '(auto, 1fr, auto)'
+      - bullets:
+          - 'Up: fine → coarse; down: coarse → fine. Intensive (load, price): `weighted_mean`; extensive (energy, cost): `sum`. Share rules stay keyed by `source`.'
+          - 'A timeframe of `source` or `"ANNUAL"` as `target` aggregates within the calendar.'
+          - '`na_action`: grid points outside `target` are dropped with a warning (`"drop"`), kept as an `NA` row (`"keep"`) or an `"error"`.'
 
-  - title: Attach a calendar to data
+  - title: Rules and crosswalks
+    items:
+      - fn: register_calendar_rule
+        args: [param, rule]
+        note: 'A rule per value-column name, so calls need no `rule =`.'
+      - code: |
+          register_calendar_rule("load",
+                                 "weighted_mean")
+          load_q4 <- recast_calendar(load_m12,
+            calendars$m12, calendars$q4,
+            year = 2025)
+          clear_calendar_rules()
+      - fn: calendar_map
+        args: [x, source, target, weight]
+        note: 'The crosswalk between two timeframes of one calendar.'
+      - fn: calendar_map_between
+        args: [source, target, year, by]
+        note: 'The crosswalk between two calendars, the table a recast joins: overlapping pairs, grid counts `n_from`, `n_overlap`, weight `w`.'
+      - code: |
+          calendar_map_between(calendars$m12,
+              calendars$q4, year = 2025) |>
+            head(2)
+        output: 3
+        output_width: 46
+      - fn: register_calendar_map
+        args: [x, source, target, map]
+        note: ''
+      - fn: register_calendar_map_between
+        args: [source, target, map]
+        note: 'A known crosswalk (within a calendar / between two) replaces the grid derivation; `map = NULL` removes it.'
+      - fn: register_calendar_conversion
+        args: [source, target, fun]
+        note: 'A function replaces the whole conversion for a named pair.'
+      - text: 'Companions: `get_calendar_rule()`, `list_calendar_rules()`, `list_calendar_maps()`, `clear_calendar_maps()`, `clear_calendar_conversions()`.'
+
+  - title: Join to data
     items:
       - fn: join_calendar
         args: [data, calendar, key, timeframes, meta, tokens]
         note: 'Adds a column named after the calendar, plus `<name>.<TIMEFRAME>` (`timeframes =`), `<name>.token.<TIMEFRAME>` (`tokens = TRUE`) and the lengths (`meta = TRUE`).'
       - code: |
-          d <- data.frame(timeslice =
-            c("m01_h00", "m07_h12"))
-          names(join_calendar(d, cal,
-            timeframes = "HOUR", tokens = TRUE))
+          data.frame(timeslice =
+              c("m01_h00", "m07_h12")) |>
+            join_calendar(cal, tokens = TRUE,
+              timeframes = "HOUR") |>
+            names()
         output: 2
-        output_width: 47
+        output_width: 44
       - bullets:
           - 'Key: a column named like the calendar, else `timeslice`, else `datetime`.'
-          - 'Two calendars on one table are a crosswalk; existing columns are never overwritten.'
-          - 'data.frame, tibble, data.table, dtplyr, arrow in; same class out; lazy inputs return the query unless `collect = TRUE`.'
+          - 'Two calendars joined to one table make a crosswalk; existing columns are never overwritten.'
+          - 'data.frame, tibble, data.table, dtplyr, arrow in; the same class out; lazy inputs return the query unless `collect = TRUE`.'
 
-  - title: Route, crosswalks, registries
-    break: column
+  - title: Plot
     items:
-      - fn: recast_to_datetime
-        args: [data, calendar, year, rule, by, attach_weight]
-        note: ''
-      - fn: recast_from_datetime
-        args: [data, calendar, year, rule, by, na_action]
-        note: 'The two halves of `recast_calendar()`: down to the datetime grid, up into a calendar.'
-      - code: |
-          g <- recast_to_datetime(m,
-            calendars$m12, year = 2025,
-            rule = "sum", by = "day")
-          recast_from_datetime(g, calendars$q4,
-            rule = "sum", by = "day")
-        output: 5
-        output_width: 42
-      - fn: calendar_map_between
-        args: [source, target, year, by]
-        note: 'The crosswalk a recast joins: overlapping pairs, grid counts `n_from`, `n_overlap`, weight `w`. `calendar_map()`: two timeframes of one calendar.'
-      - fn: register_calendar_rule
-        args: [param, rule]
-        note: 'A rule per value-column name.'
-      - fn: register_calendar_map_between
-        args: [source, target, map]
-        note: 'A known crosswalk replaces the grid derivation.'
-      - fn: register_calendar_conversion
-        args: [source, target, fun]
-        note: 'A function replaces the whole conversion for a named pair.'
-      - text: '`get_*`, `list_*`, `clear_*` companions: `list_calendar_rules()`, `clear_calendar_rules()`, `list_calendar_maps()`, `clear_calendar_maps()`, `clear_calendar_conversions()`. The generic `recast()` dispatches on the scale: `recast_calendar()` for a calendar, chaining with geoscales.'
-
-  - title: Python
-    items:
-      - code: |
-          import pyarrow as pa
-          import timescales as ts
-          m12 = ts.calendar("m12")
-          q4 = ts.calendar("q4")
-          tsl = ts.calendar_timeslices(m12)
-          d = pa.table({"timeslice": tsl,
-              "energy": [float(i) for i in
-                         range(1, 13)]})
-          ts.recast_calendar(d, m12, q4,
-              year=2021, rule="sum")
-        lang: text
-      - bullets:
-          - 'Same names and argument order; `py` marks a line with a twin.'
-          - 'Data: pyarrow, pandas, polars, lazy Dataset or LazyFrame; results in the caller''s type.'
-          - 'Datetimes: pyarrow timestamps, or numpy, pandas, polars, Python datetimes.'
-          - '`summary(x)` is `ts.calendar_summary(x)`, `print(x)` is `str(x)`; `clear_*` also take `name`. Figures stay in R.'
-
-  - title: Data on a calendar
-    break: column
-    items:
+      - fn: gg_calendar
+        args: [object, type, data, z, year, rule, palette, labels]
+        note: '`type =` `"icicle"` (default, also `autoplot()`), `"stack"`, `"heatmap"`, `"wall"`. Returns a ggplot.'
       - figure: |
-          hel <- merra2_cities[
-            merra2_cities$city == "Helsinki", ]
-          ggplot(hel) +
-            geom_calendar(calendar =
-              calendars$d365_h24, z = "W50M") +
-            scale_fill_viridis_c(option = "G") +
-            scale_x_discrete(
-              breaks = calendar_breaks(8)) +
-            scale_y_discrete(
-              breaks = calendar_breaks()) +
-            labs(x = NULL, y = NULL,
-                 fill = "m/s") +
-            theme_calendar()
-        show_code: true
-        w: 6
-        h: 2.4
-        alt: Helsinki wind speed at 50 m in 2019, by day of year and hour
-      - fn: geom_calendar
-        args: [calendar, z, datetime, by, x_tf, y_tf, fun]
-        note: ''
-      - fn: geom_calendar_tile
-        args: [calendar, z, timeslice, by]
-        note: 'One tile layer from a `datetime` or a `timeslice` column. Inputs are column names, not `aes()`; `by =` carries facet columns.'
-
-  - title: Assembled figures
-    items:
-      - figure: |
+          helsinki <- merra2_cities |>
+            filter(city == "Helsinki")
           gg_calendar(calendars$m12_md365,
-            type = "wall", data = hel,
+            type = "wall", data = helsinki,
             z = "T10M", year = 2019) +
             scale_fill_viridis_c(option = "C") +
             labs(fill = "degC")
         show_code: true
         w: 6
         h: 3.6
+        width: 86%
         alt: Wall calendar of Helsinki daily mean temperature in 2019
-      - fn: gg_calendar
-        args: [object, type, data, z, year, rule, palette, labels]
-        note: '`type =` `"icicle"` (default, also `autoplot()`), `"stack"`, `"heatmap"`, `"wall"`.'
-      - text: '`calendar_layout()`, `calendar_wall_layout()`, `calendar_weekdays()`: the plain data frames behind the figures. `calendar_breaks()` thins a dense axis.'
+      - fn: geom_calendar
+        args: [calendar, z, datetime, by, x_tf, y_tf, fun]
+        note: ''
+      - fn: geom_calendar_tile
+        args: [calendar, z, timeslice, by]
+        note: 'One tile layer from a `datetime` or a `timeslice` column, named as strings, not `aes()`; with `theme_calendar()` and `calendar_breaks()` for a dense axis.'
+
+  - title: Across the stack
+    items:
+      - text: 'A `Calendar` is a nestedscales `NestedScale`: after `library(nestedscales)` the generic verbs take it — `scale_id()`, `scale_match()`, `write_scale()` / `read_scale()`, `attach_attributes_scale()`, `cluster_scale()`.'
+      - text: '**Representative days**: cluster the days on their hourly profile, keep the medoids as a sampled calendar.'
+      - code: |
+          library(nestedscales)
+          year_cal <- calendars$d365_h24
+          profiles <- wind |>
+            recast_from_datetime(year_cal,
+              rule = "mean") |>
+            join_calendar(year_cal, tokens = TRUE,
+              timeframes = c("YDAY", "HOUR")) |>
+            transmute(YDAY = d365_h24.YDAY,
+              hour = d365_h24.token.HOUR, W50M)
+          clustered <- cluster_scale(profiles,
+            year_cal, k = 4, frame = "YDAY",
+            labels = "medoid")
+          medoids <- attr(clustered, "clustering") |>
+            filter(medoid) |>
+            pull(YDAY)
+          rep_days <- filter_calendar(year_cal,
+            "YDAY", medoids)
+          calendar_timeslices(rep_days, "YDAY")
+        output: 1
+        output_width: 42
+      - code: |
+          library(energyRt)
+          MOD <- newModel("MOD",
+            calendar = calendars$d365_h24)
+        eval: false
+        note: '**energyRt** takes a calendar as the time resolution of a model.'
+
+  - title: Python
+    items:
+      - code: |
+          # pip install "git+https://github.com/
+          #   optimal2050/timescales
+          #   #subdirectory=python"   (one line)
+          import pyarrow as pa
+          import timescales as ts
+          m12 = ts.calendar("m12")
+          q4 = ts.calendar("q4")
+          tsl = ts.calendar_timeslices(m12)
+          d = pa.table({"timeslice": tsl,
+              "energy": [1.0] * 12})
+          ts.recast_calendar(d, m12, q4,
+              year=2021, rule={"energy": "sum"})
+        lang: text
+      - table:
+          - ['**R**', '**Python**']
+          - ['`calendars$m12_h24`', '`ts.calendar("m12_h24")`']
+          - ['`cal@leaftable`', '`cal.leaftable`']
+          - ['`cal@meta$name`', '`cal.meta["name"]`']
+          - ['`c(W50M = "mean")`', '`{"W50M": "mean"}`']
+          - ['`year_start = list(…)`', 'a dict']
+          - ['`NULL`, `TRUE`, `NA`', '`None`, `True`, `None`']
+          - ['`summary(cal)`', '`ts.calendar_summary(cal)`']
+      - bullets:
+          - 'Same names and argument order; `py` marks a line with a twin.'
+          - 'Data: pyarrow, pandas, polars, lazy Dataset or LazyFrame; results in the caller''s type. A datetime without a zone is read as UTC.'
+          - 'R only: the `calendars` list, `gg_calendar()`, both `geom_`s, `theme_calendar()`, `autoplot()`, the `merra2_cities` data.'
+
+  - title: Labels and alignment
+    items:
+      - text: 'Labels are read through the calendar, never parsed: `tsl2dtm()`, `tsl2hour()`, `tsl2month()`, `tsl2yday()` give the start instant, hour, month, day of the year; `hour2HOUR()`, `yday2YDAY()` go back to labels. `as_timeframe()` takes one component of a datetime.'
+      - table:
+          - ['`drop_feb29`', 'Feb 29 → `NA`; Dec 31 stays `d365`']
+          - ['`drop_last`', 'past the last label → `NA` (`d360`)']
+          - ['`repeat_last`', 'clamp to the last label (week 53 → `w52`)']
+          - ['`exact`', 'an error']
+      - text: '`ALIGNMENT_RULES`: what happens to instants outside the labels of a token; `alignment =` overrides per call.'
+
+  - title: Pitfalls
+    items:
+      - bullets:
+          - 'No silent rule: a value column without `rule =` or a registered rule stops the recast.'
+          - 'Datetimes must sit on the grid: mid-hour stamps (`00:30`, as in `merra2_cities`) match no hourly grid point and are dropped with a warning; shift them to the hour start first.'
+          - 'Every numeric column is a value: a numeric identifier (a plant id, a vintage) needs `values =` naming the real ones.'
+          - '`d365` has no Feb 29: in a leap year that day is `NA`, and a recast into it drops a grid point with a warning.'
+          - '`filter_calendar()` does not renormalise: weights stay 1 and `calendar_coverage()` falls below 1; `calendar_share()` gives normalised shares.'
+          - '`weighted_mean` and `mean` differ where declared shares differ from real time.'
+
+see_also: [nestedscales, geoscales, energyRt]
