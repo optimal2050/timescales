@@ -45,6 +45,14 @@
 
 ## New features
 
+### Figures
+
+* `gg_calendar()` has new defaults: the heat map and the wall use viridis `"D"` like the icicle and the stack, and the icicle axis is in percent.
+* Icicle labels are drawn where they fit their segment, turned upright where only that fits; a band where none fits is labelled every few segments. Thin white lines separate wide segments.
+* An icicle band under more than 60 parents takes the colour of its parent, so a full-year hourly band reads as a gradient.
+* The stack draws no borders on planes of more than 60 segments unless `colour` is given.
+* Heat map axis labels are horizontal and thinned in even steps. On the wall the weekday letters stand above every month, the day numbers read on dark tiles, and the legend is titled with `z`.
+
 ### Units and weights
 
 * A timeframe may declare its unit in hours in `meta$units` (`c(HOUR = 1)`); the share of its timeslices is then that unit and `width` counts it. `calendar_from_leaftable()` takes `units`, `register_calendar_token()` `unit`.
@@ -75,6 +83,7 @@
 
 ## Bug fixes
 
+* The icicle of a calendar whose last edge rounds past 1 (`w52_h168`) lost its `ANNUAL` band and the end of the others; all bands are drawn.
 * Day-of-year calendars (`d365`, `d365_h24`, `fy04_d365`, ...) follow the local date on a grid whose `tz` is not UTC; hours away from UTC got the neighbouring day or `NA`. Results in UTC are unchanged.
 * `calendar_weekdays()` and the wall figure date the days of a calendar with `utc_offset_minutes` by its local date.
 * `calendar_map_between()` caches a map by the identity and metadata of both calendars, not by their names alone, so a calendar no longer receives the map of another one with the same name.

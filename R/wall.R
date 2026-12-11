@@ -191,7 +191,7 @@ calendar_wall_layout <- function(x, year = NULL,
                               arrange = c("weekday", "sequence"),
                               week_start = "MON",
                               fun = mean, labels = NULL, key = NULL,
-                              ...) {
+                              palette = "D", ...) {
   dots <- list(...)
   labels <- is.null(labels) || isTRUE(labels)
   lay <- calendar_wall_layout(object, year = year, arrange = arrange,
@@ -215,14 +215,31 @@ calendar_wall_layout <- function(x, year = NULL,
                   list(fill = "grey93", colour = "white", linewidth = 0.4),
                   dots)
   }
+  if (!is.null(data)) {
+    p <- p + ggplot2::labs(fill = z)
+    if (.has_palette(palette)) {
+      p <- p + ggplot2::scale_fill_viridis_c(option = palette,
+                                             na.value = "grey93")
+    }
+  }
   if (labels) {
-    p <- p + ggplot2::geom_text(ggplot2::aes(label = label), size = 2.6,
-                                colour = "grey25")
+    # the day numbers read on the tile as drawn by the scale in place now
+    fills <- if (is.null(data)) NULL else {
+      tryCatch(ggplot2::ggplot_build(p)$data[[1L]]$fill,
+               error = function(e) NULL)
+    }
+    p <- p + ggplot2::geom_text(
+      ggplot2::aes(label = label), size = 2.6,
+      colour = if (length(fills) == nrow(lay)) .cal_text_col(fills)
+               else "grey25")
   }
   p <- p +
     ggplot2::scale_y_reverse(breaks = NULL) +
-    ggplot2::facet_wrap(~MONTH, labeller = .wall_month_labeller(
-      years = if (weekday_mode) .wall_month_years(lay))) +
+    do.call(ggplot2::facet_wrap, c(
+      list(~MONTH, labeller = .wall_month_labeller(
+        years = if (weekday_mode) .wall_month_years(lay))),
+      # the weekday letters above every month, where ggplot2 can
+      if (utils::packageVersion("ggplot2") >= "3.5.0") list(axes = "all_x"))) +
     theme_calendar() +
     ggplot2::labs(x = NULL, y = NULL)
   p <- if (weekday_mode) {

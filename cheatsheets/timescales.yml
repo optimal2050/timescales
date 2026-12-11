@@ -337,8 +337,8 @@ panels:
             filter(city == "Helsinki")
           gg_calendar(calendars$m12_md365,
             type = "wall", data = helsinki,
-            z = "T10M", year = 2019) +
-            scale_fill_viridis_c(option = "C") +
+            z = "T10M", year = 2019,
+            palette = "C") +
             labs(fill = "degC")
         show_code: true
         w: 6

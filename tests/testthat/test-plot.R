@@ -354,3 +354,81 @@ test_that("the heatmap axes are token labels: months by hours of the day", {
   expect_identical(hr$label, rep(sprintf("h%02d", 0:23), 12))
   expect_identical(max(hr$within), 24L)
 })
+
+test_that("the icicle keeps a band whose edge rounds past the year", {
+  skip_if_not_installed("ggplot2")
+  cal <- calendar("w52_h168")
+  expect_gt(max(calendar_layout(cal)$xmax), 1)
+  b <- ggplot2::ggplot_build(gg_calendar(cal, labels = FALSE))$data[[1]]
+  # no rectangle is removed by the x scale: ANNUAL is there, full width
+  expect_false(anyNA(b$xmax))
+  expect_equal(max(b$xmax - b$xmin), 1)
+})
+
+test_that("icicle labels fit their segment, turn upright or thin out", {
+  fit <- timescales:::.cal_fit_labels(c("m01", "NIGHT", "LONGLABEL"),
+                                      w = c(0.08, 0.03, 0.001), upright = 9L)
+  expect_identical(fit$text, c("m01", "NIGHT", NA))
+  expect_identical(fit$angle[1:2], c(0, 90))
+  skip_if_not_installed("ggplot2")
+  txt <- function(p) {
+    unlist(lapply(ggplot2::ggplot_build(p)$data, function(d) d$label))
+  }
+  # 52 weeks do not fit side by side: every few are labelled, from the first
+  wk <- grep("^w", txt(gg_calendar(calendar("w52_h24"))), value = TRUE)
+  expect_true("w01" %in% wk)
+  expect_lt(length(wk), 52L)
+  expect_gt(length(wk), 5L)
+  expect_null(txt(gg_calendar(calendar("m12_h24"), labels = FALSE)))
+})
+
+test_that("a band under many parents takes the colour of its parent", {
+  skip_if_not_installed("ggplot2")
+  # how often the gradient of the finest band starts again along the year:
+  # each fill is placed on the palette, and a fall of a tenth is a restart
+  ramp <- grDevices::col2rgb(ggplot2::scale_fill_viridis_c()$palette(
+    seq(0, 1, length.out = 256)))
+  restarts <- function(id) {
+    b <- ggplot2::ggplot_build(
+      gg_calendar(calendar(id), labels = FALSE))$data[[1]]
+    h <- b[b$ymin == min(b$ymin), ]
+    rgb <- grDevices::col2rgb(h$fill[order(h$xmin)])
+    pos <- apply(rgb, 2, function(v) which.min(colSums((ramp - v)^2)))
+    sum(diff(pos) < -25)
+  }
+  # 365 parents: one sweep; 12 parents: the gradient restarts in each
+  expect_identical(restarts("d365_h24"), 0L)
+  expect_identical(restarts("m12_h24"), 11L)
+})
+
+test_that("heat map and wall default to viridis; the heat map axis is flat", {
+  skip_if_not_installed("ggplot2")
+  x <- data.frame(timeslice = calendar_timeslices(calendar("d365")),
+                  v = seq_len(365))
+  p <- gg_calendar(calendar("d365"), data = x, z = "v", type = "heatmap")
+  fills <- ggplot2::ggplot_build(p)$data[[1]]$fill
+  expect_identical(fills[c(1, 365)],
+                   ggplot2::scale_fill_viridis_c()$palette(c(0, 1)))
+  expect_null(p$theme$axis.text.x$angle)
+  brk <- ggplot2::ggplot_build(p)$layout$panel_params[[1]]$x$get_labels()
+  expect_identical(brk[1], "d001")
+  expect_lt(length(brk), 30L)
+  w <- gg_calendar(calendar("d365"), data = x, z = "v", type = "wall",
+                   year = 2021)
+  expect_identical(w$labels$fill, "v")
+  wb <- ggplot2::ggplot_build(w)$data
+  expect_true(all(c("white", "grey15") %in% wb[[2]]$colour))
+})
+
+test_that("the stack drops borders on planes of many segments", {
+  skip_if_not_installed("ggplot2")
+  b <- ggplot2::ggplot_build(gg_calendar(calendar("d365_h24"),
+                                         type = "stack"))$data
+  cols <- vapply(b, function(d) {
+    if ("colour" %in% names(d) && "fill" %in% names(d)) {
+      paste(unique(d$colour), collapse = "")
+    } else "-"
+  }, character(1))
+  expect_true("NA" %in% cols)
+  expect_true("grey35" %in% cols)
+})

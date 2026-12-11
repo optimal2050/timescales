@@ -33,7 +33,7 @@ gg_calendar(
   gap = NULL,
   rotate = 0,
   direction = c("up", "down"),
-  colour = "grey35",
+  colour = NULL,
   linewidth = 0.2,
   frame = NULL,
   frame_fill = NA,
@@ -87,18 +87,19 @@ of the recasts. Defaults to \code{"hour"}, which is always correct (the
 automatic choice can pick a daily grid for sub-daily calendars, which
 silently collapses hour-type slices).}
 
-\item{palette}{Fill scale. \code{NULL} (default) is the type's own: viridis
-\code{"D"} on the icicle and the stack, ggplot2's default gradient on the
-heatmap and the wall. A viridis option letter or name (\code{"C"},
-\code{"plasma"}, \code{"turbo"}, ...) opts into that palette on any type. \code{NA}
-adds no fill scale at all, so a custom one can be supplied.}
+\item{palette}{Fill scale. \code{NULL} (default) is viridis \code{"D"} on every
+type. A viridis option letter or name (\code{"C"}, \code{"plasma"}, \code{"turbo"},
+...) opts into that palette. \code{NA} adds no fill scale at all, so a
+custom one can be supplied.}
 
 \item{labels}{What is labelled. \code{NULL} (default) is the type's own.
 Icicle: \code{"name"} (the token label, e.g. \code{h00}; the default),
 \code{"timeslice"} (the member, e.g. \code{Q1_h00}) or \code{"none"}; \code{TRUE} and
-\code{FALSE} are shorthands. Stack: a character vector of timeframes whose
-member names are drawn on their plane (\code{TRUE} = all; default none).
-Wall: \code{TRUE} (default) draws the day numbers. The heatmap has no labels.}
+\code{FALSE} are shorthands. A label is drawn where it fits its segment,
+turned upright when only that fits. Stack: a character vector of
+timeframes whose member names are drawn on their plane (\code{TRUE} = all;
+default none). Wall: \code{TRUE} (default) draws the day numbers. The
+heatmap has no labels.}
 
 \item{reference}{Icicle only: a complete \code{\link{Calendar}} to draw a sampled
 \code{object} against. The layout is the reference's; segments without a
@@ -119,8 +120,9 @@ for), \code{"share"}, \code{"width"} or \code{"weight"}. \code{data} overrides i
 restarts the gradient inside each parent timeslice (hours recycle every
 day); \code{"global"} sweeps once across the whole year.}
 
-\item{max_labels}{Icicle: rows with more segments than this get no
-labels. Default 60.}
+\item{max_labels}{Icicle: a row in which no label fits is labelled every
+few segments, like an axis, when it has up to this many segments.
+Default 60.}
 
 \item{max_segments}{Icicle: rows with more segments than this are binned
 by x-midpoint before drawing (fill = width-weighted mean), keeping
@@ -156,8 +158,9 @@ on top; \code{"down"} puts it at the bottom.}
 
 \item{colour, linewidth}{Stack: segment border colour and width, recycled
 across the planes (one entry per plane styles them individually).
-Defaults \code{"grey35"} and \code{0.2}, ggplot2's own sf polygon border. The
-icicle's rectangle border is the separate \code{border} argument.}
+Without \code{colour}, planes of up to 60 segments get \code{"grey35"} borders
+and denser planes none. Default width \code{0.2}. The icicle's rectangle
+border is the separate \code{border} argument.}
 
 \item{frame}{Stack: draw each plane's outline (the unit box run through
 the same projection) as a guide. \code{TRUE} uses \code{"grey80"}, a colour

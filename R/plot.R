@@ -201,7 +201,49 @@ calendar_layout <- function(x, annual = TRUE) {
 #' @noRd
 .gg_palette <- function(palette, type, default) {
   if (!is.null(palette)) return(palette)
-  if (type %in% c("icicle", "stack")) default else NULL
+  default
+}
+
+# Label size; the width of one of its characters and of one text line as a
+# share of the panel width, for a figure about seven inches wide.
+.CAL_LABEL_SIZE <- 2.6
+.CAL_CHAR_W <- 0.0085
+.CAL_LINE_W <- 0.021
+
+#' Text colour that reads on a fill: white on dark, dark on light
+#' @noRd
+.cal_text_col <- function(fill) {
+  out <- rep("grey15", length(fill))
+  ok <- !is.na(fill)
+  if (any(ok)) {
+    v <- grDevices::col2rgb(fill[ok]) / 255
+    lin <- ifelse(v <= 0.03928, v / 12.92, ((v + 0.055) / 1.055)^2.4)
+    lum <- 0.2126 * lin[1, ] + 0.7152 * lin[2, ] + 0.0722 * lin[3, ]
+    out[ok] <- ifelse(lum < 0.18, "white", "grey15")
+  }
+  out
+}
+
+#' The label of a segment `w` wide (a share of the panel width): flat where
+#' it fits, upright where only that fits (`upright` = the characters an
+#' upright label can take), else none
+#' @noRd
+.cal_fit_labels <- function(label, w, upright = 0L) {
+  flat <- nchar(label) * .CAL_CHAR_W + 0.004 <= w
+  tall <- upright > 0L & w >= .CAL_LINE_W & nchar(label) <= upright
+  data.frame(text = ifelse(flat | tall, label, NA_character_),
+             angle = ifelse(flat, 0, 90), stringsAsFactors = FALSE)
+}
+
+#' Evenly thinned axis breaks: at most `max_n` of `vocab`, from the first on
+#' @noRd
+.cal_thin <- function(vocab, max_n) {
+  n <- length(vocab)
+  if (n <= max_n) return(vocab)
+  need <- ceiling(n / max(1L, max_n))
+  nice <- c(1, 2, 3, 4, 6, 7, 12, 14, 24, 28, 30, 48, 60, 90, 120)
+  step <- c(nice[nice >= need], need)[1L]
+  vocab[seq(1L, n, by = step)]
 }
 
 #' @noRd
@@ -254,17 +296,18 @@ calendar_layout <- function(x, annual = TRUE) {
 #'   of the recasts. Defaults to `"hour"`, which is always correct (the
 #'   automatic choice can pick a daily grid for sub-daily calendars, which
 #'   silently collapses hour-type slices).
-#' @param palette Fill scale. `NULL` (default) is the type's own: viridis
-#'   `"D"` on the icicle and the stack, ggplot2's default gradient on the
-#'   heatmap and the wall. A viridis option letter or name (`"C"`,
-#'   `"plasma"`, `"turbo"`, ...) opts into that palette on any type. `NA`
-#'   adds no fill scale at all, so a custom one can be supplied.
+#' @param palette Fill scale. `NULL` (default) is viridis `"D"` on every
+#'   type. A viridis option letter or name (`"C"`, `"plasma"`, `"turbo"`,
+#'   ...) opts into that palette. `NA` adds no fill scale at all, so a
+#'   custom one can be supplied.
 #' @param labels What is labelled. `NULL` (default) is the type's own.
 #'   Icicle: `"name"` (the token label, e.g. `h00`; the default),
 #'   `"timeslice"` (the member, e.g. `Q1_h00`) or `"none"`; `TRUE` and
-#'   `FALSE` are shorthands. Stack: a character vector of timeframes whose
-#'   member names are drawn on their plane (`TRUE` = all; default none).
-#'   Wall: `TRUE` (default) draws the day numbers. The heatmap has no labels.
+#'   `FALSE` are shorthands. A label is drawn where it fits its segment,
+#'   turned upright when only that fits. Stack: a character vector of
+#'   timeframes whose member names are drawn on their plane (`TRUE` = all;
+#'   default none). Wall: `TRUE` (default) draws the day numbers. The
+#'   heatmap has no labels.
 #' @param reference Icicle only: a complete [`Calendar`] to draw a sampled
 #'   `object` against. The layout is the reference's; segments without a
 #'   timeslice of `object` are left empty (grey), so a sample shows its gaps.
@@ -280,8 +323,9 @@ calendar_layout <- function(x, annual = TRUE) {
 #' @param color_pattern Icicle, for `fill = "order"`: `"within"` (default)
 #'   restarts the gradient inside each parent timeslice (hours recycle every
 #'   day); `"global"` sweeps once across the whole year.
-#' @param max_labels Icicle: rows with more segments than this get no
-#'   labels. Default 60.
+#' @param max_labels Icicle: a row in which no label fits is labelled every
+#'   few segments, like an axis, when it has up to this many segments.
+#'   Default 60.
 #' @param max_segments Icicle: rows with more segments than this are binned
 #'   by x-midpoint before drawing (fill = width-weighted mean), keeping
 #'   hourly calendars fast. Default 2000.
@@ -310,8 +354,9 @@ calendar_layout <- function(x, annual = TRUE) {
 #'   on top; `"down"` puts it at the bottom.
 #' @param colour,linewidth Stack: segment border colour and width, recycled
 #'   across the planes (one entry per plane styles them individually).
-#'   Defaults `"grey35"` and `0.2`, ggplot2's own sf polygon border. The
-#'   icicle's rectangle border is the separate `border` argument.
+#'   Without `colour`, planes of up to 60 segments get `"grey35"` borders
+#'   and denser planes none. Default width `0.2`. The icicle's rectangle
+#'   border is the separate `border` argument.
 #' @param frame Stack: draw each plane's outline (the unit box run through
 #'   the same projection) as a guide. `TRUE` uses `"grey80"`, a colour
 #'   string uses that colour, `NULL` (default) draws no frames.
@@ -401,7 +446,7 @@ gg_calendar <- function(object,
                         view = NULL, angle = NULL, ratio = NULL,
                         shear = 0.5, depth = 0.3, gap = NULL,
                         rotate = 0, direction = c("up", "down"),
-                        colour = "grey35", linewidth = 0.2,
+                        colour = NULL, linewidth = 0.2,
                         frame = NULL, frame_fill = NA, connectors = FALSE,
                         x_tf = NULL, y_tf = NULL, facet_tf = NULL,
                         arrange = c("weekday", "sequence"), week_start = "MON",
@@ -433,7 +478,8 @@ gg_calendar <- function(object,
       facet_tf = facet_tf, fun = fun, palette = palette, ...),
     wall = .gg_calendar_wall(
       object, data = data, z = z, year = year, arrange = arrange,
-      week_start = week_start, fun = fun, labels = labels, key = key, ...)
+      week_start = week_start, fun = fun, labels = labels, key = key,
+      palette = palette, ...)
   )
 }
 
@@ -567,6 +613,19 @@ gg_calendar <- function(object,
     d$.fill <- d[[fill]]
     mode <- "column"
   }
+  if (mode == "within") {
+    # a band under more than 60 parents would restart its gradient too often
+    # to read: it takes the colour of its parent
+    ro <- unique(d$timeframe)
+    for (k in seq_along(ro)[-1L]) {
+      up <- d[d$timeframe == ro[k - 1L], , drop = FALSE]
+      if (nrow(up) <= 60L) next
+      up <- up[order(up$xmin), , drop = FALSE]
+      i <- d$timeframe == ro[k]
+      at <- findInterval((d$xmin[i] + d$xmax[i]) / 2, up$xmin)
+      d$.fill[i] <- up$.fill[pmax(at, 1L)]
+    }
+  }
   if (!is.null(ref)) {
     d$.fill[!.gg_selected(object, d)] <- NA_real_
   }
@@ -591,14 +650,35 @@ gg_calendar <- function(object,
               ggplot2::aes(xmin = xmin, xmax = xmax, ymin = ymin,
                            ymax = ymax, fill = .fill),
               list(colour = border, linewidth = 0.15), dots) +
-    ggplot2::scale_x_continuous("share of the year",
-                                limits = c(0, 1),
-                                expand = ggplot2::expansion(mult = 0.005)) +
+    ggplot2::scale_x_continuous(
+      "share of the year",
+      labels = function(v) paste0(round(100 * v), "%"),
+      expand = ggplot2::expansion(mult = 0.005)) +
     ggplot2::scale_y_continuous(NULL,
                                 breaks = rev(seq_len(n_rows)) - 0.55,
                                 labels = row_order) +
     ggplot2::theme_minimal() +
-    ggplot2::theme(panel.grid = ggplot2::element_blank())
+    ggplot2::theme(panel.grid = ggplot2::element_blank(),
+                   plot.margin = ggplot2::margin(5.5, 14, 5.5, 5.5))
+
+  # a thin white line between two segments of a band, where both are wide
+  # enough to keep; none when the caller draws borders
+  if (length(border) == 1L && is.na(border)) {
+    seps <- do.call(rbind, lapply(split(d, d$timeframe), function(r) {
+      r <- r[order(r$xmin), , drop = FALSE]
+      if (nrow(r) < 2L) return(NULL)
+      wide <- pmin(r$xmax[-1L] - r$xmin[-1L],
+                   r$xmax[-nrow(r)] - r$xmin[-nrow(r)]) >= 0.012
+      if (!any(wide)) return(NULL)
+      data.frame(x = r$xmin[-1L][wide], ymin = r$ymin[1L], ymax = r$ymax[1L])
+    }))
+    if (!is.null(seps)) {
+      p <- p + ggplot2::geom_segment(
+        data = seps, ggplot2::aes(x = x, xend = x, y = ymin, yend = ymax),
+        colour = "white", linewidth = 0.25, lineend = "butt",
+        inherit.aes = FALSE)
+    }
+  }
 
   if (.has_palette(palette)) {
     p <- p + switch(mode,
@@ -628,22 +708,39 @@ gg_calendar <- function(object,
   }
 
   # Labels ---------------------------------------------------------------------
+  # A label is drawn where it fits its segment, flat or upright. A band of up
+  # to `max_labels` segments in which none fits is labelled every few
+  # segments, like an axis. The text colour follows the fill as drawn.
   if (labels != "none") {
-    lab_rows <- names(seg_n)[seg_n <= max_labels]
-    ld <- d[d$timeframe %in% lab_rows & !is.na(d$timeslice), , drop = FALSE]
+    fills <- tryCatch(ggplot2::ggplot_build(p)$data[[1L]]$fill,
+                      error = function(e) NULL)
+    d$.col <- if (length(fills) == nrow(d)) .cal_text_col(fills) else "grey15"
+    ld <- d[!is.na(d$timeslice), , drop = FALSE]
     if (nrow(ld) > 0L) {
       ld$.label <- if (labels == "timeslice") ld$timeslice else ld$label
-      # white on dark cells, dark on light ones (normalize fill to [0,1]);
-      # empty cells are light, so their text is dark
-      rng <- range(d$.fill, finite = TRUE)
-      f01 <- if (diff(rng) > 0) (ld$.fill - rng[1]) / diff(rng) else 0.5
-      f01[!is.finite(f01)] <- 1
-      ld$.label_col <- ifelse(f01 < 0.5, "white", "grey15")
-      p <- p + ggplot2::geom_text(
-        data = ld,
-        ggplot2::aes(x = (xmin + xmax) / 2, y = (ymin + ymax) / 2,
-                     label = .label),
-        color = ld$.label_col, size = 2.6, check_overlap = TRUE)
+      w <- ld$xmax - ld$xmin
+      fit <- .cal_fit_labels(ld$.label, w, upright = as.integer(36 / n_rows))
+      for (tf in unique(ld$timeframe)) {
+        i <- which(ld$timeframe == tf)
+        if (length(i) < 2L || length(i) > max_labels ||
+            !all(is.na(fit$text[i]))) next
+        i <- i[order(ld$xmin[i])]
+        need <- 1.6 * max(nchar(ld$.label[i])) * .CAL_CHAR_W
+        j <- i[seq(1L, length(i), by = ceiling(need / stats::median(w[i])))]
+        fit$text[j] <- ld$.label[j]
+        fit$angle[j] <- 0
+      }
+      for (ang in c(0, 90)) {
+        li <- ld[!is.na(fit$text) & fit$angle == ang, , drop = FALSE]
+        if (!nrow(li)) next
+        li$.text <- fit$text[!is.na(fit$text) & fit$angle == ang]
+        p <- p + ggplot2::geom_text(
+          data = li,
+          ggplot2::aes(x = (xmin + xmax) / 2, y = (ymin + ymax) / 2,
+                       label = .text),
+          color = li$.col, size = .CAL_LABEL_SIZE, angle = ang,
+          check_overlap = TRUE)
+      }
     }
   }
   p
@@ -879,18 +976,24 @@ gg_calendar <- function(object,
     df$.facet <- factor(grp_cols[[fi]][first_i], levels = levels[[facet_tf]])
   }
 
-  thin <- function(vocab, k = 8L) {
-    if (length(vocab) <= 12L) return(vocab)
-    vocab[unique(round(seq(1, length(vocab), length.out = k)))]
+  # axis labels stay horizontal: as many x labels as fit side by side (in a
+  # panel of a facet grid, fewer), about eight on y
+  n_panel <- if (is.null(facet_tf)) 1 else {
+    ceiling(sqrt(length(levels[[facet_tf]])))
+  }
+  x_fit <- floor(0.85 / n_panel /
+                   ((max(nchar(levels[[x_tf]])) + 1.5) * .CAL_CHAR_W))
+  thin <- function(vocab) {
+    if (length(vocab) <= 12L) vocab else .cal_thin(vocab, 8L)
   }
   list(df = df,
        x_tf = x_tf,
        y_tf = y_tf %||% NULL,
        facet_tf = facet_tf,
        fill_label = fill_label,
-       x_breaks = thin(levels[[x_tf]]),
+       x_breaks = .cal_thin(levels[[x_tf]], max(2L, x_fit)),
        y_breaks = if (!is.null(y_tf)) thin(levels[[y_tf]]) else "",
-       rotate_x = length(levels[[x_tf]]) > 12L || !is.null(facet_tf))
+       rotate_x = FALSE)
 }
 
 # -----------------------------------------------------------------------------
@@ -1002,7 +1105,7 @@ utils::globalVariables(c("xmin", "xmax", "ymin", "ymax",
                                shear = 0.5, depth = 0.3, gap = NULL,
                                rotate = 0,
                                direction = c("up", "down"),
-                               colour = "grey35", linewidth = 0.2,
+                               colour = NULL, linewidth = 0.2,
                                frame = NULL, frame_fill = NA,
                                connectors = FALSE,
                                data = NULL, z = NULL, key = NULL,
@@ -1138,7 +1241,14 @@ utils::globalVariables(c("xmin", "xmax", "ymin", "ymax",
     }
   }))
 
-  col_k <- rep_len(colour, nk)
+  # borders by default on planes of up to 60 segments only: on a denser
+  # plane they would cover the fill
+  col_k <- if (is.null(colour)) {
+    n_seg <- vapply(tfs, function(tf) sum(lay$timeframe == tf), integer(1))
+    ifelse(n_seg > 60L, NA_character_, "grey35")
+  } else {
+    rep_len(colour, nk)
+  }
   lwd_k <- rep_len(linewidth, nk)
   p <- ggplot2::ggplot(quads, ggplot2::aes(x = x, y = y, group = id))
   if (!is.null(conn_col)) {              # under everything

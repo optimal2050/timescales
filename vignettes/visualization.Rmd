@@ -99,8 +99,7 @@ The **wall** calendar draws one panel per month, the days in a grid of weeks. Ho
 
 ```{r wall, fig.width = 8, fig.height = 6, eval = viz}
 gg_calendar(calendar("m12_md365"), data = hel, z = "T10M",
-            year = 2019, type = "wall") +
-  scale_fill_viridis_c(option = "H") +
+            year = 2019, type = "wall", palette = "H") +
   labs(fill = "degC",
        title = "Helsinki daily mean temperature, 2019")
 ```
@@ -298,8 +297,7 @@ The order of the members reaches every axis and facet. On the `fy04_*` calendars
 hel_fy <- hel |>
   filter(datetime >= as.POSIXct("2019-04-01", tz = "UTC"))
 gg_calendar(calendar("fy04_d365"), data = hel_fy, z = "SWGDN",
-            year = 2019, type = "wall") +
-  scale_fill_viridis_c(option = "H") +
+            year = 2019, type = "wall", palette = "H") +
   labs(fill = "W/m2",
        title = "Helsinki solar irradiance, fiscal 2019 (Apr-Mar)")
 ```
