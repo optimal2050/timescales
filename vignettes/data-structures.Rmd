@@ -9,149 +9,162 @@ vignette: >
 ---
 
 ```{r setup, include = FALSE}
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7,
+                      fig.height = 2.6)
 library(timescales)
+knit_print.data.frame <- function(x, ...) {
+  knitr::asis_output(paste(c("", "", knitr::kable(as.data.frame(x),
+    digits = 5, row.names = FALSE), "", ""), collapse = "\n"))
+}
+registerS3method("knit_print", "data.frame", knit_print.data.frame,
+                 envir = asNamespace("knitr"))
+has_gg <- requireNamespace("ggplot2", quietly = TRUE)
 ```
 
 ## The `Calendar` class
 
-`Calendar` is an [S7](https://rconsortium.github.io/S7/) class, a subclass of
-`nestedscales`' `NestedScale`. `S7::prop_names(cal)` lists its properties,
-`cal@timeframes` or `S7::prop(cal, "timeframes")` reads one, and `str(cal)`
-prints them with their size and purpose (with `nestedscales` 0.3.0 or
-later). Four of them carry the calendar:
+`Calendar` is an [S7](https://rconsortium.github.io/S7/) class, a subclass of the `NestedScale` of `nestedscales`. `S7::prop_names(cal)` lists its properties, `cal@timeframes` reads one, and `str(cal)` prints them with their size and purpose.
 
-| Property      | Type                | Purpose                                      |
-|---------------|---------------------|----------------------------------------------|
-| `@leaftable`     | `data.frame`        | One row per timeslice (the terminal cells).      |
-| `@timeframes` | `character`         | Ordered timeframe names, coarsest first (the same value as `@frames`). |
-| `@members`     | `list` of `character` | Ordered members (nodes) per timeframe.     |
-| `@meta`       | `list`              | Free-form metadata (`name`, `desc`, ...).    |
+| property | type | holds |
+|---|---|---|
+| `@leaftable` | `data.frame` | one row per timeslice |
+| `@timeframes` | `character` | the timeframes, coarsest first (the same value as `@frames`) |
+| `@members` | `list` of `character` | the ordered members of each timeframe |
+| `@meta` | `list` | metadata: `name`, `desc`, ... |
+| `@leaf` | `character` | the name of the leaf column, always the finest timeframe |
+| `@attributes`, `@aliases`, `@labels` | `data.frame` | optional member tables, inherited |
 
-The rest are inherited: `@leaf` (the name of the leaf column, always the finest timeframe) and the optional member tables `@attributes`, `@aliases` and `@labels`.
-
-A calendar is a **definition**: the timeslices, the timeframes that group
-them, and the `share`, `weight` and `width` of each timeslice. It holds no data.
-Data stays in ordinary tables with a `timeslice` column and is matched
-to a calendar by the timeslice labels.
+A calendar is a **definition**: the timeslices, the timeframes that group them, and the `share`, `width` and `weight` of each timeslice. It holds no data. Data stays in ordinary tables with a `timeslice` column and is matched to a calendar by the labels.
 
 ```{r}
-cal <- calendar("q4_h24", desc = "Quarter × hour-of-day")
-S7::S7_class(cal)
+cal <- calendar("q4_h24", desc = "Quarter x hour of the day")
+cal
 ```
 
-### `@leaftable`
+```{r, eval = has_gg}
+gg_calendar(cal)
+```
 
-A plain `data.frame` with four numeric columns plus one column per timeframe:
+## `@leaftable`
 
-| Column         | Type         | Required | Notes                                |
-|----------------|--------------|----------|--------------------------------------|
-| *one per timeframe* | `character` | yes | The member of the row at that timeframe. |
-| `share`        | `numeric`    | yes      | `> 0`; one unit of the timeframe, as a fraction of the year. |
-| `width`        | `numeric`    | filled   | `> 0`, in units; default 1.          |
-| `weight`       | `numeric`    | filled   | `>= 0`, repetitions; default 1; 0 leaves the timeslice out. |
-| `total`        | `numeric`    | derived  | `share x width x weight`; sums to `meta$year_fraction`. |
+| column | type | rule |
+|---|---|---|
+| one per timeframe | `character` | the member of the row at that timeframe |
+| `share` | `numeric` | above 0; one unit of the timeframe, as a fraction of the year |
+| `width` | `numeric` | above 0, in units; 1 when not given |
+| `weight` | `numeric` | 0 or more, repetitions; 1 when not given; 0 leaves the timeslice out |
+| `total` | `numeric` | derived: `share x width x weight`; sums to `meta$year_fraction` |
 
 ```{r}
-str(calendar_leaftable(cal))
+head(calendar_leaftable(cal), 3)
 ```
 
-Three numbers state the length of a leaf timeslice. `share` is one unit of its timeframe, as a fraction of the year: one hour of the year for a timeslice counted in hours, and the timeslice's own length for a month, a season, a day or a week. `width` is the length of the timeslice on the time axis, in those units, within its cycle. `weight` is the number of times the timeslice repeats: the days an hour of an average day stands for, or the multiplicity of a sampled timeslice; a weight of 0 leaves the timeslice out. The time a timeslice stands for is `share x width x weight`, kept in the derived column `total`; over the timeslices of positive weight it sums to the part of the year the calendar covers.
+### Share, width and weight
 
-An hour of `d365_h24` is one hour, once. `Q1_h00` of `q4_h24` is one hour repeated on the 90 days of the quarter. The `DAY` block of winter in `s4_hp3` is one hour as its unit, 11 hours wide, on 90 days. A month of `m12` is its own unit, once: its share is its own length. `calendar_width()` gives the same numbers with the unit in hours (`unit_hours` is `share` times the hours of the calendar's year: 8760, or 8784, 8736 and 8640 for a year of 366, 364 and 360 dated days) and their product, the hours the timeslice stands for.
+Three numbers state the length of a timeslice, and their product `total` is the time it stands for.
 
-A leaftable given without `width` and `weight` gets 1 for both, so a table with `share` alone describes timeslices that are their own unit; `total` is always computed. Any finite width above 0 is valid, and a weight is finite and not negative. A timeslice of weight 0 is kept in the calendar and left out of the sample: the calendar holds the whole structure of the year and shows by itself where the gaps are, while coverage, shares and recasts pass the timeslice by. A subset keeps the three numbers of the rows it keeps, and a timeslice of a calendar pruned to a coarser timeframe is its own unit, once.
+| number | meaning | example |
+|---|---|---|
+| `share` | one unit of the timeframe, as a fraction of the year | one hour of the year for a timeslice counted in hours; the month itself for a month |
+| `width` | the length on the time axis, in those units | 11 for the `DAY` block of `s4_hp3` |
+| `weight` | the number of times the timeslice repeats | 90 for an hour of an average winter day; 0 leaves the timeslice out |
 
-The unit of a timeframe may be declared in `meta$units`, in hours by timeframe name: `c(HOUR = 1)`, or 0.25 for a timeframe of quarter-hours. The share of every timeslice of a finest timeframe with a declared unit is that unit, and `width` counts it. A timeframe without one is its own unit. The two forms of one timeslice stand for the same time and give the same recasts and figures: a month as `share` = 744 hours and `width` 1, or as `share` = 1 hour and `width` 744 with `units = c(MONTH = 1)`. A timeframe named `HOUR` has the unit of one hour in every calendar, declared or not; its timeslices are single hours or, as the hour types of `hp3`, blocks several hours wide.
+`calendar_width()` gives the same numbers with the unit in hours, and their product.
 
 ```{r}
-head(calendar_width(cal), 3)
+one <- function(id, timeslice) {
+  w <- calendar_width(calendars[[id]])
+  cbind(calendar = id, timeslice = timeslice,
+        w[match(timeslice, w[[1]]), -1])
+}
+rbind(one("d365_h24", "d015_h12"), one("q4_h24", "Q1_h00"),
+      one("s4_hp3", "WIN_DAY"), one("m12", "m01"))
 ```
 
-A member is a node of the hierarchy: `Q1` at `QUARTER`, `Q1_h00` at `HOUR`. The finest timeframe column is unique and identifies the rows; it is the leaf column, and its values are the leaf timeslices that data tables carry in their `timeslice` column. Member names are composed from the token labels of the path (`Q1` and `h00`), joined by `_`. They are never parsed as text: a label is read through the calendar, which knows the parent each member is nested in.
+- An hour of `d365_h24` is one hour, once.
+- `Q1_h00` of `q4_h24` is one hour repeated on the 90 days of the quarter.
+- The `DAY` block of winter in `s4_hp3` is 11 hours wide, on 90 days.
+- A month of `m12` is its own unit, once.
 
-A timeframe added on top of the chain whose codes cross-cut it (a day/night grouping of the hours, a cluster of days) keeps its own short codes in its column. It may sit anywhere but in the finest position.
+A timeslice of weight 0 stays in the calendar and is left out of the sample: the calendar keeps the whole structure of the year and shows where the gaps are, while coverage, shares and recasts pass the timeslice by. A subset keeps the three numbers of its rows, and a timeslice of a calendar pruned to a coarser timeframe is its own unit, once.
 
-`calendar_from_leaftable()` accepts this table, and also the hand-built form in which each timeframe column holds the bare label of the row (`HOUR` = `h00`, repeated under every quarter); it composes the members itself. A calendar saved by an earlier version, which stored bare labels and a separate `timeslice` column, is read by every function and converted once with `upgrade_calendar()`.
+A timeframe may declare its unit in hours in `meta$units`, for example `c(HOUR = 1)` or 0.25 for quarter-hours; the share of its timeslices is then that unit and `width` counts it. A timeframe without a declared unit is its own unit. `HOUR` has the unit of one hour in every calendar.
 
-### `@timeframes`
+### Members and leaf column
 
-The hierarchy, coarsest first. This sets the column order of `@leaftable`
-and the join order during recasting.
+A member is a node of the hierarchy: `Q1` at `QUARTER`, `Q1_h00` at `HOUR`. The finest timeframe column is unique and identifies the rows; its values are the timeslices that data tables carry. Member names are composed from the token labels of the path, joined by `_`; they are read through the calendar, never parsed as text.
+
+A timeframe whose codes cross-cut the chain (a day and night grouping of the hours, a cluster of days) keeps its own short codes, and may sit anywhere but in the finest position.
+
+`calendar_from_leaftable()` accepts this table, and also one in which each timeframe column holds the bare label (`h00` repeated under every quarter); it composes the members. A calendar saved by an earlier version is read by every function and converted once with `upgrade_calendar()`.
+
+## `@timeframes` and `@members`
 
 ```{r}
 cal@timeframes
-```
-
-### `@members`
-
-The members of each timeframe in the order the calendar uses. This fixes deterministic ordering for downstream sorting and plotting. `calendar_timeslices(cal, timeframe)` returns the same vector.
-
-```{r}
 lengths(cal@members)
 head(cal@members$HOUR)
 ```
 
-The token labels of a timeframe (`h00`..`h23`) are derived from the member names. `join_calendar(tokens = TRUE)` attaches them to a table, and `filter_calendar()` and the navigation functions take them through `token =`:
+`calendar_timeslices(cal, timeframe)` returns the same vector. The token labels of a timeframe (`h00..h23`) are derived from the member names; `join_calendar(tokens = TRUE)` adds them to a table.
 
 ```{r}
 x <- data.frame(timeslice = calendar_timeslices(cal)[c(1, 2, 25)])
 join_calendar(x, cal, timeframes = TRUE, tokens = TRUE)
 ```
 
-### `@meta`
+## `@meta`
 
-A free-form named list. Recognised keys:
+| key | type | default | used by |
+|---|---|---|---|
+| `name` | character | `""` | `print()`, the lookup of `register_calendar_conversion()` |
+| `desc` | character | `""` | `print()` |
+| `year_start` | list | `list(month = 1L, day = 1L)` | `datetime_to_timeslice()`, `expand_calendar()` |
+| `utc_offset_minutes` | integer | `0L` | `datetime_to_timeslice()`, `expand_calendar()`: local time = UTC + offset |
+| `year_fraction` | numeric | `1` | the validator |
+| `year_qualified` | logical | `FALSE` | set by `calendar("y_...")` |
+| `tokens` | named character | | the token of each timeframe, set by `calendar_build()` |
+| `alignment` | named list | | the alignment rule of each timeframe |
+| `coverage_class` | character | | `complete`, `truncated` or `averaged` for a catalog design; `sampled` for a subset |
+| `coverage`, `parent_totals`, `parent_name` | | | set by `filter_calendar()`; read with `calendar_coverage()` |
+| `sampled_from` | list | | the source of a subset; read with `calendar_source()` |
 
-| Key                  | Type      | Default            | Used by                         |
-|----------------------|-----------|--------------------|---------------------------------|
-| `name`               | character | `""`               | `print()`, `register_calendar_conversion()` lookup |
-| `desc`               | character | `""`               | `print()`                       |
-| `year_start`         | list      | `list(month=1L, day=1L)` | `datetime_to_timeslice()` (YDAY/YEAR anchor), `expand_calendar()` (year window) |
-| `utc_offset_minutes` | integer   | `0L`               | `datetime_to_timeslice()`, `expand_calendar()` (local time = UTC + offset) |
-| `year_fraction`      | numeric   | `1`                | validator (`sum(share)`)        |
-| `year_qualified`     | logical   | `FALSE`            | set by `calendar("y_...")`      |
-| `tokens`             | named chr | —                  | provenance: token per timeframe (set by `calendar_build()`) |
-| `alignment`          | named list | —                 | alignment rule per timeframe, seeded by tokens |
-| `coverage_class`     | character | —                  | `complete`, `truncated` or `averaged` for a catalog design; `sampled` for a subset |
-| `coverage`, `parent_totals`, `parent_name` | — | —       | bookkeeping of a subset, set by `filter_calendar()`; read with `calendar_coverage()` |
-| `sampled_from`       | list      | —                  | record of the calendar a subset was taken from (`name`, `id`, and `calendar` when the catalog does not reproduce it), set by `filter_calendar()`; read with `calendar_source()` |
-
-Other entries in `@meta` are preserved untouched.
+Other entries are kept as they are.
 
 ```{r}
 names(cal@meta)
-cal@meta$year_start
 ```
 
-### Coarse and sampled calendars
+## Coarse and sampled calendars
 
-Two kinds of calendar hold fewer timeslices than the year has hours, and the weight of a timeslice tells them apart.
-
-A coarse calendar groups the year: each timeslice stands for every hour grouped into it, and the totals sum to 1. `q4_h24` is one: `Q1_h00` is the first hour of the day, one hour long, and repeats on each of the 90 days of the quarter, which is its weight.
-
-A sampled calendar keeps real hours and leaves most of the year out: each timeslice is one dated hour, there once, and the totals sum to the part of the year that is kept. The hourly timeframe is `HOUR` in both. A timeslice of `HOUR` is one hour long in every calendar (1/8760 of a 365-day year); a calendar that gives it another share is not valid.
+Two kinds of calendar hold fewer timeslices than the year has hours, and the weight tells them apart. A coarse calendar groups the year: `Q1_h00` is one hour that repeats on the 90 days of the quarter, and the totals sum to 1. A sampled calendar keeps real hours and leaves the rest out: each timeslice is one dated hour, there once.
 
 ```{r}
 two_days <- filter_calendar(calendar("d365_h24"), "YDAY", c("d015", "d196"))
-two_days@timeframes
-range(two_days@leaftable$share) * 8760
-cal@timeframes
-range(cal@leaftable$share) * 8760
+one <- function(cal, name) {
+  lt <- calendar_leaftable(cal)
+  data.frame(calendar = name, timeslices = nrow(lt),
+             weight = paste(range(lt$weight), collapse = " to "),
+             covered = sum(lt$total))
+}
+rbind(one(cal, "q4_h24"), one(two_days, "two days of d365_h24"))
 ```
 
-A subset holds a record of its source, the calendar it was taken from, in `@meta$sampled_from`: the name of the source and its identity (`calendar_id()`). A subset of a subset keeps the first record. `calendar_source()` returns the source calendar, rebuilt with `calendar(name)` and checked against the recorded identity; `record = TRUE` returns the record alone. The record does not enter the identity of the subset, which is computed from the leaftable alone.
+```{r, eval = has_gg}
+gg_calendar(two_days, max_segments = 1000)
+```
+
+### The source of a subset
+
+A subset records the calendar it was taken from in `@meta$sampled_from`: its name and identity (`calendar_id()`). `calendar_source()` returns that calendar, rebuilt from the catalog and checked against the identity; `record = TRUE` returns the record. A subset of a subset keeps the first record, and the record does not enter the identity of the subset.
 
 ```{r}
 two_days@meta$sampled_from
-src <- calendar_source(two_days)
-src@meta$name
-nrow(src@leaftable)
-two_days@meta$coverage_class
+calendar_source(two_days)@meta$name
 is.null(calendar_source(cal))
 ```
 
-A source is recorded by name and identity when the catalog reproduces it: its name is a catalog id, and `calendar(name)` gives the same leaftable, members and metadata (the description aside). Any other source cannot be rebuilt from its name, so the record keeps the calendar itself as a third entry, `calendar`: a hand-built calendar, or a catalog design built with another `year_start`, `utc_offset_minutes` or `year_fraction`.
+A source the catalog does not reproduce (a hand-built calendar, or a design built with another `year_start`, `utc_offset_minutes` or `year_fraction`) is kept in the record as the calendar itself.
 
 ```{r}
 shifted <- calendar("d365_h24", utc_offset_minutes = 330L)
@@ -160,32 +173,29 @@ names(one_day@meta$sampled_from)
 identical(calendar_source(one_day), shifted)
 ```
 
-A subset whose record is a name and an identity is written to a definition file by `nestedscales::write_scale()` and read back with its source. One whose record holds the calendar is written as well, but the calendar does not travel in the file: read back, the subset keeps the name and the identity of its source and `calendar_source()` returns `NULL` with a message. Such a subset is saved with `saveRDS()` when its source must be kept.
+`nestedscales::write_scale()` writes a subset with the name and identity of its source, but not the source calendar itself. Read back, a subset whose source is not in the catalog returns `NULL` from `calendar_source()`, with a message; `saveRDS()` keeps such a source.
 
 ## The token registry
 
-Tokens live in an internal environment, populated at load time with
-the built-in set and extensible at run time with `register_calendar_token()`.
+Tokens live in a registry filled at load time with the built-in set; `register_calendar_token()` adds to it.
 
 ```{r}
 list_calendar_tokens()
 ```
 
-A token is a list with two required fields and one optional:
-
-- `timeframe` — one of `CORE_TIMEFRAMES`,
-- `expand` — a zero-argument function returning
-  `data.frame(label, share)` with `share` summing to 1,
-- `alignment` (optional) — one of `ALIGNMENT_RULES`, inherited by
-  calendars built from the token.
+| field | holds |
+|---|---|
+| `timeframe` | one of `CORE_TIMEFRAMES` |
+| `expand` | a function without arguments that returns `data.frame(label, share)`, the shares summing to 1 |
+| `alignment` | optional: one of `ALIGNMENT_RULES`, inherited by calendars built from the token |
 
 ```{r}
 m12 <- get_calendar_token("m12")
 m12$timeframe
-head(m12$expand())
+head(m12$expand(), 3)
 ```
 
-Custom tokens behave identically to built-ins:
+A token of one's own behaves as the built-in ones.
 
 ```{r}
 register_calendar_token("d4q", "YDAY", function() {
@@ -195,35 +205,29 @@ register_calendar_token("d4q", "YDAY", function() {
 calendar_build("d4q", "h24")
 ```
 
-## Construction validity
+## What the validator guarantees
 
-The validator on `Calendar` enforces:
+| part | rule |
+|---|---|
+| leaftable | the required columns are present |
+| leaf column | the finest timeframe column, unique, not empty, named by `@leaf` |
+| numbers | `share > 0`, `width > 0`, `weight >= 0`, all finite |
+| totals | `total` equals `share x width x weight`; its sum equals `meta$year_fraction`, or less when timeslices have weight 0 |
+| units | with a declared unit, and always for `HOUR`, the share of every timeslice of the finest timeframe is that unit |
+| year | `year_start` has a valid `month` and `day`; `utc_offset_minutes` is one integer |
+| members | each `members[[tf]]` holds the values of `leaftable[[tf]]` |
 
-- required columns present in `@leaftable`,
-- the finest timeframe column unique and non-empty, and named by `@leaf`,
-- `share > 0`, `width > 0` and `weight >= 0`, all finite,
-- `total == share x width x weight`, and `sum(total) == meta$year_fraction` (less when timeslices are left out with weight 0),
-- with a declared unit (`meta$units`, and always for `HOUR`), the share of every timeslice of the finest timeframe is that unit,
-- `year_start` carries valid `month` (`1..12`) and `day` (`1..31`),
-- `utc_offset_minutes` is an integer scalar,
-- each `members[[tf]]` is set-equal to `unique(leaftable[[tf]])`.
+A violation is an error at construction, so every `Calendar` is consistent.
 
-Any violation throws at construction time, so every `Calendar`
-instance is internally consistent.
+## What the conversions return
 
-## Conversion outputs
-
-`recast_calendar()` returns a `data.frame` with the same column layout as its
-input — `timeslice` plus the value columns — but with the target
-calendar's timeslice IDs.
+`recast_calendar()` returns a table with the columns of its input, the timeslices being those of the target calendar.
 
 ```{r}
 src <- data.frame(timeslice = sprintf("m%02d", 1:12),
                   load  = seq(100, 210, length.out = 12))
 recast_calendar(src, source = calendar("m12"), target = calendar("q4"),
-       year = 2025, rule = "weighted_mean", by = "day")
+                year = 2025, rule = "weighted_mean", by = "day")
 ```
 
-`datetime_to_timeslice()` is the inverse direction (datetime → timeslice ID)
-and returns a character vector of the same length as the input,
-with `NA` for instants outside the calendar's coverage.
+`datetime_to_timeslice()` returns a character vector as long as its input, with `NA` for instants the calendar does not cover.

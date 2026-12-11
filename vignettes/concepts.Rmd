@@ -9,116 +9,108 @@ vignette: >
 ---
 
 ```{r setup, include = FALSE}
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7,
+                      fig.height = 2.6)
 library(timescales)
+knit_print.data.frame <- function(x, ...) {
+  knitr::asis_output(paste(c("", "", knitr::kable(as.data.frame(x),
+    digits = 5, row.names = FALSE), "", ""), collapse = "\n"))
+}
+registerS3method("knit_print", "data.frame", knit_print.data.frame,
+                 envir = asNamespace("knitr"))
+has_gg <- requireNamespace("ggplot2", quietly = TRUE)
 ```
 
-## Three layers of abstraction
+## Three layers
 
-`timescales` is built around three concentric ideas. Working out from
-the centre:
+| layer | what it is | example |
+|---|---|---|
+| timeframe | a resolution at which a calendar carries labels | `MONTH`, `HOUR` |
+| token | a named recipe for the labels of one timeframe | `m12` = `m01..m12`, `m12a` = `JAN..DEC` |
+| calendar | a partition of the year into labelled timeslices, composed from tokens | `m12_h24` |
 
-1. **Timeframes** — the basic vocabulary (`YEAR`, `MONTH`, `HOUR`, ...).
-2. **Tokens** — named recipes for the labels at one timeframe
-   (e.g. `m12` = `m01..m12`, `m12a` = `JAN..DEC`).
-3. **Calendars** — the actual partition of a year into labelled
-   leaves, formed by composing tokens.
-
-Most users only ever touch layer 3.
+Most work touches calendars only.
 
 ## 1. Timeframes
 
-A *timeframe* is a layer of time resolution at which a calendar can carry labels.
-The package ships with a fixed core set:
+The package has a fixed core set of timeframes.
 
 ```{r}
 CORE_TIMEFRAMES
 ```
 
-The function `as_timeframe()` extracts the value of a chosen timeframe
-from any datetime:
+`as_timeframe()` reads the value of a timeframe from a datetime; `format = "token"` returns it in the label style of the built-in tokens.
 
 ```{r}
 t <- as.POSIXct("2025-04-15 13:45", tz = "UTC")
-as_timeframe(t, "MONTH")
-as_timeframe(t, "MONTH", format = "token")
-as_timeframe(t, "HOUR")
-as_timeframe(t, "WDAY", format = "token")
+data.frame(timeframe = c("MONTH", "HOUR", "WDAY"),
+           value = c(as_timeframe(t, "MONTH"), as_timeframe(t, "HOUR"),
+                     as_timeframe(t, "WDAY")),
+           token = c(as_timeframe(t, "MONTH", format = "token"),
+                     as_timeframe(t, "HOUR", format = "token"),
+                     as_timeframe(t, "WDAY", format = "token")))
 ```
-
-`format = "token"` returns the same label style that the built-in
-tokens use, which is what the calendar machinery needs internally.
 
 ## 2. Tokens
 
-A *token* is a named, reusable recipe for the labels of one timeframe,
-plus each label's within-year share. Tokens are how vocabularies are
-shared across calendars.
+A token is a reusable recipe for the labels of one timeframe and the share of the year of each label. Calendars built from the same token share its vocabulary.
 
 ```{r}
 list_calendar_tokens()
-get_calendar_token("m12")$expand() |> head(3)
-get_calendar_token("h24")$expand() |> head(3)
+head(get_calendar_token("m12")$expand(), 3)
 ```
 
-A few built-ins:
+| token | timeframe | labels | note |
+|---|---|---|---|
+| `d365` | YDAY | `d001..d365` | day of the year; alignment `drop_feb29` |
+| `d360` | YDAY | `d001..d360` | stylised year; alignment `drop_last` |
+| `m12` | MONTH | `m01..m12` | numeric month |
+| `m12a` | MONTH | `JAN..DEC` | abbreviated month |
+| `q4` | QUARTER | `Q1..Q4` | shares by days |
+| `wd7` | WDAY | `MON..SUN` | ISO order |
+| `h24` | HOUR | `h00..h23` | hour of the day, one hour long; the days it repeats on are its weight |
+| `h168` | WHOUR | `h000..h167` | hour of the week, Monday 00:00 = `h000` |
 
-| Token   | Timeframe | Labels              | Notes                           |
-|---------|-----------|---------------------|---------------------------------|
-| `d365`  | YDAY      | `d001..d365`        | day-of-year; aligns `drop_feb29` |
-| `d360`  | YDAY      | `d001..d360`        | stylised year; aligns `drop_last` |
-| `m12`   | MONTH     | `m01..m12`          | numeric month                   |
-| `m12a`  | MONTH     | `JAN..DEC`          | abbreviated month               |
-| `q4`    | QUARTER   | `Q1..Q4`            | day-weighted shares             |
-| `wd7`   | WDAY      | `MON..SUN`          | ISO weekday order               |
-| `h24`   | HOUR      | `h00..h23`          | hour-of-day; one hour long, with the days it repeats on as its weight |
-| `h168`  | WHOUR     | `h000..h167`        | hour-of-week (Mon 00:00 = `h000`) |
+`register_calendar_token()` adds a token.
 
-Custom tokens are added with `register_calendar_token()`, optionally declaring an
-*alignment* rule (see below).
+### Alignment: real years on stylised ones
 
-### Alignment: mapping real years onto stylised ones
+A `d365` calendar has no label for 29 February, and a `d360` calendar none for the last days of December. An alignment rule says what happens to such instants.
 
-A `d365` calendar has no label for Feb 29; a `d360` calendar has none for
-the last days of December. *Alignment rules* (`ALIGNMENT_RULES`) declare
-what happens to such instants: `drop_feb29` (Feb 29 is `NA`, later ydays
-shift down so Dec 31 is still `d365`), `drop_last`, `repeat_last` (clamp
-to the last label — how week 53 folds into `w52`), and `exact` (error).
-Built-in tokens carry sensible defaults; calendars record them in
-`meta$alignment`, and `datetime_to_timeslice()` accepts an override.
+| rule | effect |
+|---|---|
+| `drop_feb29` | 29 February is `NA`; later days shift, so 31 December stays `d365` |
+| `drop_last` | the days past the last label are `NA` |
+| `repeat_last` | they take the last label; week 53 folds into `w52` this way |
+| `exact` | an error |
+
+Built-in tokens carry a default, calendars record it in `meta$alignment`, and `datetime_to_timeslice()` accepts another.
 
 ```{r}
-d365 <- calendar_build("d365")
-datetime_to_timeslice(as.Date(c("2020-02-29", "2020-12-31")), d365)
+datetime_to_timeslice(as.Date(c("2020-02-29", "2020-12-31")),
+                      calendar_build("d365"))
 ```
 
 ## 3. Calendars
 
-A **Calendar** is the actual product of one or more tokens. The leaves
-of the resulting tree are the timeslices the rest of a model refers to.
+A calendar is the product of one or more tokens. The first two constructors compose tokens, a later token nested in the earlier ones; the third takes any table of timeslices, for irregular calendars.
 
-Three constructors, in increasing flexibility:
-
-```{r, eval = FALSE}
-calendar("m12_h24")                    # layer 1: by name
-calendar_build("m12", "h24")           # layer 2: by token list
-calendar_from_leaftable(leaves, ...)      # layer 3: by raw leaf table
+```r
+calendar("q4_h24")
+calendar_build("q4", "h24")
+calendar_from_leaftable(leaves, timeframes = c("QUARTER", "HOUR"))
 ```
-
-The first two compose tokens with a Cartesian product; share is the
-product of per-token shares scaled to `year_fraction`. The third is
-the escape hatch for irregular calendars (e.g. representative weeks
-that intentionally do not cover the full year).
-
-### What the leaves table looks like
 
 ```{r}
 cal <- calendar("q4_h24")
 head(calendar_leaftable(cal), 3)
-cat(nrow(calendar_leaftable(cal)), "leaves, share sums to", sum(calendar_leaftable(cal)$share))
 ```
 
-Each timeframe column holds the **member** of its row at that timeframe. A member is a node of the hierarchy: `Q1` at `QUARTER`, `Q1_h00` at `HOUR`. A later token is nested in the earlier ones, so `HOUR` has 96 members, 24 under each quarter, and the finest timeframe identifies the rows: its members are the leaf timeslices.
+```{r, eval = has_gg}
+gg_calendar(cal)
+```
+
+Each timeframe column holds the **member** of the row at that timeframe: `Q1` at `QUARTER`, `Q1_h00` at `HOUR`. `HOUR` has 96 members, 24 under each quarter, and the members of the finest timeframe are the timeslices.
 
 ```{r}
 calendar_timeslices(cal, "QUARTER")
@@ -126,127 +118,98 @@ head(calendar_timeslices(cal, "HOUR"))
 calendar_parents(cal, "HOUR", "Q3_h05")
 ```
 
-The name a token gives a member inside its parent (`h00`, the hour of the day) is its **token label**. It is not stored; it is read off the member name where it is needed, and the functions that select members accept it through `token =`:
+The name a token gives a member inside its parent (`h00`, the hour of the day) is its **token label**. It is not stored; functions that select members accept it through `token =`.
 
 ```{r}
 calendar_timeslices(filter_calendar(cal, "HOUR", token = "h00"))
-calendar_parents(cal, "HOUR", token = "h00")
 ```
 
-### Two kinds of calendar: coarse and sampled
+### Coarse and sampled calendars
 
-A calendar with fewer timeslices than the year has hours is reduced in one of two ways, and the two are not the same object.
+A calendar with fewer timeslices than the year has hours is reduced in one of two ways.
 
-A **coarse** calendar groups the year. Every hour of the year belongs to one of its timeslices, and a timeslice stands for all the hours grouped into it. `q4_h24` has 96 timeslices: `Q1_h00` is the first hour of the day on each of the 90 days of the first quarter: one hour (`share`) repeated 90 times (`weight`), 90 hours out of 8760 in all (`total`). The totals sum to 1, and nothing of the year is left out.
-
-A **sampled** calendar keeps real hours and leaves most of the year out. Twelve days taken from `d365_h24` hold 288 timeslices as well, but each is one dated hour, 1/8760 of the year, there once, and the totals sum to 288/8760. The timeframe is `HOUR` in both: a timeslice of it is one hour long in every calendar, and the weight tells an hour that repeats from one that is dated.
+| | coarse | sampled |
+|---|---|---|
+| what it does | groups the year: every hour belongs to a timeslice | keeps real hours and leaves the rest of the year out |
+| example | `m12_h24`: an average day per month | twelve days taken from `d365_h24` |
+| a timeslice | one hour of the day, repeated on the days of the month (`weight`) | one dated hour, there once |
+| totals | sum to 1 | sum to the part of the year kept |
 
 ```{r}
 coarse <- calendar("m12_h24")
 days <- sprintf("d%03d", c(15, 46, 74, 105, 135, 166, 196, 227, 258, 288,
                            319, 349))
 sampled <- filter_calendar(calendar("d365_h24"), "YDAY", days)
-
-calendar_timeframes(coarse)
-calendar_timeframes(sampled)
-c(coarse = nrow(calendar_leaftable(coarse)),
-  sampled = nrow(calendar_leaftable(sampled)))
-range(calendar_leaftable(coarse)$share) * 8760    # one hour in both
-range(calendar_leaftable(sampled)$share) * 8760
-range(calendar_leaftable(coarse)$weight)          # the days an hour repeats
-range(calendar_leaftable(sampled)$weight)
-c(coarse = sum(calendar_leaftable(coarse)$total),
-  sampled = sum(calendar_leaftable(sampled)$total))
+one <- function(cal, name) {
+  lt <- calendar_leaftable(cal)
+  data.frame(calendar = name, timeslices = nrow(lt),
+             hours_per_timeslice = unique(round(lt$share * 8760, 6)),
+             weight_min = min(lt$weight), weight_max = max(lt$weight),
+             covered = sum(lt$total))
+}
+rbind(one(coarse, "coarse"), one(sampled, "sampled"))
 ```
 
-The token `h24` gives the timeframe `HOUR` in both: with weight 1 after a token of dated days (`d360`, `d364`, `d365`, `d366`) and in the `m12_md*` designs, which enumerate dated days by month and day, and with the days the hour stands for as its weight after anything else. The hour of the day is read the same way from either:
+The figure of the sample is drawn against the calendar it was taken from; the hours left out are empty.
+
+```{r, eval = has_gg}
+gg_calendar(sampled, max_segments = 1000)
+```
+
+The timeframe is `HOUR` in both, and the hour of the day is read the same way.
 
 ```{r}
 tsl2hour("m04_h20", coarse)
 tsl2hour("d105_h20", sampled)
 ```
 
-A sampled calendar records where it comes from. `filter_calendar()` and `[` record the name and the identity of the calendar they subset, and `calendar_source()` returns that calendar, rebuilt from the catalog; a subset of a subset keeps the first record. A source the catalog does not reproduce (a hand-built calendar, a catalog design built with another year start or UTC offset) is kept in the record as an object. The source is what places the sampled timeslices in the year. The coverage class of a subset is `sampled`, whatever the class of its source.
+A sampled calendar records its source: `filter_calendar()` and `[` store the name and identity of the calendar they subset, and `calendar_source()` returns it. The coverage class of a subset is `sampled`.
 
 ```{r}
 calendar_source(sampled, record = TRUE)
-src <- calendar_source(sampled)
-S7::prop(src, "meta")$name
 calendar_coverage(sampled)
-summary(sampled)
 ```
 
 ## 4. Recasting between calendars
 
-Conversion is the central verb. The same `recast_calendar()` function handles
-upsampling, downsampling, and irregular-to-irregular mappings, given
-that both calendars cover the same year fraction.
+`recast_calendar()` converts values between two calendars: up, down, or between irregular ones.
 
 ```{r}
-cal_m <- calendar("m12")     # source: monthly
-cal_q <- calendar("q4")      # target: quarterly
-
+cal_m <- calendar("m12")
+cal_q <- calendar("q4")
 monthly <- data.frame(
   timeslice = calendar_timeslices(cal_m),
   load  = c(120, 118, 105,  92,  85,  88,  95, 100,  98,  90, 105, 122)
 )
-
 recast_calendar(monthly, source = cal_m, target = cal_q, year = 2025,
-       rule = "weighted_mean", by = "day")
+                rule = "weighted_mean", by = "day")
 ```
 
 ### The base calendar and the route
 
-Every conversion routes `A -> base -> B` through the **base calendar** —
-the 1:1 datetime grid built by `base_calendar()` (one row per hour, day,
-15 minutes, ... of real time; the data column is always `datetime`).
-Source values are projected *down* to the grid, then aggregated *up* to
-target timeslices, so aggregation and disaggregation are one operation.
-The route is collapsed once into a small crosswalk table —
-`calendar_map_between(from, to, year)` — and every conversion is then a single
-join-and-aggregate pipeline over it, which is what lets the converters
-run unchanged on a `data.frame`, tibble, `data.table`, or an arrow
-dataset (lazy inputs return uncollected queries).
+Every conversion passes through the **base calendar**, the grid of real time built by `base_calendar()`: one row per hour, day or quarter-hour. Source values go down to the grid and are aggregated up to the target, so aggregation and disaggregation are one operation. The route is collapsed into a small crosswalk, `calendar_map_between(from, to, year)`, and a conversion is one join against it; this is why the same code runs on a `data.frame`, a `data.table` or an arrow dataset.
 
-The two halves of the route are public: `recast_to_datetime(x, cal)` takes
-timeslice-keyed data down to datetime rows, `recast_from_datetime(x, cal)`
-brings datetime rows up into any calendar, and
-
-```r
-recast_calendar(x, from, to, year) ==
-  recast_from_datetime(recast_to_datetime(x, from, year), to)
+```{r}
+head(calendar_map_between(cal_m, cal_q, year = 2025), 4)
 ```
 
-Direct routes between two named calendars can bypass the grid: register
-a function with `register_calendar_conversion()` or an exact crosswalk table with
-`register_calendar_map_between()`.
+The halves of the route are exported: `recast_to_datetime()` takes timeslice data down to datetime rows, and `recast_from_datetime()` brings datetime rows up into a calendar. A direct route between two named calendars can replace the grid: `register_calendar_conversion()` takes a function, `register_calendar_map_between()` an exact crosswalk.
 
 ### Aggregation rules
 
-The rules (`CALENDAR_RULES`) define behaviour in both directions:
+| rule | down (timeslice to grid) | up (grid to timeslice) |
+|---|---|---|
+| `weighted_mean` | copy | mean weighted by the declared `share` |
+| `sum` | split among the grid points | sum; totals are kept |
+| `mean` | copy | plain mean over time |
+| `copy` | copy | the common value; an error if not constant |
+| `sd` | copy | spread of the fine values |
 
-| Rule              | Down (timeslice → grid)      | Up (grid → timeslice)                    |
-|-------------------|------------------------------|------------------------------------------|
-| `weighted_mean`   | copy                         | mean weighted by declared `share` (default) |
-| `sum`             | split across grid points     | sum — **totals are conserved**           |
-| `mean`            | copy                         | plain (time-weighted) mean               |
-| `copy`            | copy                         | the common value; error if not constant  |
-| `sd`              | copy                         | spread of the fine signal                |
+`weighted_mean` and `mean` differ where the declared shares of a calendar differ from the real time it covers. `register_calendar_rule()` sets a default per column. Grid points one of the calendars does not cover follow `na_action`: `"drop"` (with a warning), `"error"`, or `"keep"` (a row with an `NA` timeslice, so totals are kept).
 
-`weighted_mean` and `mean` differ exactly when a calendar's declared
-shares differ from its real-time coverage. Per-parameter defaults can be
-registered with `register_calendar_rule()`. Grid points not covered by one of
-the calendars are governed by `na_action = "drop"` (warns), `"error"`,
-or `"keep"` (an explicit `NA` row that conserves totals).
+### Joining calendars to data
 
-### Attaching calendars to data
-
-`join_calendar(x, cal)` attaches a calendar to a dataset as a
-timeslice-label column **named after the calendar** (`meta$name`), from
-either a `datetime` column (labels computed on the base grid) or an
-existing timeslice column. Because each calendar attaches under its own
-name, several calendars coexist on one dataset — and a dataset carrying
-two label columns is itself a direct crosswalk between those calendars:
+`join_calendar()` adds a label column named after the calendar, from a `datetime` column or an existing timeslice column. Several calendars can be joined to one table, which is then a crosswalk between them.
 
 ```{r}
 xt <- data.frame(datetime = seq(as.POSIXct("2025-01-01", tz = "UTC"),
@@ -256,50 +219,35 @@ xt <- join_calendar(xt, calendar("q4_h24"))
 head(xt, 3)
 ```
 
-### Within-calendar aggregation and the ANNUAL root
+### Aggregation within a calendar
 
-Every calendar has an implicit whole-year root named `ANNUAL`.
-`prune_calendar()` truncates a calendar at one of its own timeframes,
-and `recast_calendar()` accepts a timeframe name for `target=`:
+Every calendar has a root named `ANNUAL`. `recast_calendar()` accepts a timeframe of the source calendar as `target`, and `prune_calendar()` cuts a calendar at one of its timeframes.
 
 ```{r}
-cal <- calendar("q4_h24")
 x <- data.frame(timeslice = calendar_timeslices(cal), energy = 1)
-recast_calendar(x, cal, target = "ANNUAL", year = 2025, rule = "sum")
+recast_calendar(x, cal, target = "QUARTER", year = 2025, rule = "sum")
 ```
 
-## The *scales naming lattice (glossary)
+## The naming lattice of the scales packages
 
-The sibling packages `timescales` (time) and `geoscales` (space) share one
-vocabulary; no word changes meaning between the packages.
+`timescales` (time) and `geoscales` (space) share one vocabulary; no word changes meaning between the packages.
 
 | term | definition | timescales | geoscales | energyRt |
 |---|---|---|---|---|
 | frame | a named axis of resolution; the ordered frames form the hierarchy, coarsest first, with an implicit root | `@timeframes` | `@geoframes` | `commodity@timeframe` / `@geoframe` |
-| members | the items of a frame: the nodes of the hierarchy at that frame, ordered and unique within it (`"d015"` at `YDAY`, `"d015_h00"` at `HOUR`; region codes). The members of the finest frame are the leaves | `@members[[tf]]` | `@members[[gf]]` | `@timeframes[[f]]` entries |
-| member name | identity of a member. The naming rule: time COMPOSES (token labels `_`-joined, coarsest to finest: `"d015_h00"`); space AUTHORS (the member is the ID, in its geoframe) | `leaftable[[tf]]` | `leaftable[[gf]]` | `@timeframes[[f]]` entries |
-| token label | the name a token gives a member inside its parent (`"h00"`, the hour of the day). Derived from the member name, never stored; selected with `token =`, attached by `join_calendar(tokens = TRUE)` | derived | — | timetable columns |
-| leaftable | the leaf enumeration: one row per leaf — its member at every frame, plus weights; the finest frame column is the leaf column | `@leaftable` | `@leaftable` | `calendar@timetable` (legacy name; holds token labels per frame) |
-| nodes at frame f | the members of f, which are the leaves of the object pruned at f (`prune_calendar()` / `prune_geoscale()`) | `calendar_timeslices(x, f)` | derived | stored (cached view) |
-| share / width / weight | time: `share` = one unit of the timeframe as a fraction of the year, `width` = the length in units, `weight` = the times the timeslice repeats; their product `total` is the part of the whole, sums to coverage and aggregates by SUM (universal). energyRt's share-weighted-mean parent rule is the solver-facing one | `share`, `width`, `weight`, `total` columns | named weight columns, share derived | `timeslice_share` |
-| tokens / providers | domain-specific generators (grammar rules / data sources); deliberately separate concepts | token registry | provider registry | — |
-| year-qualified calendar | YEAR as an explicit timeframe (`y2020_m01_h00`). Deferred: year stays an external dimension — the pair `(year, timeslice)` — matching what the solver consumes; `meta$year_qualified` reserves the flag | flag only | — | year = model dimension |
+| members | the nodes of the hierarchy at one frame, ordered and unique within it (`"d015"` at `YDAY`, `"d015_h00"` at `HOUR`); the members of the finest frame are the leaves | `@members[[tf]]` | `@members[[gf]]` | `@timeframes[[f]]` entries |
+| member name | the identity of a member. Time composes it (token labels joined by `_`: `"d015_h00"`); space authors it (the member is the ID, in its geoframe) | `leaftable[[tf]]` | `leaftable[[gf]]` | `@timeframes[[f]]` entries |
+| token label | the name a token gives a member inside its parent (`"h00"`); derived from the member name, selected with `token =` | derived | none | timetable columns |
+| leaftable | one row per leaf: its member at every frame, and the weights; the finest frame column identifies the rows | `@leaftable` | `@leaftable` | `calendar@timetable` |
+| nodes at frame f | the members of f, the leaves of the object pruned at f | `calendar_timeslices(x, f)` | derived | stored |
+| share / width / weight | `share` is one unit of the timeframe as a fraction of the year, `width` the length in units, `weight` the repetitions; their product `total` sums to the coverage and aggregates by sum | `share`, `width`, `weight`, `total` | named weight columns, share derived | `timeslice_share` |
+| tokens / providers | generators specific to the domain: grammar rules, data sources | token registry | provider registry | none |
+| year-qualified calendar | the year as a timeframe (`y2020_m01_h00`); deferred, the year stays an external dimension | flag only | none | year = model dimension |
 
-The route halves are named per domain: `recast_to_datetime()` /
-`recast_from_datetime()` route through the base datetime grid;
-`recast_to_geoatoms()` / `recast_from_geoatoms()` route through the leaf
-layer. Both compose into their package's fused `recast_*()` verb, and both
-packages resolve aggregation rules the same way: explicit `rule=`, then the
-registry, then an error — never a silent fallback.
+The halves of a route are named per domain: `recast_to_datetime()` and `recast_from_datetime()` pass through the base datetime grid, `recast_to_geoleaves()` and `recast_from_geoleaves()` through the leaf layer. Both packages resolve a rule in the same order: `rule=`, then the registry, then an error.
 
 ## Design boundaries
 
-- **Year-bounded calendars, multi-year base.** A calendar describes one
-  model year (or a fraction of one); the base instant grid
-  (`base_calendar()`) spans real multi-year time, which is how leap
-  years stay representable. Multi-year horizons remain a future layer.
-- **Label-stable.** A calendar's timeslice IDs and ordering are fixed at
-  construction time. Conversions never mutate them.
-- **Explicit registries only.** Constructors return values; the token,
-  rule, and conversion registries change behaviour only through
-  explicit registration.
+- **A calendar covers one year; the base grid spans many.** The grid of `base_calendar()` runs over real time, which keeps leap years representable. Horizons of several years are a later layer.
+- **Stable labels.** The timeslices of a calendar and their order are fixed at construction; conversions do not change them.
+- **Explicit registries only.** The token, rule and conversion registries change behaviour only through registration.

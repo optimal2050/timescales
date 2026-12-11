@@ -9,227 +9,214 @@ vignette: >
 ---
 
 ```{r setup, include = FALSE}
-knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7,
+                      fig.height = 3)
 library(timescales)
 library(dplyr, warn.conflicts = FALSE)
+knit_print.data.frame <- function(x, ...) {
+  knitr::asis_output(paste(c("", "", knitr::kable(as.data.frame(x),
+    digits = 5, row.names = FALSE), "", ""), collapse = "\n"))
+}
+registerS3method("knit_print", "data.frame", knit_print.data.frame,
+                 envir = asNamespace("knitr"))
+has_gg <- requireNamespace("ggplot2", quietly = TRUE)
 has_dt <- requireNamespace("data.table", quietly = TRUE) &&
   requireNamespace("dtplyr", quietly = TRUE)
 ```
 
-## The toolkit at a glance
+## The verbs
 
 | verb | direction | what it does |
 |---|---|---|
-| `datetime_to_timeslice()` | datetimes → labels | cut a datetime vector to a calendar's timeslice IDs |
-| `expand_calendar()` | calendar → grid | enumerate the base datetime grid of a model year |
-| `join_calendar()` | calendar → columns | *attach* labels, timeframe columns, share/weight to a table (no aggregation) |
-| `recast_calendar()` | calendar A → calendar B | *convert* values between two resolutions, one rule per column |
-| `recast_to_datetime()` / `recast_from_datetime()` | the route halves | project down to the base grid / aggregate up from it |
-| `calendar_map_between()` | A → B crosswalk | the conversion, materialised as a small table |
-| `register_calendar_rule()` / `register_calendar_map_between()` / `register_calendar_conversion()` | registries | per-column rules, exact crosswalks, functional overrides |
+| `datetime_to_timeslice()` | datetimes to labels | the timeslice of each instant |
+| `expand_calendar()` | calendar to grid | the datetime grid of a model year |
+| `join_calendar()` | calendar to columns | adds labels, timeframe columns, share and weight to a table; no aggregation |
+| `recast_calendar()` | calendar A to calendar B | converts values between resolutions, one rule per column |
+| `recast_to_datetime()`, `recast_from_datetime()` | the halves of the route | down to the base grid, up from it |
+| `calendar_map_between()` | crosswalk A to B | the conversion as a small table |
+| `register_calendar_rule()`, `register_calendar_map_between()`, `register_calendar_conversion()` | registries | rules per column, exact crosswalks, functions that replace a conversion |
 
-Everything below runs on the shipped `merra2_cities` sample (twelve
-cities × 8,760 hours of 2019) in tidyverse style — data flows through
-`|>`, and every verb accepts a `data.frame`, tibble, `data.table`,
-dtplyr, or arrow input (see [Backends](#backends)).
+The examples use the `merra2_cities` sample shipped with the package: twelve cities, the 8,760 hours of 2019. Every verb accepts a `data.frame`, tibble, `data.table`, dtplyr or arrow input (see [Backends](#backends)).
 
 ## From datetimes to timeslices
 
-`datetime_to_timeslice()` is the entry point: it applies the calendar's
-alignment rules and returns the timeslice ID each instant falls in
-(instants the calendar does not cover come back `NA`):
+`datetime_to_timeslice()` applies the alignment rules of the calendar and returns the timeslice each instant falls in, or `NA` where the calendar does not cover it.
 
 ```{r}
 cal <- calendars$m12_h24
-
 merra2_cities |>
   mutate(timeslice = datetime_to_timeslice(datetime, cal)) |>
   select(city, datetime, timeslice, T10M) |>
   head(3)
 ```
 
-The inverse view is `expand_calendar()`: one row per base-grid point of
-a model year, with the timeslice that point belongs to — the
-year-aware, leap-aware grid every conversion routes through:
+`expand_calendar()` goes the other way: one row per point of the base grid of a model year, with its timeslice. Every conversion passes through this grid.
 
 ```{r}
 expand_calendar(calendars$m12, year = 2020, by = "day") |> head(3)
 ```
 
-## Attaching a calendar to a table
+## Joining a calendar to a table
 
-`join_calendar()` *decorates* rather than converts: it adds a label
-column **named after the calendar**, plus optional timeframe columns and
-share/weight, all `"<name>."`-prefixed. Keys are auto-detected — a
-column named like the calendar, else `timeslice`, else a `datetime`
-column (labels then computed on the base grid). A timeframe column holds the member of the row at that timeframe (`m01_h00` at `HOUR`); `tokens = TRUE` adds the token label (`h00`) as `"<name>.token.<TIMEFRAME>"`:
+A panel of means by city and timeslice serves the rest of the article.
 
 ```{r}
 panel <- merra2_cities |>
   mutate(timeslice = datetime_to_timeslice(datetime, cal)) |>
   summarise(across(c(T10M, SWGDN), mean), .by = c(city, timeslice))
+head(panel, 3)
+```
 
+```{r, eval = has_gg}
+gg_calendar(cal, data = filter(panel, city == "Helsinki"), z = "T10M",
+            type = "heatmap", palette = "H")
+```
+
+`join_calendar()` adds columns and converts nothing: a label column named after the calendar and, on request, the timeframe columns and the share and weight, all prefixed with the name. The key is found by name: a column named like the calendar, else `timeslice`, else a `datetime` column.
+
+```{r}
 panel |>
   join_calendar(cal, timeframes = TRUE, meta = TRUE) |>
   head(3)
 ```
 
-Because every calendar attaches under its own name, several can coexist
-on one dataset — and a table carrying two label columns is itself an
-empirical crosswalk between those calendars:
+A timeframe column holds the member of the row (`m01_h00` at `HOUR`); `tokens = TRUE` adds the token label (`h00`) as `"<name>.token.<TIMEFRAME>"`.
+
+Since each calendar joins under its own name, several can sit on one table, which is then a crosswalk between them. Existing columns are never overwritten; a clash is an error.
 
 ```{r}
-two <- merra2_cities |>
+merra2_cities |>
   filter(city == "Helsinki") |>
   join_calendar(calendars$m12_h24) |>
-  join_calendar(calendars$q4_hp3)
-two |> select(datetime, m12_h24, q4_hp3) |> head(3)
+  join_calendar(calendars$q4_hp3) |>
+  select(datetime, m12_h24, q4_hp3) |>
+  head(3)
 ```
-
-Existing columns are never overwritten — a clashing attach errors
-instead.
 
 ## Recasting between calendars
 
-`recast_calendar()` converts values from one calendar to another —
-aggregation and disaggregation are the same operation, routed
-`A -> base -> B` through the shared grid. Three rules apply:
+`recast_calendar()` converts values from one calendar to another. Aggregation and disaggregation are one operation, routed through the base grid. Three rules apply.
 
-**1. One rule per value column, and the rule is mandatory.** Pass
-`rule=` for all columns, or register per-column rules once; a column
-with neither errors — a silently guessed rule is a silent unit error.
+**1. One rule per value column, and it is mandatory.** `rule=` serves all columns of a call; a rule registered for a column name serves every call. Here temperature is intensive and irradiance stands for an extensive quantity.
 
 ```{r}
-register_calendar_rule("T10M",  "weighted_mean")   # intensive: temperature
-register_calendar_rule("SWGDN", "sum")             # extensive proxy: energy
-
-q <- panel |>
-  recast_calendar(cal, calendars$q4, year = 2019)
+register_calendar_rule("T10M",  "weighted_mean")
+register_calendar_rule("SWGDN", "sum")
+q <- recast_calendar(panel, cal, calendars$q4, year = 2019)
 head(q, 4)
 ```
 
 | rule | meaning |
 |---|---|
-| `sum` | conserve totals (split down, sum up) |
-| `weighted_mean` | share-weighted mean (declared `share`s) |
-| `mean` | plain time-weighted mean over grid points |
-| `copy` | constant within the target, error otherwise |
-| `sd` | dispersion over grid points (aggregation only) |
+| `sum` | totals are kept: split going down, summed going up |
+| `weighted_mean` | mean weighted by the declared shares |
+| `mean` | plain mean over the grid points |
+| `copy` | the common value within the target; an error otherwise |
+| `sd` | dispersion over the grid points; up only |
 
-**2. Identifier columns ride along.** Columns that are neither the key
-nor values (here `city`) are grouping columns, so panel data converts
-in one call — and totals conserve *per group*:
-
-```{r}
-annual <- panel |>
-  select(city, timeslice, SWGDN) |>
-  recast_calendar(cal, target = "ANNUAL", year = 2019)
-annual
-
-# the same totals, straight from the panel:
-panel |> summarise(SWGDN = sum(SWGDN), .by = city)
+```{r, eval = has_gg}
+library(ggplot2)
+ggplot(q, aes(timeslice, T10M, group = city, colour = city)) +
+  geom_line() +
+  scale_colour_viridis_d(option = "H", end = 0.8) +
+  labs(x = NULL, y = "degC") +
+  theme_calendar()
 ```
 
-(`target =` also accepts a timeframe name of the source calendar — the
-within-calendar aggregation shortcut, `"ANNUAL"` being the root.)
+**2. Identifier columns stay.** Columns that are neither the key nor values (here `city`) group the result, so a panel converts in one call and totals are kept per group. `target` also accepts a timeframe of the source calendar, `"ANNUAL"` being the root.
 
-**3. Coverage is explicit.** Grid points the target does not cover are
-dropped with a warning by default; `na_action = "keep"` retains them as
-an explicit `NA`-timeslice row so totals conserve, and
-`na_action = "error"` refuses. Materialised results always return the
-FULL target vocabulary (with `NA` where nothing landed), so downstream
-joins see a stable schema.
+```{r}
+panel |>
+  select(city, timeslice, SWGDN) |>
+  recast_calendar(cal, target = "ANNUAL", year = 2019) |>
+  left_join(summarise(panel, from_panel = sum(SWGDN), .by = city),
+            by = "city") |>
+  head(4)
+```
+
+**3. Coverage is explicit.** Grid points the target does not cover follow `na_action`.
+
+| `na_action` | effect |
+|---|---|
+| `"drop"` (default) | dropped, with a warning |
+| `"keep"` | a row with an `NA` timeslice, so totals are kept |
+| `"error"` | the call stops |
+
+The result holds every timeslice of the target, with `NA` where nothing landed.
 
 ```{r, include = FALSE}
 clear_calendar_rules()
 ```
 
-## The route halves
+## The halves of the route
 
-`recast_calendar()` is the fused route; its halves are public.
-`recast_to_datetime()` projects timeslice data DOWN to the base grid
-(extensive columns split so totals conserve; a `weight` column carries
-the source shares), and `recast_from_datetime()` aggregates
-datetime-keyed rows UP into any calendar — their composition is exactly
-`recast_calendar()`:
+`recast_to_datetime()` takes timeslice data down to the base grid: extensive columns are split so that totals are kept, and a `weight` column carries the source shares.
 
 ```{r}
 m <- data.frame(timeslice = sprintf("m%02d", 1:12), energy = 1:12)
-
-g <- m |>
-  recast_to_datetime(calendars$m12, year = 2019, rule = "sum", by = "day")
+g <- recast_to_datetime(m, calendars$m12, year = 2019, rule = "sum",
+                        by = "day")
 head(g, 2)
-sum(g$energy)                      # 78 -- conserved on the grid
-
-g |>
-  recast_from_datetime(calendars$q4, rule = "sum", by = "day")
+sum(g$energy)
 ```
 
-The halves serve operations *on the grid* between the two ends —
-joining weather covariates by datetime, filtering a season out,
-resampling — with conservation guarantees intact.
+`recast_from_datetime()` brings datetime rows up into any calendar. The two together are `recast_calendar()`.
 
-## The crosswalk, inspectable and overridable
+```{r}
+recast_from_datetime(g, calendars$q4, rule = "sum", by = "day")
+```
 
-Every recast is a join against a small crosswalk table — one row per
-overlapping timeslice pair with grid counts and share weights.
-`calendar_map_between()` exposes it:
+Between the halves the data is on the grid, where weather covariates can be joined by datetime, a season filtered out, or the series resampled.
+
+## The crosswalk
+
+Every recast is a join against a small crosswalk: one row per pair of overlapping timeslices, with the counts of grid points and the share weights.
 
 ```{r}
 calendar_map_between(calendars$m12, calendars$q4, year = 2019) |> head(4)
 ```
 
-When an exact correspondence is known (hand-audited concordances,
-provably nested designs), `register_calendar_map_between()` short-circuits the
-grid derivation for that pair; `register_calendar_conversion()` goes one step
-further and replaces the whole conversion with a supplied function. Both are
-keyed by calendar names, like the attach.
+Where an exact correspondence is known, `register_calendar_map_between()` replaces the derived crosswalk for that pair, and `register_calendar_conversion()` replaces the whole conversion with a function. Both are keyed by the names of the calendars.
 
 ## Backends
 
-The verbs above are single dplyr pipelines, so the SAME code runs over
-an in-memory `data.frame`/tibble, a `data.table` (via dtplyr), or an
-arrow Dataset/query. Eager inputs come back in their own class; lazy
-inputs return the *uncollected query* unless `collect = TRUE`:
+The verbs are single dplyr pipelines, so the same code runs on a `data.frame` or tibble, a `data.table` (through dtplyr) or an arrow dataset or query.
+
+| input | result |
+|---|---|
+| `data.frame`, tibble, `data.table` | the same class, with every timeslice of the target |
+| dtplyr or arrow query | the query, not collected unless `collect = TRUE`; the timeslices observed only |
 
 ```{r, eval = has_dt}
-dt <- data.table::as.data.table(panel)
-
+dt <- data.table::as.data.table(select(panel, city, timeslice, SWGDN))
 dt |>
   recast_calendar(cal, calendars$q4, year = 2019, rule = "sum") |>
-  class()                          # data.table in, data.table out
+  class()
+```
 
+```{r, eval = has_dt}
 lazy <- dtplyr::lazy_dt(dt) |>
   recast_calendar(cal, calendars$q4, year = 2019, rule = "sum")
-class(lazy)                        # the query, not the result
+class(lazy)
 head(as.data.frame(dplyr::collect(lazy)), 3)
 ```
 
-Two contract details for lazy sources (dtplyr, arrow):
-results carry the *observed* target timeslices only — the
-full-vocabulary completion happens on materialisation — and the
-calendar side of every join is a small in-memory frame, so an on-disk
-arrow dataset is never pulled into memory for the calendar arithmetic.
+The calendar side of every join is a small table in memory, so an arrow dataset on disk is not read into memory for the arithmetic.
 
-## Across dimensions
+## Time and space in one pipeline
 
-The bare `recast()` generic dispatches on the scale object, so one verb
-chains time and space when the sibling package geoscales is loaded:
+The generic `recast()` dispatches on the scale object, so one verb chains time and space when geoscales is loaded. The example is not run here.
 
-```{r, eval = FALSE}
+```r
 x |>
   recast(cal_hourly, cal_monthly, year = 2021, rule = "sum") |>
-  recast(gs, target = "r32o11", rule = "sum")     # a geoscales Geoscale
+  recast(gs, target = "state", rule = "sum")
 ```
 
-Same contract on both sides: explicit rules (never a silent fallback),
-identifier columns preserved, the same backends accepted.
+The contract is the same on both sides: explicit rules, identifier columns kept, the same backends.
 
 ## Further reading
 
-- [Concepts](concepts.html) — why the route always goes through the
-  base grid, and the shared *scales naming lattice.
-- [Calendar catalog](calendars.html) — the 43 shipped designs, by
-  family.
-- [Visualization](visualization.html) — the same pipelines flowing into
-  ggplot2.
+- [Concepts](concepts.html): why the route passes through the base grid, and the shared vocabulary.
+- [Calendar catalog](calendars.html): the 43 designs shipped, by family.
+- [Visualization](visualization.html): the same pipelines in ggplot2.
