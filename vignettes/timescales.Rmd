@@ -95,12 +95,58 @@ The rule is mandatory, given per call or registered per column with `register_ca
 
 ### 5. Draw data on a calendar
 
-With `data` and `z`, the heat map lays the timeslices out by their timeframes: months across, hours of the day up.
+A load by timeslice serves as the example: higher in winter, and higher in the afternoon. `join_calendar()` adds the month and the hour of the day of each timeslice; `x` keeps the two columns the figures need.
 
 ```{r, eval = has_gg}
-x <- data.frame(timeslice = calendar_timeslices(cal))
-x$load <- 80 + 40 * sin(seq(0, 6 * pi, length.out = nrow(x)))
+library(ggplot2)
+xt <- data.frame(timeslice = calendar_timeslices(cal)) |>
+  join_calendar(cal, timeframes = TRUE, tokens = TRUE)
+month <- as.integer(factor(xt$m12_h24.MONTH))
+hour  <- as.integer(xt$m12_h24.token.HOUR) - 1
+xt$load <- 100 + 20 * cos(2 * pi * (month - 1) / 12) +
+  30 * sin(2 * pi * (hour - 9) / 24)
+x <- xt[c("timeslice", "load")]
+head(xt[c("timeslice", "m12_h24.MONTH", "m12_h24.token.HOUR", "load")], 3)
+```
+
+The same 288 values in five views. As one line, in the order of the timeslices:
+
+```{r, eval = has_gg, fig.height = 2.4}
+ggplot(x, aes(seq_along(load), load)) +
+  geom_line() +
+  labs(x = "timeslice", y = "load") +
+  theme_calendar()
+```
+
+As one line per month over the hours of the day:
+
+```{r, eval = has_gg}
+ggplot(xt, aes(m12_h24.token.HOUR, load, group = m12_h24.MONTH,
+              colour = m12_h24.MONTH)) +
+  geom_line() +
+  scale_colour_viridis_d(option = "H") +
+  scale_x_discrete(breaks = calendar_breaks(8)) +
+  labs(x = "hour", y = "load", colour = "month") +
+  theme_calendar()
+```
+
+As a heat map, the months across and the hours of the day up:
+
+```{r, eval = has_gg}
 gg_calendar(cal, data = x, z = "load", type = "heatmap", palette = "H")
+```
+
+On the bands of the calendar, each filled with the load averaged to its timeframe:
+
+```{r, eval = has_gg}
+gg_calendar(cal, data = x, z = "load", year = 2025, palette = "H")
+```
+
+And on the planes of the stack:
+
+```{r, eval = has_gg, fig.height = 4}
+gg_calendar(cal, data = x, z = "load", year = 2025, palette = "H",
+            type = "stack")
 ```
 
 `vignette("visualization")` covers the layers, the wall calendar, profiles and duration curves.
