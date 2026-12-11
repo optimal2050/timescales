@@ -319,7 +319,10 @@ calendar_layout <- function(x, annual = TRUE) {
 #' @param fill Icicle: what drives the structure fill, `"order"`
 #'   (chronological position, default), or a column of
 #'   [`calendar_layout()`]: `"total"` (the part of the year a segment stands
-#'   for), `"share"`, `"width"` or `"weight"`. `data` overrides it.
+#'   for), `"share"`, `"width"` or `"weight"`. A column is scaled within
+#'   each band, from its lowest to its highest value, so the legend reads
+#'   low to high; a band of equal members takes the middle colour. `data`
+#'   overrides it.
 #' @param color_pattern Icicle, for `fill = "order"`: `"within"` (default)
 #'   restarts the gradient inside each parent timeslice (hours recycle every
 #'   day); `"global"` sweeps once across the whole year.
@@ -610,7 +613,13 @@ gg_calendar <- function(object,
     d$.fill <- d$order
     mode <- "global"
   } else {
-    d$.fill <- d[[fill]]
+    # a layout column, scaled within each band from its lowest to its highest
+    # value: the bands differ by orders of magnitude, their members by little.
+    # A band of equal members has no range and takes the middle.
+    d$.fill <- stats::ave(d[[fill]], d$timeframe, FUN = function(v) {
+      r <- range(v, finite = TRUE)
+      if (diff(r) > 0) (v - r[1L]) / diff(r) else rep(0.5, length(v))
+    })
     mode <- "column"
   }
   if (mode == "within") {
@@ -694,8 +703,9 @@ gg_calendar <- function(object,
         option = palette, limits = c(1, n_leaf), breaks = c(1, n_leaf),
         labels = c("1", format(n_leaf)), name = "timeslice",
         na.value = empty_col),
-      column = ggplot2::scale_fill_viridis_c(option = palette, name = fill,
-                                             na.value = empty_col))
+      column = ggplot2::scale_fill_viridis_c(
+        option = palette, limits = c(0, 1), breaks = c(0, 1),
+        labels = c("low", "high"), name = fill, na.value = empty_col))
   }
 
   if (!is.null(meta$name) && nzchar(meta$name)) {

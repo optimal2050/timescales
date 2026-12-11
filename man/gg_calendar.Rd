@@ -114,7 +114,10 @@ also rebuilds the complete form of a subset that records no source.
 \item{fill}{Icicle: what drives the structure fill, \code{"order"}
 (chronological position, default), or a column of
 \code{\link[=calendar_layout]{calendar_layout()}}: \code{"total"} (the part of the year a segment stands
-for), \code{"share"}, \code{"width"} or \code{"weight"}. \code{data} overrides it.}
+for), \code{"share"}, \code{"width"} or \code{"weight"}. A column is scaled within
+each band, from its lowest to its highest value, so the legend reads
+low to high; a band of equal members takes the middle colour. \code{data}
+overrides it.}
 
 \item{color_pattern}{Icicle, for \code{fill = "order"}: \code{"within"} (default)
 restarts the gradient inside each parent timeslice (hours recycle every

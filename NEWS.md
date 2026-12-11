@@ -51,6 +51,7 @@
 * Icicle labels are drawn where they fit their segment, turned upright where only that fits; a band where none fits is labelled every few segments. Thin white lines separate wide segments.
 * An icicle band under more than 60 parents takes the colour of its parent, so a full-year hourly band reads as a gradient.
 * The stack draws no borders on planes of more than 60 segments unless `colour` is given.
+* `gg_calendar(fill = )` with a layout column (`"total"`, `"share"`, `"width"`, `"weight"`) scales the colour within each band, low to high; one scale across the bands left all but `ANNUAL` at one colour.
 * Heat map axis labels are horizontal and thinned in even steps. On the wall the weekday letters stand above every month, the day numbers read on dark tiles, and the legend is titled with `z`.
 
 ### Units and weights

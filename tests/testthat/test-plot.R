@@ -156,12 +156,17 @@ test_that("a sample is drawn with its gaps by default, an average day fills", {
   expect_equal(sum(full$xmax[full$timeframe == "HOUR"] -
                      full$xmin[full$timeframe == "HOUR"]), 1)
   # the columns of the layout as fills
+  # the columns of the layout as fills, each band on its own 0..1 scale
   w <- gg_calendar(cal, fill = "weight")$data
-  expect_equal(range(w$.fill[w$timeframe == "HOUR"]), c(90, 92))
+  h <- w$timeframe == "HOUR"
+  expect_equal(range(w$.fill[h]), c(0, 1))
+  expect_equal(w$.fill[h], (w$weight[h] - 90) / 2)
+  # equal members have no range: the middle
   w <- gg_calendar(cal, fill = "width")$data
-  expect_identical(unique(w$.fill), 1)
+  expect_identical(unique(w$.fill), 0.5)
   w <- gg_calendar(cal, fill = "total")$data
-  expect_equal(w$.fill, w$xmax - w$xmin)
+  expect_equal(cor(w$.fill[h], (w$xmax - w$xmin)[h]), 1)
+  expect_identical(w$.fill[w$timeframe == "ANNUAL"], 0.5)
   expect_error(gg_calendar(cal, fill = "occurrences"), "should be one of")
 })
 
@@ -431,4 +436,18 @@ test_that("the stack drops borders on planes of many segments", {
   }, character(1))
   expect_true("NA" %in% cols)
   expect_true("grey35" %in% cols)
+})
+
+test_that("a layout column fills each band on its own scale", {
+  skip_if_not_installed("ggplot2")
+  b <- ggplot2::ggplot_build(
+    gg_calendar(calendar("m12"), fill = "total", labels = FALSE))$data[[1]]
+  ends <- ggplot2::scale_fill_viridis_c()$palette(c(0, 0.5, 1))
+  month <- b[b$ymin == min(b$ymin), ]
+  month <- month[order(month$xmin), ]
+  # February is the shortest month, January one of the longest
+  expect_identical(month$fill[2], ends[1])
+  expect_identical(month$fill[1], ends[3])
+  # the single ANNUAL segment has no range: the middle colour
+  expect_identical(b$fill[b$ymin == max(b$ymin)], ends[2])
 })
