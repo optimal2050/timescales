@@ -22,7 +22,7 @@
 
 ### Members and the leaftable
 
-* Requires nestedscales 0.3.0 and its vocabulary: a *timeslice* is a member of any timeframe, a *leaf* a timeslice of the finest layer and one row of the leaftable. "Atom" and "timebase" are no longer used.
+* Requires nestedscales 0.4.0 and the vocabulary introduced in 0.3.0: a *timeslice* is a member of any timeframe, a *leaf* a timeslice of the finest layer and one row of the leaftable. "Atom" and "timebase" are no longer used.
 * "Unit" means a unit of measure only, and `key=` names the column of a data table that holds the timeslices or datetimes.
 * The members of a timeframe are the nodes of the hierarchy: `HOUR` of `m12_h24` has 288 members (`m01_h00` ...), not 24 labels. Each timeframe column of the leaftable holds the member of its row.
 * The `timeslice` column of the leaftable is gone; the finest timeframe is the leaf column. Token labels (`h00`) are derived from the member names, not stored.

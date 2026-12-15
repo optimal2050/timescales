@@ -30,7 +30,7 @@ Imports:
     dplyr (>= 1.1.1),
     lifecycle,
     lubridate,
-    nestedscales (>= 0.3.0),
+    nestedscales (>= 0.4.0),
     rlang,
     S7,
     stats,
