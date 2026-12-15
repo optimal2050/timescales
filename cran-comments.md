@@ -1,3 +1,7 @@
+## New submission
+
+This is the first submission of 'timescales'.
+
 ## R CMD check results
 
 0 errors | 0 warnings | 1 note
@@ -5,8 +9,12 @@
 * This is a new release.
 
 The package is pure R with no compiled code and no system requirements.
-It imports 'nestedscales' (>= 0.2.0), published on CRAN in November 2026.
+It builds on 'nestedscales', which is on CRAN.
+
+The suggested package 'energypal' is not on CRAN. It supplies colour palettes
+for two figures of one vignette, is used only when it is installed, and is
+available from the repository given in `Additional_repositories`.
 
 ## Test environments
 
-* Windows 11, R 4.6.1 (local, `--as-cran`)
+* Windows 11, R 4.6.2 (local, `--as-cran`)

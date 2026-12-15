@@ -14,7 +14,7 @@ Authors@R:
 Description: Provides discrete temporal representations for optimization and
     simulation models. A calendar records ordered timeframes, their members
     and duration-weighted timeslices, including full-resolution,
-    representative-period and fiscal-year designs. Maps timestamps to
+    averaged, sampled and fiscal-year designs. Maps timestamps to
     timeslices, joins calendar labels to tabular data, and recasts values
     between temporal resolutions using explicit aggregation and
     disaggregation rules. Includes a catalog of predefined calendars and
