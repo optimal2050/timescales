@@ -82,7 +82,8 @@ composition is <code><a href="recast_calendar.html">recast_calendar()</a></code>
 <span>  by <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  tz <span class="op">=</span> <span class="st">"UTC"</span>,</span>
 <span>  attach_weight <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  collect <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  collect <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  ids <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">recast_from_datetime</span><span class="op">(</span></span>
@@ -95,7 +96,8 @@ composition is <code><a href="recast_calendar.html">recast_calendar()</a></code>
 <span>  by <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  tz <span class="op">=</span> <span class="st">"UTC"</span>,</span>
 <span>  na_action <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"drop"</span>, <span class="st">"error"</span>, <span class="st">"keep"</span><span class="op">)</span>,</span>
-<span>  collect <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  collect <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  ids <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -118,7 +120,10 @@ or aggregated into (<code>from_datetime</code>).</p></dd>
 <dd><p>Model year(s) for the grid. <code>recast_to_datetime()</code>: defaults to
 the distinct values of <code>data$year</code> when present (required otherwise).
 <code>recast_from_datetime()</code>: defaults to the span of years observed in
-<code>data$datetime</code> (padded one year each side for year_start offsets).</p></dd>
+<code>data$datetime</code> (padded one year each side for year_start offsets);
+missing datetimes take no part in the span, and a table without any
+datetime (zero rows included) needs no year and returns zero rows with
+the columns of any other result.</p></dd>
 
 
 <dt id="arg-key">key<a class="anchor" aria-label="anchor" href="#arg-key"></a></dt>
@@ -127,7 +132,7 @@ the distinct values of <code>data$year</code> when present (required otherwise).
 datetime column, default <code>"datetime"</code>.</p></dd>
 
 
-<dt id="arg-values-rule-by-tz">values, rule, by, tz<a class="anchor" aria-label="anchor" href="#arg-values-rule-by-tz"></a></dt>
+<dt id="arg-values-rule-ids-by-tz">values, rule, ids, by, tz<a class="anchor" aria-label="anchor" href="#arg-values-rule-ids-by-tz"></a></dt>
 <dd><p>As in <code><a href="recast_calendar.html">recast_calendar()</a></code>.</p></dd>
 
 

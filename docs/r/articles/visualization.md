@@ -1,82 +1,147 @@
 # Visualization with ggplot2
 
-## The viz surface at a glance
+## The functions
 
-| kind | functions | use when |
+| kind | functions | use |
 |----|----|----|
-| composable layers | [`geom_calendar()`](https://optimal2050.github.io/timescales/r/reference/geom_calendar.md), [`geom_calendar_tile()`](https://optimal2050.github.io/timescales/r/reference/geom_calendar.md), [`theme_calendar()`](https://optimal2050.github.io/timescales/r/reference/geom_calendar.md), [`calendar_breaks()`](https://optimal2050.github.io/timescales/r/reference/calendar_breaks.md) | data-on-calendar tiles as one layer among others in a custom [`ggplot()`](https://ggplot2.tidyverse.org/reference/ggplot.html) |
-| assembled figures | [`gg_calendar()`](https://optimal2050.github.io/timescales/r/reference/gg_calendar.md) with `type =` `"icicle"`, `"stack"`, `"heatmap"` or `"wall"`; [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html) returns it, [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws it | a finished figure in one call |
-| layout workers | [`calendar_layout()`](https://optimal2050.github.io/timescales/r/reference/calendar_layout.md), [`calendar_wall_layout()`](https://optimal2050.github.io/timescales/r/reference/calendar_wall_layout.md), [`calendar_weekdays()`](https://optimal2050.github.io/timescales/r/reference/calendar_weekdays.md) | the plain data frames behind the figures, for figures the package does not provide |
-
-All three tiers are shown on one running example. Because every axis is
-an ordinary vocabulary-ordered factor, the layers compose with standard
-ggplot2 scales, facets, and themes.
+| finished figures | [`gg_calendar()`](https://optimal2050.github.io/timescales/r/reference/gg_calendar.md) with `type =` `"icicle"`, `"stack"`, `"heatmap"` or `"wall"`; [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html) returns it, [`plot()`](https://energyRt.org/reference/draw.html) draws it | a figure in one call |
+| layers | [`geom_calendar()`](https://optimal2050.github.io/timescales/r/reference/geom_calendar.md), [`geom_calendar_tile()`](https://optimal2050.github.io/timescales/r/reference/geom_calendar.md), [`theme_calendar()`](https://optimal2050.github.io/timescales/r/reference/geom_calendar.md), [`calendar_breaks()`](https://optimal2050.github.io/timescales/r/reference/calendar_breaks.md) | data on a calendar as one layer of a [`ggplot()`](https://ggplot2.tidyverse.org/reference/ggplot.html) |
+| data behind the figures | [`calendar_layout()`](https://optimal2050.github.io/timescales/r/reference/calendar_layout.md), [`calendar_wall_layout()`](https://optimal2050.github.io/timescales/r/reference/calendar_wall_layout.md), [`calendar_weekdays()`](https://optimal2050.github.io/timescales/r/reference/calendar_weekdays.md) | plain tables, for figures the package does not provide |
 
 ## The sample
 
-`merra2_cities` ships hourly weather series for 2019 for twelve cities —
-among them Helsinki (high latitude), Lima (equatorial) and Sydney
-(southern hemisphere) — extracted from NASA’s MERRA-2 reanalysis:
+`merra2_cities` holds hourly weather of 2019 for twelve cities, among
+them Helsinki (high latitude), Lima (equatorial) and Sydney (southern
+hemisphere), from NASA’s MERRA-2 reanalysis. Instants are stamped at 30
+minutes past the hour;
+[`datetime_to_timeslice()`](https://optimal2050.github.io/timescales/r/reference/datetime_to_timeslice.md)
+places them in hourly timeslices.
 
 ``` r
 
-str(merra2_cities)
-#> 'data.frame':    105120 obs. of  11 variables:
-#>  $ city       : chr  "Beijing" "Beijing" "Beijing" "Beijing" ...
-#>  $ locid      : int  150235 150235 150235 150235 150235 150235 150235 150235 150235 150235 ...
-#>  $ datetime   : POSIXct, format: "2019-01-01 00:30:00" "2019-01-01 01:30:00" ...
-#>  $ T10M       : num  -10 -9 -6 -3 -2 -1 0 0 -2 -3 ...
-#>  $ W10M       : num  4.9 5.9 6.2 5.9 5.7 ...
-#>  $ W50M       : num  6.8 7 7.1 6.9 6.8 ...
-#>  $ WDIR       : num  140 150 160 160 160 160 160 170 160 150 ...
-#>  $ SWGDN      : num  79 211 331 411 444 416 330 191 43 0 ...
-#>  $ ALBEDO     : num  0.18 0.16 0.15 0.14 0.14 ...
-#>  $ PRECTOTCORR: num  0 0 0 0 0 0 0 0 0 0 ...
-#>  $ RHOA       : num  1.34 1.34 1.32 1.31 1.3 ...
+head(merra2_cities, 3)
 ```
 
-Instants are stamped at 30 minutes past the hour (the MERRA-2
-hourly-mean convention);
-[`datetime_to_timeslice()`](https://optimal2050.github.io/timescales/r/reference/datetime_to_timeslice.md)
-floors them into hourly timeslices, so no preprocessing is needed.
+| city | locid | datetime | T10M | W10M | W50M | WDIR | SWGDN | ALBEDO | PRECTOTCORR | RHOA |
+|:---|---:|:---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Beijing | 150235 | 2019-01-01 00:30:00 | -10 | 4.9 | 6.8 | 140 | 79 | 0.18 | 0 | 1.34 |
+| Beijing | 150235 | 2019-01-01 01:30:00 | -9 | 5.9 | 7.0 | 150 | 211 | 0.16 | 0 | 1.34 |
+| Beijing | 150235 | 2019-01-01 02:30:00 | -6 | 6.2 | 7.1 | 160 | 331 | 0.15 | 0 | 1.32 |
 
-## The integration contract
-
-The geoms are deliberately *thin*. Each one returns **a single standard
-[`geom_tile()`](https://ggplot2.tidyverse.org/reference/geom_tile.html)
-layer** whose data is derived from the plot (or layer) data; nothing is
-a custom ggproto Geom or Stat. That has three visible consequences:
-
-- **Calendar inputs are column names, not
-  [`aes()`](https://ggplot2.tidyverse.org/reference/aes.html) mappings**
-  — `datetime =`, `timeslice =`, `z =` name columns of the data. ggplot2
-  trains positional scales *before* statistics run, so a Stat cannot
-  emit the discrete axes a calendar heatmap needs; a layer factory that
-  pre-aggregates can.
-- **Axes are vocabulary-ordered factors**, so
-  [`scale_x_discrete()`](https://ggplot2.tidyverse.org/reference/scale_discrete.html),
-  [`facet_wrap()`](https://ggplot2.tidyverse.org/reference/facet_wrap.html),
-  coordinate flips, and themes all work through the normal ggplot2 path.
-  Dense vocabularies thin cleanly with
-  [`calendar_breaks()`](https://optimal2050.github.io/timescales/r/reference/calendar_breaks.md),
-  which always keeps the end values on the axis. Fiscal calendars order
-  themselves: an `fy04_*` axis starts at `m04` because that is its
-  member order.
-- **Facet columns ride through `by =`** — aggregation happens within
-  each combination of the listed columns, and those columns survive into
-  the layer data, ready for
-  [`facet_wrap()`](https://ggplot2.tidyverse.org/reference/facet_wrap.html).
-
-## Heatmaps: data on a calendar
-
-[`geom_calendar()`](https://optimal2050.github.io/timescales/r/reference/geom_calendar.md)
-cuts a datetime column to timeslices and aggregates into tiles. Helsinki
-wind on the full-resolution `d365_h24` calendar, with energypal’s Global
-Wind Atlas ramp:
+The examples use Helsinki and its means by month and hour.
 
 ``` r
 
-hel <- merra2_cities |> filter(city == "Helsinki")
+cal <- calendars$m12_h24
+hel <- filter(merra2_cities, city == "Helsinki")
+hel_timeslices <- hel |>
+  mutate(timeslice = datetime_to_timeslice(datetime, cal)) |>
+  summarise(T10M = mean(T10M), .by = timeslice)
+head(hel_timeslices, 3)
+```
+
+| timeslice |     T10M |
+|:----------|---------:|
+| m01_h00   | -3.54839 |
+| m01_h01   | -3.41935 |
+| m01_h02   | -3.38710 |
+
+## Four figures of one calendar
+
+The **icicle** shows the structure: one band per timeframe under the
+`ANNUAL` root, widths as shares of the year.
+
+``` r
+
+gg_calendar(cal)
+```
+
+![](visualization_files/figure-html/structure-1.png)
+
+The **heat map** lays data out by the timeframes: the finest up, the
+next across.
+
+``` r
+
+gg_calendar(cal, data = hel_timeslices, z = "T10M", palette = "H",
+            type = "heatmap")
+```
+
+![](visualization_files/figure-html/heatmap-1.png)
+
+The **stack** draws one plane per timeframe, `ANNUAL` on top, each plane
+cut at the shares of the year.
+
+``` r
+
+gg_calendar(calendars$s4_hp3, type = "stack",
+            frame = TRUE, connectors = TRUE,
+            frame_fill = alpha("grey60", 0.12))
+```
+
+![](visualization_files/figure-html/stack-structure-1.png)
+
+| argument of the stack | effect |
+|----|----|
+| `view` | `"oblique"`, `"top-down"`, `"cavalier"`, `"cabinet"`, `"military"`, `"isometric"`, `"dimetric"`, `"trimetric"`, `"perspective"`, `"pyramid"` |
+| `rotate`, `direction` | turn the planes, flip the stack |
+| `frame`, `frame_fill`, `connectors` | the sheet of each plane, its tint, and guides at the corners |
+| `labels` | timeframes whose members are named on the plane |
+| `colour` | border colour, one per plane; `NA` for none |
+
+With `data` and `z` every plane takes the value recast to its timeframe
+(`rule` and `year` as in
+[`recast_calendar()`](https://optimal2050.github.io/timescales/r/reference/recast_calendar.md)),
+so the stack shares one scale, from the annual mean on top to the finest
+resolution. The `colour` vector drops the borders of the dense `HOUR`
+plane.
+
+``` r
+
+gg_calendar(cal, type = "stack",
+            data = hel_timeslices, z = "T10M",
+            rule = "weighted_mean", year = 2019,
+            labels = "MONTH",
+            colour = c("grey35", "grey35", NA),
+            frame = TRUE,
+            frame_fill = alpha("grey60", 0.10)) +
+  labs(fill = "degC")
+```
+
+![](visualization_files/figure-html/stack-data-1.png)
+
+The **wall** calendar draws one panel per month, the days in a grid of
+weeks. Hourly datetimes are aggregated to days with `fun`. The weekday
+of a date depends on the year, so `year` is needed; `week_start` takes
+any of `MON..SUN`.
+
+``` r
+
+gg_calendar(calendar("m12_md365"), data = hel, z = "T10M",
+            year = 2019, type = "wall", palette = "H") +
+  labs(fill = "degC",
+       title = "Helsinki daily mean temperature, 2019")
+```
+
+![](visualization_files/figure-html/wall-1.png)
+
+## Layers
+
+The geoms are thin: each returns one
+[`geom_tile()`](https://ggplot2.tidyverse.org/reference/geom_tile.html)
+layer whose data is derived from the data of the plot.
+
+| property | consequence |
+|----|----|
+| inputs are column names (`datetime =`, `timeslice =`, `z =`), not [`aes()`](https://ggplot2.tidyverse.org/reference/aes.html) mappings | the layer aggregates before ggplot2 trains its scales, which a Stat cannot do for discrete axes |
+| axes are factors in the order of the calendar | [`scale_x_discrete()`](https://ggplot2.tidyverse.org/reference/scale_discrete.html), [`facet_wrap()`](https://ggplot2.tidyverse.org/reference/facet_wrap.html) and themes apply; [`calendar_breaks()`](https://optimal2050.github.io/timescales/r/reference/calendar_breaks.md) thins a long axis and keeps its ends; a fiscal axis starts at `m04` |
+| columns named in `by =` are kept | aggregation runs within each combination, and the columns serve [`facet_wrap()`](https://ggplot2.tidyverse.org/reference/facet_wrap.html) |
+
+[`geom_calendar()`](https://optimal2050.github.io/timescales/r/reference/geom_calendar.md)
+takes a datetime column. Wind in Helsinki on the full `d365_h24`
+calendar, with the Global Wind Atlas colours of energypal:
+
+``` r
 
 ggplot(hel) +
   geom_calendar(calendar = calendars$d365_h24,
@@ -91,20 +156,16 @@ ggplot(hel) +
 
 ![](visualization_files/figure-html/wind-heatmap-1.png)
 
-The average-day view compresses the same year into `m12_h24` (month x
-hour), and the `by=` argument carries the `city` column through
-aggregation so facets work.
-[`calendar_breaks()`](https://optimal2050.github.io/timescales/r/reference/calendar_breaks.md)
-keeps the twelve-month and 24-hour axes legible inside narrow facets
-while pinning the end values. Times are UTC, so each city’s solar noon
-sits at its longitude’s offset (Lima ~16h, Sydney ~01h — a calendar with
-`utc_offset_minutes` shifts this to local time):
+On `m12_h24` the same call gives an average day per month, and
+`by = "city"` keeps the column for the facets. Times are UTC, so solar
+noon sits at the offset of each longitude (Lima about 16 h, Sydney about
+01 h); a calendar with `utc_offset_minutes` shifts it to local time.
 
 ``` r
 
 ggplot(merra2_cities) +
-  geom_calendar(calendar = calendars$m12_h24,
-                datetime = "datetime", z = "SWGDN", by = "city") +
+  geom_calendar(calendar = cal, datetime = "datetime", z = "SWGDN",
+                by = "city") +
   facet_wrap(~city) +
   energypal::scale_fill_energy_c(palette = "solaratlas_ghi") +
   scale_x_discrete(breaks = calendar_breaks(4)) +
@@ -116,47 +177,11 @@ ggplot(merra2_cities) +
 
 ![](visualization_files/figure-html/solar-heatmap-1.png)
 
-## Wall calendars
-
-`gg_calendar(type = "wall")` draws the same daily data in the wall form:
-one facet per month, day cells in a week grid, weekday initials across
-the top. The hourly datetimes are detected automatically and collapse
-into day cells with `fun`:
-
-``` r
-
-gg_calendar(calendar("m12_md365"), data = hel, z = "T10M",
-      year = 2019, type = "wall") +
-  scale_fill_viridis_c(option = "H") +
-  labs(fill = "degC",
-       title = "Helsinki daily mean temperature, 2019")
-```
-
-![](visualization_files/figure-html/wall-1.png)
-
-The weekday arrangement needs `year=` (which weekday a date falls on is
-a fact about the year); `week_start` accepts any of `MON..SUN`. See
-[`vignette("calendars")`](https://optimal2050.github.io/timescales/r/articles/calendars.md)
-for the wall details and
-[`calendar_weekdays()`](https://optimal2050.github.io/timescales/r/reference/calendar_weekdays.md)
-for the underlying table.
-
-## Timeslice-keyed data
-
-Once data lives on timeslices,
 [`geom_calendar_tile()`](https://optimal2050.github.io/timescales/r/reference/geom_calendar.md)
-draws it directly, and
-[`join_calendar()`](https://optimal2050.github.io/timescales/r/reference/join_calendar.md)
-attaches timeframe columns for manual workflows. The tile axes are the
-token labels of the two timeframes (months `m01`..`m12` by hours
-`h00`..`h23`), so the 288 timeslices of `m12_h24` fill a 12 x 24 grid:
+takes data already keyed by timeslice. The axes are the token labels of
+the two timeframes, so the 288 timeslices fill a grid of 12 by 24.
 
 ``` r
-
-cal <- calendars$m12_h24
-hel_timeslices <- hel |>
-  mutate(timeslice = datetime_to_timeslice(datetime, cal)) |>
-  summarise(T10M = mean(T10M), .by = timeslice)
 
 ggplot(hel_timeslices) +
   geom_calendar_tile(calendar = cal, z = "T10M") +
@@ -170,96 +195,76 @@ ggplot(hel_timeslices) +
 
 ![](visualization_files/figure-html/timeslice-tiles-1.png)
 
-## Recasting across calendars
+## Recasting before the plot
 
-Timeslice-keyed panels recast between any two calendars, and identifier
-columns like `city` are preserved as grouping columns — the same
-mechanics that let mixed pipelines chain
-`x |> recast_calendar(...) |> recast_geoscale(...)`. All cities are
-aggregated onto `m12_h24`, then the panel is moved across resolutions:
+A panel keyed by timeslice recasts between calendars, and identifier
+columns such as `city` group the result.
 
 ``` r
 
 panel <- merra2_cities |>
   mutate(timeslice = datetime_to_timeslice(datetime, cal)) |>
   summarise(across(c(T10M, W50M), mean), .by = c(city, timeslice))
-
-# month x hour -> quarter x hourtype (cross-cutting hierarchies)
 panel |>
-  recast_calendar(cal, calendars$q4_hp3, year = 2019,
-                  rule = "weighted_mean") |>
-  head(6)
-#>   timeslice    city      T10M     W50M
-#> 1    Q1_DAY Beijing  3.052525 5.680707
-#> 2   Q1_PEAK Beijing -1.886111 5.897778
-#> 3  Q1_NIGHT Beijing  1.297531 5.389630
-#> 4    Q2_DAY Beijing 21.954046 5.824176
-#> 5   Q2_PEAK Beijing 15.096154 4.604945
-#> 6  Q2_NIGHT Beijing 20.581197 4.411722
-
-# ... and to the seasonal view
-panel |>
-  recast_calendar(cal, calendars$s4, year = 2019,
-                  rule = "weighted_mean") |>
+  recast_calendar(calendars$m12_h24, calendars$s4, year = 2019,
+                  rule = "weighted_mean", values = c("T10M", "W50M")) |>
   filter(city == "Helsinki")
-#>   timeslice     city       T10M     W50M
-#> 1       WIN Helsinki -0.4689815 7.659907
-#> 2       SPR Helsinki  4.8949275 5.947328
-#> 3       SUM Helsinki 16.7771739 5.337862
-#> 4       FAL Helsinki  7.9001832 6.448352
 ```
 
-Conservation under `rule = "sum"` holds per identifier group. Treating
-mean irradiance as an extensive proxy (energy per timeslice), each
-city’s annual total survives the trip to `"ANNUAL"`:
+| timeslice | city     |     T10M |    W50M |
+|:----------|:---------|---------:|--------:|
+| WIN       | Helsinki | -0.46898 | 7.65991 |
+| SPR       | Helsinki |  4.89493 | 5.94733 |
+| SUM       | Helsinki | 16.77717 | 5.33786 |
+| FAL       | Helsinki |  7.90018 | 6.44835 |
+
+`calendars$q4_hp3` cross-cuts months and hours with quarters and hour
+types; the call is the same.
+
+``` r
+
+panel |>
+  recast_calendar(cal, calendars$q4_hp3, year = 2019,
+                  rule = "weighted_mean", values = c("T10M", "W50M")) |>
+  head(4)
+```
+
+| timeslice | city    |     T10M |    W50M |
+|:----------|:--------|---------:|--------:|
+| Q1_DAY    | Beijing |  3.05253 | 5.68071 |
+| Q1_PEAK   | Beijing | -1.88611 | 5.89778 |
+| Q1_NIGHT  | Beijing |  1.29753 | 5.38963 |
+| Q2_DAY    | Beijing | 21.95405 | 5.82418 |
+
+Under `rule = "sum"` totals are kept per group: the annual irradiance of
+each city equals the sum over its timeslices.
 
 ``` r
 
 irr <- merra2_cities |>
   mutate(timeslice = datetime_to_timeslice(datetime, cal)) |>
   summarise(SWGDN = sum(SWGDN), .by = c(city, timeslice))
-
 irr |>
-  recast_calendar(cal, target = "ANNUAL", year = 2019, rule = "sum")
-#>    timeslice      city   SWGDN
-#> 1     ANNUAL   Beijing 1685648
-#> 2     ANNUAL Cape Town 1972784
-#> 3     ANNUAL     Dakar 2267102
-#> 4     ANNUAL     Delhi 1954674
-#> 5     ANNUAL  Helsinki 1100819
-#> 6     ANNUAL  Honolulu 2250778
-#> 7     ANNUAL   Jakarta 1961284
-#> 8     ANNUAL      Lima 2352652
-#> 9     ANNUAL    Lisbon 1847102
-#> 10    ANNUAL Reykjavik 1004032
-#> 11    ANNUAL    Sydney 1921049
-#> 12    ANNUAL     Tokyo 1623462
-
-# identical to summing the timeslice panel directly:
-irr |> summarise(SWGDN = sum(SWGDN), .by = city)
-#>         city   SWGDN
-#> 1    Beijing 1685648
-#> 2  Cape Town 1972784
-#> 3      Dakar 2267102
-#> 4      Delhi 1954674
-#> 5   Helsinki 1100819
-#> 6   Honolulu 2250778
-#> 7    Jakarta 1961284
-#> 8       Lima 2352652
-#> 9     Lisbon 1847102
-#> 10 Reykjavik 1004032
-#> 11    Sydney 1921049
-#> 12     Tokyo 1623462
+  recast_calendar(cal, target = "ANNUAL", year = 2019, rule = "sum") |>
+  left_join(summarise(irr, from_panel = sum(SWGDN), .by = city),
+            by = "city") |>
+  head(4)
 ```
+
+| timeslice | city      |   SWGDN | from_panel |
+|:----------|:----------|--------:|-----------:|
+| ANNUAL    | Beijing   | 1685648 |    1685648 |
+| ANNUAL    | Cape Town | 1972784 |    1972784 |
+| ANNUAL    | Dakar     | 2267102 |    2267102 |
+| ANNUAL    | Delhi     | 1954674 |    1954674 |
 
 ## One resource, three calendars
 
-The same Reykjavik wind year on three calendars of decreasing size — the
-full month × hour grid, one average day per quarter, and four seasons ×
-three hour-types — shows exactly what each compression keeps. (The
-spatial twin of this figure — one wind resource at three map resolutions
-— lives in the [geoscales visualization
-article](https://optimal2050.github.io/geoscales/r/articles/visualization.html).)
+The wind year of Reykjavik on three calendars of decreasing size (months
+by hours, an average day per quarter, seasons by hour types) shows what
+each reduction keeps. The spatial counterpart, one wind resource at
+three map resolutions, is in the [geoscales visualization
+article](https://optimal2050.github.io/geoscales/r/articles/visualization.html).
 
 ``` r
 
@@ -277,11 +282,10 @@ for (id in c("m12_h24", "q4_h24", "s4_hp3")) {
 
 ![](visualization_files/figure-html/scales-trio-1.png)![](visualization_files/figure-html/scales-trio-2.png)![](visualization_files/figure-html/scales-trio-3.png)
 
-## Profiles: lines over timeslices
+## Profiles
 
-Because timeslices come back as ordered factors, line plots need only
-`group=`. The same temperature series at monthly resolution for all
-cities:
+Timeslices are ordered factors, so a line plot needs only `group`.
+Monthly mean temperature of all cities:
 
 ``` r
 
@@ -299,20 +303,21 @@ panel |>
 
 ![](visualization_files/figure-html/resolutions-1.png)
 
-Diurnal profiles by season come from recasting to `s4_h24` and letting
+For profiles of the day by season, the panel is recast to `s4_h24` and
 [`join_calendar()`](https://optimal2050.github.io/timescales/r/reference/join_calendar.md)
-attach the timeframe columns (prefixed by the calendar’s name, so
-several calendars can coexist on one dataset). A timeframe column holds
-the members of the timeframe: `s4_h24.HOUR` is `WIN_h00`, one value per
-season and hour. The hour of the day is the token label of that member,
-which `tokens = TRUE` attaches as `s4_h24.token.HOUR`, an ordered factor
-`h00`..`h23`:
+adds the columns to plot by.
+
+| column | holds |
+|----|----|
+| `s4_h24.SEASON` | the season of the row |
+| `s4_h24.HOUR` | the member at `HOUR`: `WIN_h00`, one per season and hour |
+| `s4_h24.token.HOUR` | its token label, the hour of the day `h00..h23` (with `tokens = TRUE`) |
 
 ``` r
 
 panel |>
   recast_calendar(cal, calendars$s4_h24, year = 2019,
-                  rule = "weighted_mean") |>
+                  rule = "weighted_mean", values = c("T10M", "W50M")) |>
   join_calendar(calendars$s4_h24, timeframes = TRUE, tokens = TRUE) |>
   ggplot(aes(`s4_h24.token.HOUR`, T10M,
              color = `s4_h24.SEASON`, group = `s4_h24.SEASON`)) +
@@ -321,19 +326,19 @@ panel |>
   scale_color_viridis_d(option = "D", end = 0.85) +
   scale_x_discrete(breaks = calendar_breaks(5)) +
   labs(x = "hour (UTC)", y = "degC", color = "season",
-       title = "Seasonal diurnal temperature profiles, 2019") +
+       title = "Temperature by hour and season, 2019") +
   theme_calendar()
 ```
 
 ![](visualization_files/figure-html/diurnal-1.png)
 
-## Ranges: ribbons
+## Ranges
 
-Custom composition is plain ggplot2. Monthly temperature envelopes —
-hourly extremes around the mean — are one grouped
+Monthly temperature envelopes, the hourly extremes around the mean, are
+one grouped
 [`summarise()`](https://dplyr.tidyverse.org/reference/summarise.html)
 and a
-[`geom_ribbon()`](https://ggplot2.tidyverse.org/reference/geom_ribbon.html):
+[`geom_ribbon()`](https://ggplot2.tidyverse.org/reference/geom_ribbon.html).
 
 ``` r
 
@@ -357,10 +362,9 @@ merra2_cities |>
 
 ## Duration curves
 
-The classic energy view: values sorted descending against cumulative
-duration. Shares place the x axis in real duration —
-`join_calendar(meta = TRUE)` attaches each timeslice’s share of the
-year, and the cumulative share times 8760 is hours:
+Values sorted in descending order against cumulative duration.
+`join_calendar(meta = TRUE)` adds the share of the year of each
+timeslice; the cumulative share times 8,760 is hours.
 
 ``` r
 
@@ -379,128 +383,45 @@ panel |>
 
 ![](visualization_files/figure-html/duration-1.png)
 
-## Structure figures
-
-The assembled counterparts need no data at all.
-[`gg_calendar()`](https://optimal2050.github.io/timescales/r/reference/gg_calendar.md)
-(also
-[`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html);
-[`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws it) is
-the calendar’s structure as an icicle, and `type = "heatmap"` is the
-one-call heatmap over the same layout machinery:
-
-``` r
-
-gg_calendar(calendars$m12_h24)
-```
-
-![](visualization_files/figure-html/structure-1.png)
-
-``` r
-
-gg_calendar(calendars$m12_h24, data = hel_timeslices, z = "T10M",
-      palette = "H", type = "heatmap")
-```
-
-![](visualization_files/figure-html/structure-2.png)
-
-Their shared geometry is available without ggplot2 via
-[`calendar_layout()`](https://optimal2050.github.io/timescales/r/reference/calendar_layout.md);
-the wall form’s frames come from
-[`calendar_wall_layout()`](https://optimal2050.github.io/timescales/r/reference/calendar_wall_layout.md)
-and
-[`calendar_weekdays()`](https://optimal2050.github.io/timescales/r/reference/calendar_weekdays.md)
-— all plain data frames, for figures the package does not provide.
-
-## The stack view
-
-`type = "stack"` draws the same structure axonometrically — one plane
-per timeframe, `ANNUAL` on top, each plane segmented at the true
-duration shares. Points of view come as presets (`view =` `"oblique"`,
-`"top-down"`, `"cavalier"`, `"cabinet"`, `"military"`, `"isometric"`,
-`"dimetric"`, `"trimetric"`, `"perspective"`, `"pyramid"`), with
-`rotate =` and `direction =` to turn and flip the stack; `frame =` draws
-each plane’s sheet, `frame_fill =` tints it like glass, and
-`connectors =` adds the corner guides that keep the projection readable:
-
-``` r
-
-gg_calendar(calendars$s4_hp3, type = "stack",
-            frame = TRUE, connectors = TRUE,
-            frame_fill = alpha("grey60", 0.12))
-```
-
-![](visualization_files/figure-html/stack-structure-1.png)
-
-The stack also takes data. `data`/`z` hand a timeslice-keyed value to
-the plot, and every plane receives it recast to its own timeframe
-(`rule =` and `year =` are the
-[`recast_calendar()`](https://optimal2050.github.io/timescales/r/reference/recast_calendar.md)
-arguments; the base grid is hourly by default), so the whole stack
-shares one continuous scale — the annual mean on top, the finest
-resolution at the bottom. `labels =` names timeframes whose member names
-are written on the plane, and `palette = NA` leaves the fill scale to
-the caller:
-
-``` r
-
-gg_calendar(cal, type = "stack",
-            data = hel_timeslices, z = "T10M",
-            rule = "weighted_mean", year = 2019,
-            labels = "MONTH",
-            colour = c("grey35", "grey35", NA),  # no borders on the
-            frame = TRUE,                        # dense HOUR plane
-            frame_fill = alpha("grey60", 0.10)) +
-  labs(fill = "degC")
-```
-
-![](visualization_files/figure-html/stack-data-1.png)
-
 ## Fiscal figures
 
-Member order flows into every axis and facet automatically. On the
-`fy04_*` calendars (Indian fiscal year: April..March, see
+The order of the members reaches every axis and facet. On the `fy04_*`
+calendars (April to March, see
 [`vignette("calendars")`](https://optimal2050.github.io/timescales/r/articles/calendars.md))
-the wall facets and every axis start in April without plotting changes —
-and because the wall knows the real dates, its facets carry the
-Gregorian year (`APR 2019 .. MAR 2020`), making the rollover explicit.
-The sample covers calendar 2019, so fiscal 2019 has its last quarter
-empty — filter to the fiscal window first, or Jan-Mar 2019 would land on
-the Jan-Mar 2020 slots:
+the wall starts in April, and its panels carry the Gregorian year
+(`APR 2019` to `MAR 2020`). The sample covers 2019, so the data is cut
+to the fiscal year first; otherwise January to March 2019 would fall on
+the panels of 2020.
 
 ``` r
 
 hel_fy <- hel |>
   filter(datetime >= as.POSIXct("2019-04-01", tz = "UTC"))
-
 gg_calendar(calendar("fy04_d365"), data = hel_fy, z = "SWGDN",
-      year = 2019, type = "wall") +
-  scale_fill_viridis_c(option = "H") +
+            year = 2019, type = "wall", palette = "H") +
   labs(fill = "W/m2",
        title = "Helsinki solar irradiance, fiscal 2019 (Apr-Mar)")
 ```
 
 ![](visualization_files/figure-html/fiscal-wall-1.png)
 
-For value axes, the fiscal months are labelled with their calendar year
-— the axis runs `Apr 2019 .. Mar 2020`:
+On a value axis the fiscal months are labelled with their year.
+`drop = FALSE` keeps the empty months of 2020.
 
 ``` r
 
 fy <- calendar("fy04_m12")
-
 fy_axis <- tibble(timeslice = fy@members$MONTH) |>
   mutate(m = as.integer(sub("^m", "", timeslice)),
          label = paste(month.abb[m], if_else(m >= 4L, 2019L, 2020L)),
          label = factor(label, levels = label))
-
 hel_fy |>
   mutate(timeslice = datetime_to_timeslice(datetime, fy)) |>
   summarise(SWGDN = mean(SWGDN), .by = timeslice) |>
   left_join(fy_axis, by = "timeslice") |>
   ggplot(aes(label, SWGDN)) +
-  geom_col(fill = "#1AE4B6") +   # turbo (viridis H) at ~0.35
-  scale_x_discrete(drop = FALSE) +   # keep the empty Jan-Mar 2020 slots
+  geom_col(fill = "#1AE4B6") +
+  scale_x_discrete(drop = FALSE) +
   labs(x = NULL, y = "W/m2",
        title = "Helsinki mean solar irradiance, fiscal 2019") +
   theme_calendar(axis.text.x = element_text(angle = 45, hjust = 1))
@@ -508,9 +429,6 @@ hel_fy |>
 
 ![](visualization_files/figure-html/fiscal-bars-1.png)
 
-For the spatial dimension, the sibling package geoscales draws region
-hierarchies and choropleths the same way (whole-plot
-`geoscale_plot()`/`geoscale_autoplot()` over `geoscale_layout()`); see
-its “Visualization with ggplot2” article. `geom_calendar*()` is the
-stack’s only composable geom family — spatial maps facet and dissolve
-rather than layer.
+For space, geoscales draws region hierarchies and maps with
+`gg_geoscale()` and `geom_geoscale()`; see its *Visualization with
+ggplot2* article.

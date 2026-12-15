@@ -39,6 +39,7 @@
       <ul class="navbar-nav me-auto">
 <li class="active nav-item"><a class="nav-link" href="../articles/timescales.html">Get started</a></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/cheatsheet-timescales.html">Cheat sheet</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
@@ -47,6 +48,8 @@
     <li><a class="dropdown-item" href="../articles/data-manipulation.html">Data manipulation with calendars</a></li>
     <li><a class="dropdown-item" href="../articles/calendars.html">Calendar catalog</a></li>
     <li><a class="dropdown-item" href="../articles/visualization.html">Visualization with ggplot2</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -89,41 +92,30 @@
 <div class="section level2">
 <h2 id="purpose">Purpose<a class="anchor" aria-label="anchor" href="#purpose"></a>
 </h2>
-<p>Energy-system, climate, and operations models all carve the year into
-discrete <em>timeslices</em>. Different models pick different slicings:
-365 days, 12 months, 4 quarters × 24 hours, 168 hours of an average
-week, and so on. The timeslice <strong>labels</strong> are arbitrary,
-the <strong>shares of a year</strong> are model-defined, and converting
-data between slicings is error-prone.</p>
-<p><code>timescales</code> represents any such slicing as a
+<p>Energy-system, climate and operations models divide the year into
+<em>timeslices</em>, and different models choose different divisions:
+365 days, 12 months, 4 quarters of 24 hours, the 168 hours of an average
+week. The labels are arbitrary, the shares of the year are set by the
+model, and converting data between divisions is error-prone.</p>
+<p><code>timescales</code> represents a division as a
 <strong>Calendar</strong>: an ordered hierarchy of <em>timeframes</em>
-(<code>YEAR</code>, <code>MONTH</code>, <code>HOUR</code>, …) whose
-finest nodes — enumerated in the <code>@leaftable</code> — are the
-timeslices. One object provides:</p>
-<ul>
-<li>a stable schema for the timeslice labels and their year-share
-weights,</li>
-<li>well-defined mappings to and from real datetimes,</li>
-<li>well-defined conversions between any two calendars covering the same
-year fraction,</li>
-<li>ggplot2-ready visualization, from heatmap layers to wall
-calendars.</li>
-</ul>
+(<code>MONTH</code>, <code>HOUR</code>, …) whose finest members are the
+timeslices. One object gives a stable schema for the labels and their
+shares of the year, mappings to and from real datetimes, conversions
+between any two calendars, and figures.</p>
 </div>
 <div class="section level2">
-<h2 id="a-5-minute-tour">A 5-minute tour<a class="anchor" aria-label="anchor" href="#a-5-minute-tour"></a>
+<h2 id="a-five-minute-tour">A five-minute tour<a class="anchor" aria-label="anchor" href="#a-five-minute-tour"></a>
 </h2>
 <div class="section level3">
 <h3 id="build-a-calendar">1. Build a calendar<a class="anchor" aria-label="anchor" href="#build-a-calendar"></a>
 </h3>
-<p>The fastest path uses <strong>token-based names</strong> — 43 curated
-designs ship in the catalog (<code><a href="../reference/calendar_catalog.html">calendar_catalog()</a></code>), from
-<code>d365_h24</code> down to averaged-period compressions, including
-the April-anchored fiscal family (<code>calendar("fy04_m12")</code> —
-Indian reporting years):</p>
+<p>A calendar is named by its tokens: <code>m12_h24</code> is 12 months
+of 24 hours, 288 timeslices. <code><a href="../reference/calendar_catalog.html">calendar_catalog()</a></code> lists the
+43 designs shipped.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cal_my</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calendar_build.html">calendar</a></span><span class="op">(</span><span class="st">"m12_h24"</span><span class="op">)</span>    <span class="co"># 12 months × 24 hours = 288 timeslices</span></span>
-<span><span class="va">cal_my</span></span>
+<code class="sourceCode R"><span><span class="va">cal</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calendar_build.html">calendar</a></span><span class="op">(</span><span class="st">"m12_h24"</span><span class="op">)</span></span>
+<span><span class="va">cal</span></span>
 <span><span class="co">#&gt; Calendar: m12_h24 </span></span>
 <span><span class="co">#&gt; Timeframes (2):</span></span>
 <span><span class="co">#&gt;   - MONTH (12) [token: m12]</span></span>
@@ -132,112 +124,254 @@ Indian reporting years):</p>
 <span><span class="co">#&gt; year_fraction: 1</span></span>
 <span><span class="co">#&gt; year_start: month=1, day=1</span></span>
 <span><span class="co">#&gt; utc_offset_minutes: 0</span></span></code></pre></div>
-<p>Equivalent declarative form:</p>
+<p><code><a href="../reference/gg_calendar.html">gg_calendar()</a></code> draws the object: one band per timeframe
+under the <code>ANNUAL</code> root, each timeslice as wide as its share
+of the year.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cal_my2</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calendar_build.html">calendar_build</a></span><span class="op">(</span><span class="st">"m12"</span>, <span class="st">"h24"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">cal_my</span><span class="op">@</span><span class="va">timeframes</span>, <span class="va">cal_my2</span><span class="op">@</span><span class="va">timeframes</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
-<p>The most flexible constructor,
-<code><a href="../reference/calendar_from_leaftable.html">calendar_from_leaftable()</a></code>, takes the leaf table
-directly.</p>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/gg_calendar.html">gg_calendar</a></span><span class="op">(</span><span class="va">cal</span><span class="op">)</span></span></code></pre></div>
+<p><img src="timescales_files/figure-html/unnamed-chunk-2-1.png" class="r-plt" alt="" width="672"></p>
+<table class="table">
+<thead><tr class="header">
+<th>constructor</th>
+<th>takes</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>calendar("m12_h24")</code></td>
+<td>a name made of tokens</td>
+</tr>
+<tr class="even">
+<td><code>calendar_build("m12", "h24")</code></td>
+<td>the tokens one by one</td>
+</tr>
+<tr class="odd">
+<td><code><a href="../reference/calendar_from_leaftable.html">calendar_from_leaftable()</a></code></td>
+<td>the table of timeslices itself</td>
+</tr>
+</tbody>
+</table>
 </div>
 <div class="section level3">
 <h3 id="inspect-the-structure">2. Inspect the structure<a class="anchor" aria-label="anchor" href="#inspect-the-structure"></a>
 </h3>
-<p>A <code>Calendar</code> has four parts:</p>
+<p>The leaftable holds one row per timeslice.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cal_my</span><span class="op">@</span><span class="va">timeframes</span>               <span class="co"># the timeframe hierarchy, coarsest first</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="../reference/calendar_leaftable.html">calendar_leaftable</a></span><span class="op">(</span><span class="va">cal</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">MONTH</th>
+<th align="left">HOUR</th>
+<th align="right">share</th>
+<th align="right">width</th>
+<th align="right">weight</th>
+<th align="right">total</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">m01</td>
+<td align="left">m01_h00</td>
+<td align="right">0.00011</td>
+<td align="right">1</td>
+<td align="right">31</td>
+<td align="right">0.00354</td>
+</tr>
+<tr class="even">
+<td align="left">m01</td>
+<td align="left">m01_h01</td>
+<td align="right">0.00011</td>
+<td align="right">1</td>
+<td align="right">31</td>
+<td align="right">0.00354</td>
+</tr>
+<tr class="odd">
+<td align="left">m01</td>
+<td align="left">m01_h02</td>
+<td align="right">0.00011</td>
+<td align="right">1</td>
+<td align="right">31</td>
+<td align="right">0.00354</td>
+</tr>
+<tr class="even">
+<td align="left">m01</td>
+<td align="left">m01_h03</td>
+<td align="right">0.00011</td>
+<td align="right">1</td>
+<td align="right">31</td>
+<td align="right">0.00354</td>
+</tr>
+</tbody>
+</table>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>column</th>
+<th>meaning</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>one per timeframe</td>
+<td>the member of the row at that timeframe; the finest one is the
+timeslice</td>
+</tr>
+<tr class="even">
+<td><code>share</code></td>
+<td>one unit of the timeframe as a fraction of the year: one hour for a
+timeslice counted in hours</td>
+</tr>
+<tr class="odd">
+<td><code>width</code></td>
+<td>the length of the timeslice, in those units</td>
+</tr>
+<tr class="even">
+<td><code>weight</code></td>
+<td>the number of times the timeslice repeats: 31 for an hour of an
+average January day</td>
+</tr>
+<tr class="odd">
+<td><code>total</code></td>
+<td>
+<code>share x width x weight</code>, the part of the year the
+timeslice stands for</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/calendar_queries.html">calendar_timeframes</a></span><span class="op">(</span><span class="va">cal</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "MONTH" "HOUR"</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="../reference/calendar_leaftable.html">calendar_leaftable</a></span><span class="op">(</span><span class="va">cal_my</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span>          <span class="co"># the leaf table (one row per timeslice)</span></span>
-<span><span class="co">#&gt;   MONTH    HOUR        share width weight       total</span></span>
-<span><span class="co">#&gt; 1   m01 m01_h00 0.0001141553     1     31 0.003538813</span></span>
-<span><span class="co">#&gt; 2   m01 m01_h01 0.0001141553     1     31 0.003538813</span></span>
-<span><span class="co">#&gt; 3   m01 m01_h02 0.0001141553     1     31 0.003538813</span></span>
-<span><span class="co">#&gt; 4   m01 m01_h03 0.0001141553     1     31 0.003538813</span></span>
-<span><span class="va">cal_my</span><span class="op">@</span><span class="va">members</span><span class="op">$</span><span class="va">MONTH</span>             <span class="co"># the ordered members of a timeframe</span></span>
-<span><span class="co">#&gt;  [1] "m01" "m02" "m03" "m04" "m05" "m06" "m07" "m08" "m09" "m10" "m11" "m12"</span></span>
-<span><span class="va">cal_my</span><span class="op">@</span><span class="va">meta</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"name"</span>, <span class="st">"year_fraction"</span><span class="op">)</span><span class="op">]</span></span>
-<span><span class="co">#&gt; $name</span></span>
-<span><span class="co">#&gt; [1] "m12_h24"</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; $year_fraction</span></span>
-<span><span class="co">#&gt; [1] 1</span></span></code></pre></div>
-<p><code>@leaftable</code> is a plain <code>data.frame</code>. Each row
-is one timeslice, with columns:</p>
-<ul>
-<li>
-<code>timeslice</code> — the unique timeslice ID,</li>
-<li>
-<code>share</code> — one unit of the timeslice’s timeframe, as a
-fraction of the year: one hour of the year for a timeslice counted in
-hours, the timeslice’s own length for a month, a season, a day or a
-week,</li>
-<li>
-<code>width</code> — the length of the timeslice on the time axis,
-in those units (default 1),</li>
-<li>
-<code>weight</code> — the number of times the timeslice repeats
-(default 1; 0 leaves it out),</li>
-<li>
-<code>total</code> — <code>share x width x weight</code>, the part
-of the year the timeslice stands for (derived),</li>
-<li>one column per timeframe — the corresponding member label.</li>
-</ul>
+<span><span class="fu"><a href="../reference/calendar_queries.html">calendar_timeslices</a></span><span class="op">(</span><span class="va">cal</span>, <span class="st">"MONTH"</span><span class="op">)</span></span>
+<span><span class="co">#&gt;  [1] "m01" "m02" "m03" "m04" "m05" "m06" "m07" "m08" "m09" "m10" "m11" "m12"</span></span></code></pre></div>
 </div>
 <div class="section level3">
-<h3 id="map-real-datetimes-onto-the-calendar">3. Map real datetimes onto the calendar<a class="anchor" aria-label="anchor" href="#map-real-datetimes-onto-the-calendar"></a>
+<h3 id="map-datetimes-to-timeslices">3. Map datetimes to timeslices<a class="anchor" aria-label="anchor" href="#map-datetimes-to-timeslices"></a>
 </h3>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">times</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.POSIXlt.html" class="external-link">as.POSIXct</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2025-01-15 03:00"</span>, <span class="st">"2025-07-20 18:00"</span><span class="op">)</span>, tz <span class="op">=</span> <span class="st">"UTC"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/datetime_to_timeslice.html">datetime_to_timeslice</a></span><span class="op">(</span><span class="va">times</span>, <span class="va">cal_my</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/datetime_to_timeslice.html">datetime_to_timeslice</a></span><span class="op">(</span><span class="va">times</span>, <span class="va">cal</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "m01_h03" "m07_h18"</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="convert-data-between-calendars">4. Convert data between calendars<a class="anchor" aria-label="anchor" href="#convert-data-between-calendars"></a>
 </h3>
-<p>Monthly load values converted to quarterly averages:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cal_m</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calendar_build.html">calendar</a></span><span class="op">(</span><span class="st">"m12"</span><span class="op">)</span></span>
-<span><span class="va">cal_q</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calendar_build.html">calendar</a></span><span class="op">(</span><span class="st">"q4"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">monthly</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<p>Monthly values become quarterly means, weighted by the days of each
+month.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">monthly</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  timeslice <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"m%02d"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">12</span><span class="op">)</span>,</span>
 <span>  load  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">120</span>, <span class="fl">118</span>, <span class="fl">105</span>,  <span class="fl">92</span>,  <span class="fl">85</span>,  <span class="fl">88</span>,  <span class="fl">95</span>, <span class="fl">100</span>,  <span class="fl">98</span>,  <span class="fl">90</span>, <span class="fl">105</span>, <span class="fl">122</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="../reference/recast_calendar.html">recast_calendar</a></span><span class="op">(</span><span class="va">monthly</span>, source <span class="op">=</span> <span class="va">cal_m</span>, target <span class="op">=</span> <span class="va">cal_q</span>, year <span class="op">=</span> <span class="fl">2025</span>,</span>
-<span>       rule <span class="op">=</span> <span class="st">"weighted_mean"</span>, by <span class="op">=</span> <span class="st">"day"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   timeslice      load</span></span>
-<span><span class="co">#&gt; 1        Q1 114.21111</span></span>
-<span><span class="co">#&gt; 2        Q2  88.29670</span></span>
-<span><span class="co">#&gt; 3        Q3  97.66304</span></span>
-<span><span class="co">#&gt; 4        Q4 105.67391</span></span></code></pre></div>
-<p>The result is day-weighted: Q1 = (31·v₁ + 28·v₂ + 31·v₃) / 90. The
-<code>rule</code> is mandatory: passed explicitly, or registered per
-column with <code><a href="../reference/register_calendar_rule.html">register_calendar_rule()</a></code>; a silently guessed
-rule would be a silent unit error. <code><a href="../reference/join_calendar.html">join_calendar()</a></code> is the
-lighter companion: it <em>attaches</em> a calendar’s labels and
-timeframe columns to a dataset instead of converting it.</p>
+<span><span class="fu"><a href="../reference/recast_calendar.html">recast_calendar</a></span><span class="op">(</span><span class="va">monthly</span>, source <span class="op">=</span> <span class="fu"><a href="../reference/calendar_build.html">calendar</a></span><span class="op">(</span><span class="st">"m12"</span><span class="op">)</span>, target <span class="op">=</span> <span class="fu"><a href="../reference/calendar_build.html">calendar</a></span><span class="op">(</span><span class="st">"q4"</span><span class="op">)</span>,</span>
+<span>                year <span class="op">=</span> <span class="fl">2025</span>, rule <span class="op">=</span> <span class="st">"weighted_mean"</span>, by <span class="op">=</span> <span class="st">"day"</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">timeslice</th>
+<th align="right">load</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Q1</td>
+<td align="right">114.21111</td>
+</tr>
+<tr class="even">
+<td align="left">Q2</td>
+<td align="right">88.29670</td>
+</tr>
+<tr class="odd">
+<td align="left">Q3</td>
+<td align="right">97.66304</td>
+</tr>
+<tr class="even">
+<td align="left">Q4</td>
+<td align="right">105.67391</td>
+</tr>
+</tbody>
+</table>
+<p>The rule is mandatory, given per call or registered per column with
+<code><a href="../reference/register_calendar_rule.html">register_calendar_rule()</a></code>; no rule is guessed.
+<code><a href="../reference/join_calendar.html">join_calendar()</a></code> adds the labels and timeframe columns of a
+calendar to a table without converting it.</p>
 </div>
 <div class="section level3">
-<h3 id="visualize">5. Visualize<a class="anchor" aria-label="anchor" href="#visualize"></a>
+<h3 id="draw-data-on-a-calendar">5. Draw data on a calendar<a class="anchor" aria-label="anchor" href="#draw-data-on-a-calendar"></a>
 </h3>
-<p>Every figure tier works through normal ggplot2 — a heatmap layer
-here; wall calendars, profiles, duration curves, and the data-filled
-structure figures (icicles and stacks take
-<code>data =</code>/<code>z =</code>) in
-<code><a href="../articles/visualization.html">vignette("visualization")</a></code>:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<p>A load by timeslice serves as the example: higher in winter, and
+higher in the afternoon. <code><a href="../reference/join_calendar.html">join_calendar()</a></code> adds the month and
+the hour of the day of each timeslice; <code>x</code> keeps the two
+columns the figures need.</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
-<span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>timeslice <span class="op">=</span> <span class="fu"><a href="../reference/calendar_queries.html">calendar_timeslices</a></span><span class="op">(</span><span class="va">cal_my</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">x</span><span class="op">$</span><span class="va">load</span> <span class="op">&lt;-</span> <span class="fl">80</span> <span class="op">+</span> <span class="fl">40</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">6</span> <span class="op">*</span> <span class="va">pi</span>, length.out <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/geom_calendar.html">geom_calendar_tile</a></span><span class="op">(</span>calendar <span class="op">=</span> <span class="va">cal_my</span>, z <span class="op">=</span> <span class="st">"load"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">scale_fill_viridis_c</a></span><span class="op">(</span>option <span class="op">=</span> <span class="st">"H"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_discrete.html" class="external-link">scale_y_discrete</a></span><span class="op">(</span>breaks <span class="op">=</span> <span class="fu"><a href="../reference/calendar_breaks.html">calendar_breaks</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"month"</span>, y <span class="op">=</span> <span class="st">"hour"</span>, fill <span class="op">=</span> <span class="st">"load"</span><span class="op">)</span> <span class="op">+</span></span>
+<span><span class="va">xt</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>timeslice <span class="op">=</span> <span class="fu"><a href="../reference/calendar_queries.html">calendar_timeslices</a></span><span class="op">(</span><span class="va">cal</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/join_calendar.html">join_calendar</a></span><span class="op">(</span><span class="va">cal</span>, timeframes <span class="op">=</span> <span class="cn">TRUE</span>, tokens <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="va">month</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">xt</span><span class="op">$</span><span class="va">m12_h24.MONTH</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">hour</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="va">xt</span><span class="op">$</span><span class="va">m12_h24.token.HOUR</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span></span>
+<span><span class="va">xt</span><span class="op">$</span><span class="va">load</span> <span class="op">&lt;-</span> <span class="fl">100</span> <span class="op">+</span> <span class="fl">20</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">cos</a></span><span class="op">(</span><span class="fl">2</span> <span class="op">*</span> <span class="va">pi</span> <span class="op">*</span> <span class="op">(</span><span class="va">month</span> <span class="op">-</span> <span class="fl">1</span><span class="op">)</span> <span class="op">/</span> <span class="fl">12</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fl">30</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="fl">2</span> <span class="op">*</span> <span class="va">pi</span> <span class="op">*</span> <span class="op">(</span><span class="va">hour</span> <span class="op">-</span> <span class="fl">9</span><span class="op">)</span> <span class="op">/</span> <span class="fl">24</span><span class="op">)</span></span>
+<span><span class="va">x</span> <span class="op">&lt;-</span> <span class="va">xt</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"timeslice"</span>, <span class="st">"load"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">xt</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"timeslice"</span>, <span class="st">"m12_h24.MONTH"</span>, <span class="st">"m12_h24.token.HOUR"</span>, <span class="st">"load"</span><span class="op">)</span><span class="op">]</span>, <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">timeslice</th>
+<th align="left">m12_h24.MONTH</th>
+<th align="left">m12_h24.token.HOUR</th>
+<th align="right">load</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">m01_h00</td>
+<td align="left">m01</td>
+<td align="left">h00</td>
+<td align="right">98.78680</td>
+</tr>
+<tr class="even">
+<td align="left">m01_h01</td>
+<td align="left">m01</td>
+<td align="left">h01</td>
+<td align="right">94.01924</td>
+</tr>
+<tr class="odd">
+<td align="left">m01_h02</td>
+<td align="left">m01</td>
+<td align="left">h02</td>
+<td align="right">91.02223</td>
+</tr>
+</tbody>
+</table>
+<p>The same 288 values in five views. As one line, in the order of the
+timeslices:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">x</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along</a></span><span class="op">(</span><span class="va">load</span><span class="op">)</span>, <span class="va">load</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"timeslice"</span>, y <span class="op">=</span> <span class="st">"load"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_calendar.html">theme_calendar</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p><img src="timescales_files/figure-html/unnamed-chunk-6-1.png" class="r-plt" alt="" width="672"></p>
+<p><img src="timescales_files/figure-html/unnamed-chunk-8-1.png" class="r-plt" alt="" width="672"></p>
+<p>As one line per month over the hours of the day:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">xt</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">m12_h24.token.HOUR</span>, <span class="va">load</span>, group <span class="op">=</span> <span class="va">m12_h24.MONTH</span>,</span>
+<span>              colour <span class="op">=</span> <span class="va">m12_h24.MONTH</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">scale_colour_viridis_d</a></span><span class="op">(</span>option <span class="op">=</span> <span class="st">"H"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_discrete.html" class="external-link">scale_x_discrete</a></span><span class="op">(</span>breaks <span class="op">=</span> <span class="fu"><a href="../reference/calendar_breaks.html">calendar_breaks</a></span><span class="op">(</span><span class="fl">8</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"hour"</span>, y <span class="op">=</span> <span class="st">"load"</span>, colour <span class="op">=</span> <span class="st">"month"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/geom_calendar.html">theme_calendar</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<p><img src="timescales_files/figure-html/unnamed-chunk-9-1.png" class="r-plt" alt="" width="672"></p>
+<p>As a heat map, the months across and the hours of the day up:</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/gg_calendar.html">gg_calendar</a></span><span class="op">(</span><span class="va">cal</span>, data <span class="op">=</span> <span class="va">x</span>, z <span class="op">=</span> <span class="st">"load"</span>, type <span class="op">=</span> <span class="st">"heatmap"</span>, palette <span class="op">=</span> <span class="st">"H"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="timescales_files/figure-html/unnamed-chunk-10-1.png" class="r-plt" alt="" width="672"></p>
+<p>On the bands of the calendar, each filled with the load averaged to
+its timeframe:</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/gg_calendar.html">gg_calendar</a></span><span class="op">(</span><span class="va">cal</span>, data <span class="op">=</span> <span class="va">x</span>, z <span class="op">=</span> <span class="st">"load"</span>, year <span class="op">=</span> <span class="fl">2025</span>, palette <span class="op">=</span> <span class="st">"H"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="timescales_files/figure-html/unnamed-chunk-11-1.png" class="r-plt" alt="" width="672"></p>
+<p>And on the planes of the stack:</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/gg_calendar.html">gg_calendar</a></span><span class="op">(</span><span class="va">cal</span>, data <span class="op">=</span> <span class="va">x</span>, z <span class="op">=</span> <span class="st">"load"</span>, year <span class="op">=</span> <span class="fl">2025</span>, palette <span class="op">=</span> <span class="st">"H"</span>,</span>
+<span>            type <span class="op">=</span> <span class="st">"stack"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="timescales_files/figure-html/unnamed-chunk-12-1.png" class="r-plt" alt="" width="672"></p>
+<p><code><a href="../articles/visualization.html">vignette("visualization")</a></code> covers the layers, the wall
+calendar, profiles and duration curves.</p>
 </div>
 </div>
 <div class="section level2">
@@ -245,21 +379,20 @@ structure figures (icicles and stacks take
 </h2>
 <ul>
 <li>
-<a href="concepts.html">Concepts</a> — the core ideas behind
-calendars and timeframes.</li>
+<a href="concepts.html">Concepts</a>: timeframes, tokens, calendars,
+recasting.</li>
 <li>
-<a href="data-structures.html">Data structures</a> — anatomy of a
-<code>Calendar</code> object and its supporting registries.</li>
+<a href="data-structures.html">Data structures</a>: the parts of a
+<code>Calendar</code> and the registries.</li>
 <li>
-<a href="data-manipulation.html">Data manipulation</a> — the tidy
-workflow end to end: attach, recast, crosswalks, backends.</li>
+<a href="data-manipulation.html">Data manipulation</a>: join,
+recast, crosswalks, backends.</li>
 <li>
-<a href="calendars.html">Calendars</a> — the built-in catalog,
-fiscal years, and wall calendars.</li>
+<a href="calendars.html">Calendars</a>: the catalog, fiscal years,
+wall calendars.</li>
 <li>
-<a href="visualization.html">Visualization</a> — the ggplot2
-integration contract and the full plot-type tour on real weather
-data.</li>
+<a href="visualization.html">Visualization</a>: the figures on real
+weather data.</li>
 </ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

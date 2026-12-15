@@ -39,6 +39,7 @@
       <ul class="navbar-nav me-auto">
 <li class="nav-item"><a class="nav-link" href="../articles/timescales.html">Get started</a></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/cheatsheet-timescales.html">Cheat sheet</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
@@ -47,6 +48,8 @@
     <li><a class="dropdown-item" href="../articles/data-manipulation.html">Data manipulation with calendars</a></li>
     <li><a class="dropdown-item" href="../articles/calendars.html">Calendar catalog</a></li>
     <li><a class="dropdown-item" href="../articles/visualization.html">Visualization with ggplot2</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -87,7 +90,7 @@
     
     
 <div class="section level2">
-<h2 id="the-toolkit-at-a-glance">The toolkit at a glance<a class="anchor" aria-label="anchor" href="#the-toolkit-at-a-glance"></a>
+<h2 id="the-verbs">The verbs<a class="anchor" aria-label="anchor" href="#the-verbs"></a>
 </h2>
 <table class="table">
 <colgroup>
@@ -103,155 +106,333 @@
 <tbody>
 <tr class="odd">
 <td><code><a href="../reference/datetime_to_timeslice.html">datetime_to_timeslice()</a></code></td>
-<td>datetimes → labels</td>
-<td>cut a datetime vector to a calendar’s timeslice IDs</td>
+<td>datetimes to labels</td>
+<td>the timeslice of each instant</td>
 </tr>
 <tr class="even">
 <td><code><a href="../reference/expand_calendar.html">expand_calendar()</a></code></td>
-<td>calendar → grid</td>
-<td>enumerate the base datetime grid of a model year</td>
+<td>calendar to grid</td>
+<td>the datetime grid of a model year</td>
 </tr>
 <tr class="odd">
 <td><code><a href="../reference/join_calendar.html">join_calendar()</a></code></td>
-<td>calendar → columns</td>
-<td>
-<em>attach</em> labels, timeframe columns, share/weight to a table
-(no aggregation)</td>
+<td>calendar to columns</td>
+<td>adds labels, timeframe columns, share and weight to a table; no
+aggregation</td>
 </tr>
 <tr class="even">
 <td><code><a href="../reference/recast_calendar.html">recast_calendar()</a></code></td>
-<td>calendar A → calendar B</td>
-<td>
-<em>convert</em> values between two resolutions, one rule per
-column</td>
+<td>calendar A to calendar B</td>
+<td>converts values between resolutions, one rule per column</td>
 </tr>
 <tr class="odd">
 <td>
-<code><a href="../reference/recast_to_datetime.html">recast_to_datetime()</a></code> /
+<code><a href="../reference/recast_to_datetime.html">recast_to_datetime()</a></code>,
 <code><a href="../reference/recast_to_datetime.html">recast_from_datetime()</a></code>
 </td>
-<td>the route halves</td>
-<td>project down to the base grid / aggregate up from it</td>
+<td>the halves of the route</td>
+<td>down to the base grid, up from it</td>
 </tr>
 <tr class="even">
 <td><code><a href="../reference/calendar_map_between.html">calendar_map_between()</a></code></td>
-<td>A → B crosswalk</td>
-<td>the conversion, materialised as a small table</td>
+<td>crosswalk A to B</td>
+<td>the conversion as a small table</td>
 </tr>
 <tr class="odd">
 <td>
-<code><a href="../reference/register_calendar_rule.html">register_calendar_rule()</a></code> /
-<code><a href="../reference/register_calendar_map.html">register_calendar_map_between()</a></code> /
+<code><a href="../reference/register_calendar_rule.html">register_calendar_rule()</a></code>,
+<code><a href="../reference/register_calendar_map.html">register_calendar_map_between()</a></code>,
 <code><a href="../reference/register_calendar_conversion.html">register_calendar_conversion()</a></code>
 </td>
 <td>registries</td>
-<td>per-column rules, exact crosswalks, functional overrides</td>
+<td>rules per column, exact crosswalks, functions that replace a
+conversion</td>
 </tr>
 </tbody>
 </table>
-<p>Everything below runs on the shipped <code>merra2_cities</code>
-sample (twelve cities × 8,760 hours of 2019) in tidyverse style — data
-flows through <code>|&gt;</code>, and every verb accepts a
-<code>data.frame</code>, tibble, <code>data.table</code>, dtplyr, or
+<p>The examples use the <code>merra2_cities</code> sample shipped with
+the package: twelve cities, the 8,760 hours of 2019. Every verb accepts
+a <code>data.frame</code>, tibble, <code>data.table</code>, dtplyr or
 arrow input (see <a href="#backends">Backends</a>).</p>
 </div>
 <div class="section level2">
 <h2 id="from-datetimes-to-timeslices">From datetimes to timeslices<a class="anchor" aria-label="anchor" href="#from-datetimes-to-timeslices"></a>
 </h2>
-<p><code><a href="../reference/datetime_to_timeslice.html">datetime_to_timeslice()</a></code> is the entry point: it applies
-the calendar’s alignment rules and returns the timeslice ID each instant
-falls in (instants the calendar does not cover come back
-<code>NA</code>):</p>
+<p><code><a href="../reference/datetime_to_timeslice.html">datetime_to_timeslice()</a></code> applies the alignment rules of
+the calendar and returns the timeslice each instant falls in, or
+<code>NA</code> where the calendar does not cover it.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cal</span> <span class="op">&lt;-</span> <span class="va">calendars</span><span class="op">$</span><span class="va">m12_h24</span></span>
-<span></span>
 <span><span class="va">merra2_cities</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>timeslice <span class="op">=</span> <span class="fu"><a href="../reference/datetime_to_timeslice.html">datetime_to_timeslice</a></span><span class="op">(</span><span class="va">datetime</span>, <span class="va">cal</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">city</span>, <span class="va">datetime</span>, <span class="va">timeslice</span>, <span class="va">T10M</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
-<span><span class="co">#&gt;      city            datetime timeslice T10M</span></span>
-<span><span class="co">#&gt; 1 Beijing 2019-01-01 00:30:00   m01_h00  -10</span></span>
-<span><span class="co">#&gt; 2 Beijing 2019-01-01 01:30:00   m01_h01   -9</span></span>
-<span><span class="co">#&gt; 3 Beijing 2019-01-01 02:30:00   m01_h02   -6</span></span></code></pre></div>
-<p>The inverse view is <code><a href="../reference/expand_calendar.html">expand_calendar()</a></code>: one row per
-base-grid point of a model year, with the timeslice that point belongs
-to — the year-aware, leap-aware grid every conversion routes
-through:</p>
+<span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">city</th>
+<th align="left">datetime</th>
+<th align="left">timeslice</th>
+<th align="right">T10M</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Beijing</td>
+<td align="left">2019-01-01 00:30:00</td>
+<td align="left">m01_h00</td>
+<td align="right">-10</td>
+</tr>
+<tr class="even">
+<td align="left">Beijing</td>
+<td align="left">2019-01-01 01:30:00</td>
+<td align="left">m01_h01</td>
+<td align="right">-9</td>
+</tr>
+<tr class="odd">
+<td align="left">Beijing</td>
+<td align="left">2019-01-01 02:30:00</td>
+<td align="left">m01_h02</td>
+<td align="right">-6</td>
+</tr>
+</tbody>
+</table>
+<p><code><a href="../reference/expand_calendar.html">expand_calendar()</a></code> goes the other way: one row per point
+of the base grid of a model year, with its timeslice. Every conversion
+passes through this grid.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/expand_calendar.html">expand_calendar</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">m12</span>, year <span class="op">=</span> <span class="fl">2020</span>, by <span class="op">=</span> <span class="st">"day"</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
-<span><span class="co">#&gt;     datetime year timeslice</span></span>
-<span><span class="co">#&gt; 1 2020-01-01 2020       m01</span></span>
-<span><span class="co">#&gt; 2 2020-01-02 2020       m01</span></span>
-<span><span class="co">#&gt; 3 2020-01-03 2020       m01</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/expand_calendar.html">expand_calendar</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">m12</span>, year <span class="op">=</span> <span class="fl">2020</span>, by <span class="op">=</span> <span class="st">"day"</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">datetime</th>
+<th align="right">year</th>
+<th align="left">timeslice</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">2020-01-01</td>
+<td align="right">2020</td>
+<td align="left">m01</td>
+</tr>
+<tr class="even">
+<td align="left">2020-01-02</td>
+<td align="right">2020</td>
+<td align="left">m01</td>
+</tr>
+<tr class="odd">
+<td align="left">2020-01-03</td>
+<td align="right">2020</td>
+<td align="left">m01</td>
+</tr>
+</tbody>
+</table>
 </div>
 <div class="section level2">
-<h2 id="attaching-a-calendar-to-a-table">Attaching a calendar to a table<a class="anchor" aria-label="anchor" href="#attaching-a-calendar-to-a-table"></a>
+<h2 id="joining-a-calendar-to-a-table">Joining a calendar to a table<a class="anchor" aria-label="anchor" href="#joining-a-calendar-to-a-table"></a>
 </h2>
-<p><code><a href="../reference/join_calendar.html">join_calendar()</a></code> <em>decorates</em> rather than converts:
-it adds a label column <strong>named after the calendar</strong>, plus
-optional timeframe columns and share/weight, all
-<code>"&lt;name&gt;."</code>-prefixed. Keys are auto-detected — a column
-named like the calendar, else <code>timeslice</code>, else a
-<code>datetime</code> column (labels then computed on the base grid). A
-timeframe column holds the member of the row at that timeframe
-(<code>m01_h00</code> at <code>HOUR</code>); <code>tokens = TRUE</code>
-adds the token label (<code>h00</code>) as
-<code>"&lt;name&gt;.token.&lt;TIMEFRAME&gt;"</code>:</p>
+<p>A panel of means by city and timeslice serves the rest of the
+article.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">panel</span> <span class="op">&lt;-</span> <span class="va">merra2_cities</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>timeslice <span class="op">=</span> <span class="fu"><a href="../reference/datetime_to_timeslice.html">datetime_to_timeslice</a></span><span class="op">(</span><span class="va">datetime</span>, <span class="va">cal</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/across.html" class="external-link">across</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">T10M</span>, <span class="va">SWGDN</span><span class="op">)</span>, <span class="va">mean</span><span class="op">)</span>, .by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">city</span>, <span class="va">timeslice</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">panel</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/join_calendar.html">join_calendar</a></span><span class="op">(</span><span class="va">cal</span>, timeframes <span class="op">=</span> <span class="cn">TRUE</span>, meta <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
-<span><span class="co">#&gt;      city timeslice      T10M    SWGDN m12_h24 m12_h24.MONTH m12_h24.HOUR</span></span>
-<span><span class="co">#&gt; 1 Beijing   m01_h00 -6.064516 115.1290 m01_h00           m01      m01_h00</span></span>
-<span><span class="co">#&gt; 2 Beijing   m01_h01 -4.193548 253.3226 m01_h01           m01      m01_h01</span></span>
-<span><span class="co">#&gt; 3 Beijing   m01_h02 -1.774194 364.8065 m01_h02           m01      m01_h02</span></span>
-<span><span class="co">#&gt;   m12_h24.share m12_h24.width m12_h24.weight m12_h24.total</span></span>
-<span><span class="co">#&gt; 1  0.0001141553             1             31   0.003538813</span></span>
-<span><span class="co">#&gt; 2  0.0001141553             1             31   0.003538813</span></span>
-<span><span class="co">#&gt; 3  0.0001141553             1             31   0.003538813</span></span></code></pre></div>
-<p>Because every calendar attaches under its own name, several can
-coexist on one dataset — and a table carrying two label columns is
-itself an empirical crosswalk between those calendars:</p>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">panel</span>, <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">city</th>
+<th align="left">timeslice</th>
+<th align="right">T10M</th>
+<th align="right">SWGDN</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Beijing</td>
+<td align="left">m01_h00</td>
+<td align="right">-6.06452</td>
+<td align="right">115.1290</td>
+</tr>
+<tr class="even">
+<td align="left">Beijing</td>
+<td align="left">m01_h01</td>
+<td align="right">-4.19355</td>
+<td align="right">253.3226</td>
+</tr>
+<tr class="odd">
+<td align="left">Beijing</td>
+<td align="left">m01_h02</td>
+<td align="right">-1.77419</td>
+<td align="right">364.8064</td>
+</tr>
+</tbody>
+</table>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">two</span> <span class="op">&lt;-</span> <span class="va">merra2_cities</span> <span class="op">|&gt;</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/gg_calendar.html">gg_calendar</a></span><span class="op">(</span><span class="va">cal</span>, data <span class="op">=</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">panel</span>, <span class="va">city</span> <span class="op">==</span> <span class="st">"Helsinki"</span><span class="op">)</span>, z <span class="op">=</span> <span class="st">"T10M"</span>,</span>
+<span>            type <span class="op">=</span> <span class="st">"heatmap"</span>, palette <span class="op">=</span> <span class="st">"H"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="data-manipulation_files/figure-html/unnamed-chunk-4-1.png" class="r-plt" alt="" width="672"></p>
+<p><code><a href="../reference/join_calendar.html">join_calendar()</a></code> adds columns and converts nothing: a
+label column named after the calendar and, on request, the timeframe
+columns and the share and weight, all prefixed with the name. The key is
+found by name: a column named like the calendar, else
+<code>timeslice</code>, else a <code>datetime</code> column.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">panel</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/join_calendar.html">join_calendar</a></span><span class="op">(</span><span class="va">cal</span>, timeframes <span class="op">=</span> <span class="cn">TRUE</span>, meta <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<colgroup>
+<col width="6%">
+<col width="7%">
+<col width="7%">
+<col width="7%">
+<col width="6%">
+<col width="10%">
+<col width="10%">
+<col width="10%">
+<col width="10%">
+<col width="11%">
+<col width="10%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">city</th>
+<th align="left">timeslice</th>
+<th align="right">T10M</th>
+<th align="right">SWGDN</th>
+<th align="left">m12_h24</th>
+<th align="left">m12_h24.MONTH</th>
+<th align="left">m12_h24.HOUR</th>
+<th align="right">m12_h24.share</th>
+<th align="right">m12_h24.width</th>
+<th align="right">m12_h24.weight</th>
+<th align="right">m12_h24.total</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Beijing</td>
+<td align="left">m01_h00</td>
+<td align="right">-6.06452</td>
+<td align="right">115.1290</td>
+<td align="left">m01_h00</td>
+<td align="left">m01</td>
+<td align="left">m01_h00</td>
+<td align="right">0.00011</td>
+<td align="right">1</td>
+<td align="right">31</td>
+<td align="right">0.00354</td>
+</tr>
+<tr class="even">
+<td align="left">Beijing</td>
+<td align="left">m01_h01</td>
+<td align="right">-4.19355</td>
+<td align="right">253.3226</td>
+<td align="left">m01_h01</td>
+<td align="left">m01</td>
+<td align="left">m01_h01</td>
+<td align="right">0.00011</td>
+<td align="right">1</td>
+<td align="right">31</td>
+<td align="right">0.00354</td>
+</tr>
+<tr class="odd">
+<td align="left">Beijing</td>
+<td align="left">m01_h02</td>
+<td align="right">-1.77419</td>
+<td align="right">364.8064</td>
+<td align="left">m01_h02</td>
+<td align="left">m01</td>
+<td align="left">m01_h02</td>
+<td align="right">0.00011</td>
+<td align="right">1</td>
+<td align="right">31</td>
+<td align="right">0.00354</td>
+</tr>
+</tbody>
+</table>
+<p>A timeframe column holds the member of the row (<code>m01_h00</code>
+at <code>HOUR</code>); <code>tokens = TRUE</code> adds the token label
+(<code>h00</code>) as
+<code>"&lt;name&gt;.token.&lt;TIMEFRAME&gt;"</code>.</p>
+<p>Since each calendar joins under its own name, several can sit on one
+table, which is then a crosswalk between them. Existing columns are
+never overwritten; a clash is an error.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">merra2_cities</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">city</span> <span class="op">==</span> <span class="st">"Helsinki"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/join_calendar.html">join_calendar</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">m12_h24</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/join_calendar.html">join_calendar</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">q4_hp3</span><span class="op">)</span></span>
-<span><span class="va">two</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">datetime</span>, <span class="va">m12_h24</span>, <span class="va">q4_hp3</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
-<span><span class="co">#&gt;              datetime m12_h24 q4_hp3</span></span>
-<span><span class="co">#&gt; 1 2019-01-01 00:30:00    &lt;NA&gt;   &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 2 2019-01-01 01:30:00    &lt;NA&gt;   &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 3 2019-01-01 02:30:00    &lt;NA&gt;   &lt;NA&gt;</span></span></code></pre></div>
-<p>Existing columns are never overwritten — a clashing attach errors
-instead.</p>
+<span>  <span class="fu"><a href="../reference/join_calendar.html">join_calendar</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">q4_hp3</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">datetime</span>, <span class="va">m12_h24</span>, <span class="va">q4_hp3</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">datetime</th>
+<th align="left">m12_h24</th>
+<th align="left">q4_hp3</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">2019-01-01 00:30:00</td>
+<td align="left">NA</td>
+<td align="left">NA</td>
+</tr>
+<tr class="even">
+<td align="left">2019-01-01 01:30:00</td>
+<td align="left">NA</td>
+<td align="left">NA</td>
+</tr>
+<tr class="odd">
+<td align="left">2019-01-01 02:30:00</td>
+<td align="left">NA</td>
+<td align="left">NA</td>
+</tr>
+</tbody>
+</table>
 </div>
 <div class="section level2">
 <h2 id="recasting-between-calendars">Recasting between calendars<a class="anchor" aria-label="anchor" href="#recasting-between-calendars"></a>
 </h2>
 <p><code><a href="../reference/recast_calendar.html">recast_calendar()</a></code> converts values from one calendar to
-another — aggregation and disaggregation are the same operation, routed
-<code>A -&gt; base -&gt; B</code> through the shared grid. Three rules
-apply:</p>
-<p><strong>1. One rule per value column, and the rule is
-mandatory.</strong> Pass <code>rule=</code> for all columns, or register
-per-column rules once; a column with neither errors — a silently guessed
-rule is a silent unit error.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/register_calendar_rule.html">register_calendar_rule</a></span><span class="op">(</span><span class="st">"T10M"</span>,  <span class="st">"weighted_mean"</span><span class="op">)</span>   <span class="co"># intensive: temperature</span></span>
-<span><span class="fu"><a href="../reference/register_calendar_rule.html">register_calendar_rule</a></span><span class="op">(</span><span class="st">"SWGDN"</span>, <span class="st">"sum"</span><span class="op">)</span>             <span class="co"># extensive proxy: energy</span></span>
-<span></span>
-<span><span class="va">q</span> <span class="op">&lt;-</span> <span class="va">panel</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/recast_calendar.html">recast_calendar</a></span><span class="op">(</span><span class="va">cal</span>, <span class="va">calendars</span><span class="op">$</span><span class="va">q4</span>, year <span class="op">=</span> <span class="fl">2019</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">q</span>, <span class="fl">4</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   timeslice    city      T10M     SWGDN</span></span>
-<span><span class="co">#&gt; 1        Q1 Beijing  1.571296 10997.608</span></span>
-<span><span class="co">#&gt; 2        Q2 Beijing 20.296245 19162.382</span></span>
-<span><span class="co">#&gt; 3        Q3 Beijing 25.331975 16604.304</span></span>
-<span><span class="co">#&gt; 4        Q4 Beijing  4.986866  8578.376</span></span></code></pre></div>
+another. Aggregation and disaggregation are one operation, routed
+through the base grid. Three rules apply.</p>
+<p><strong>1. One rule per value column, and it is mandatory.</strong>
+<code>rule=</code> serves all columns of a call; a rule registered for a
+column name serves every call. Here temperature is intensive and
+irradiance stands for an extensive quantity.</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/register_calendar_rule.html">register_calendar_rule</a></span><span class="op">(</span><span class="st">"T10M"</span>,  <span class="st">"weighted_mean"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/register_calendar_rule.html">register_calendar_rule</a></span><span class="op">(</span><span class="st">"SWGDN"</span>, <span class="st">"sum"</span><span class="op">)</span></span>
+<span><span class="va">q</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/recast_calendar.html">recast_calendar</a></span><span class="op">(</span><span class="va">panel</span>, <span class="va">cal</span>, <span class="va">calendars</span><span class="op">$</span><span class="va">q4</span>, year <span class="op">=</span> <span class="fl">2019</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">q</span>, <span class="fl">4</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">timeslice</th>
+<th align="left">city</th>
+<th align="right">T10M</th>
+<th align="right">SWGDN</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Q1</td>
+<td align="left">Beijing</td>
+<td align="right">1.57130</td>
+<td align="right">10997.608</td>
+</tr>
+<tr class="even">
+<td align="left">Q2</td>
+<td align="left">Beijing</td>
+<td align="right">20.29625</td>
+<td align="right">19162.382</td>
+</tr>
+<tr class="odd">
+<td align="left">Q3</td>
+<td align="left">Beijing</td>
+<td align="right">25.33197</td>
+<td align="right">16604.304</td>
+</tr>
+<tr class="even">
+<td align="left">Q4</td>
+<td align="left">Beijing</td>
+<td align="right">4.98687</td>
+<td align="right">8578.376</td>
+</tr>
+</tbody>
+</table>
 <table class="table">
 <thead><tr class="header">
 <th>rule</th>
@@ -260,185 +441,331 @@ rule is a silent unit error.</p>
 <tbody>
 <tr class="odd">
 <td><code>sum</code></td>
-<td>conserve totals (split down, sum up)</td>
+<td>totals are kept: split going down, summed going up</td>
 </tr>
 <tr class="even">
 <td><code>weighted_mean</code></td>
-<td>share-weighted mean (declared <code>share</code>s)</td>
+<td>mean weighted by the declared shares</td>
 </tr>
 <tr class="odd">
 <td><code>mean</code></td>
-<td>plain time-weighted mean over grid points</td>
+<td>plain mean over the grid points</td>
 </tr>
 <tr class="even">
 <td><code>copy</code></td>
-<td>constant within the target, error otherwise</td>
+<td>the common value within the target; an error otherwise</td>
 </tr>
 <tr class="odd">
 <td><code>sd</code></td>
-<td>dispersion over grid points (aggregation only)</td>
+<td>dispersion over the grid points; up only</td>
 </tr>
 </tbody>
 </table>
-<p><strong>2. Identifier columns ride along.</strong> Columns that are
-neither the key nor values (here <code>city</code>) are grouping
-columns, so panel data converts in one call — and totals conserve
-<em>per group</em>:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">annual</span> <span class="op">&lt;-</span> <span class="va">panel</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">city</span>, <span class="va">timeslice</span>, <span class="va">SWGDN</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/recast_calendar.html">recast_calendar</a></span><span class="op">(</span><span class="va">cal</span>, target <span class="op">=</span> <span class="st">"ANNUAL"</span>, year <span class="op">=</span> <span class="fl">2019</span><span class="op">)</span></span>
-<span><span class="va">annual</span></span>
-<span><span class="co">#&gt;    timeslice      city    SWGDN</span></span>
-<span><span class="co">#&gt; 1     ANNUAL   Beijing 55342.67</span></span>
-<span><span class="co">#&gt; 2     ANNUAL Cape Town 64983.83</span></span>
-<span><span class="co">#&gt; 3     ANNUAL     Dakar 74552.53</span></span>
-<span><span class="co">#&gt; 4     ANNUAL     Delhi 64217.18</span></span>
-<span><span class="co">#&gt; 5     ANNUAL  Helsinki 36073.01</span></span>
-<span><span class="co">#&gt; 6     ANNUAL  Honolulu 73953.58</span></span>
-<span><span class="co">#&gt; 7     ANNUAL   Jakarta 64483.46</span></span>
-<span><span class="co">#&gt; 8     ANNUAL      Lima 77294.96</span></span>
-<span><span class="co">#&gt; 9     ANNUAL    Lisbon 60641.57</span></span>
-<span><span class="co">#&gt; 10    ANNUAL Reykjavik 32893.18</span></span>
-<span><span class="co">#&gt; 11    ANNUAL    Sydney 63287.80</span></span>
-<span><span class="co">#&gt; 12    ANNUAL     Tokyo 53330.26</span></span>
-<span></span>
-<span><span class="co"># the same totals, straight from the panel:</span></span>
-<span><span class="va">panel</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>SWGDN <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">SWGDN</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">city</span><span class="op">)</span></span>
-<span><span class="co">#&gt;         city    SWGDN</span></span>
-<span><span class="co">#&gt; 1    Beijing 55342.67</span></span>
-<span><span class="co">#&gt; 2  Cape Town 64983.83</span></span>
-<span><span class="co">#&gt; 3      Dakar 74552.53</span></span>
-<span><span class="co">#&gt; 4      Delhi 64217.18</span></span>
-<span><span class="co">#&gt; 5   Helsinki 36073.01</span></span>
-<span><span class="co">#&gt; 6   Honolulu 73953.58</span></span>
-<span><span class="co">#&gt; 7    Jakarta 64483.46</span></span>
-<span><span class="co">#&gt; 8       Lima 77294.96</span></span>
-<span><span class="co">#&gt; 9     Lisbon 60641.57</span></span>
-<span><span class="co">#&gt; 10 Reykjavik 32893.18</span></span>
-<span><span class="co">#&gt; 11    Sydney 63287.80</span></span>
-<span><span class="co">#&gt; 12     Tokyo 53330.26</span></span></code></pre></div>
-<p>(<code>target =</code> also accepts a timeframe name of the source
-calendar — the within-calendar aggregation shortcut,
-<code>"ANNUAL"</code> being the root.)</p>
-<p><strong>3. Coverage is explicit.</strong> Grid points the target does
-not cover are dropped with a warning by default;
-<code>na_action = "keep"</code> retains them as an explicit
-<code>NA</code>-timeslice row so totals conserve, and
-<code>na_action = "error"</code> refuses. Materialised results always
-return the FULL target vocabulary (with <code>NA</code> where nothing
-landed), so downstream joins see a stable schema.</p>
-</div>
-<div class="section level2">
-<h2 id="the-route-halves">The route halves<a class="anchor" aria-label="anchor" href="#the-route-halves"></a>
-</h2>
-<p><code><a href="../reference/recast_calendar.html">recast_calendar()</a></code> is the fused route; its halves are
-public. <code><a href="../reference/recast_to_datetime.html">recast_to_datetime()</a></code> projects timeslice data DOWN
-to the base grid (extensive columns split so totals conserve; a
-<code>weight</code> column carries the source shares), and
-<code><a href="../reference/recast_to_datetime.html">recast_from_datetime()</a></code> aggregates datetime-keyed rows UP
-into any calendar — their composition is exactly
-<code><a href="../reference/recast_calendar.html">recast_calendar()</a></code>:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>timeslice <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"m%02d"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">12</span><span class="op">)</span>, energy <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">12</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="va">m</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/recast_to_datetime.html">recast_to_datetime</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">m12</span>, year <span class="op">=</span> <span class="fl">2019</span>, rule <span class="op">=</span> <span class="st">"sum"</span>, by <span class="op">=</span> <span class="st">"day"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">g</span>, <span class="fl">2</span><span class="op">)</span></span>
-<span><span class="co">#&gt;     datetime year     energy      weight</span></span>
-<span><span class="co">#&gt; 1 2019-01-01 2019 0.03225806 0.002739726</span></span>
-<span><span class="co">#&gt; 2 2019-01-02 2019 0.03225806 0.002739726</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">g</span><span class="op">$</span><span class="va">energy</span><span class="op">)</span>                      <span class="co"># 78 -- conserved on the grid</span></span>
-<span><span class="co">#&gt; [1] 78</span></span>
-<span></span>
-<span><span class="va">g</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/recast_to_datetime.html">recast_from_datetime</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">q4</span>, rule <span class="op">=</span> <span class="st">"sum"</span>, by <span class="op">=</span> <span class="st">"day"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   timeslice year energy</span></span>
-<span><span class="co">#&gt; 1        Q1 2019      6</span></span>
-<span><span class="co">#&gt; 2        Q2 2019     15</span></span>
-<span><span class="co">#&gt; 3        Q3 2019     24</span></span>
-<span><span class="co">#&gt; 4        Q4 2019     33</span></span></code></pre></div>
-<p>The halves serve operations <em>on the grid</em> between the two ends
-— joining weather covariates by datetime, filtering a season out,
-resampling — with conservation guarantees intact.</p>
-</div>
-<div class="section level2">
-<h2 id="the-crosswalk-inspectable-and-overridable">The crosswalk, inspectable and overridable<a class="anchor" aria-label="anchor" href="#the-crosswalk-inspectable-and-overridable"></a>
-</h2>
-<p>Every recast is a join against a small crosswalk table — one row per
-overlapping timeslice pair with grid counts and share weights.
-<code><a href="../reference/calendar_map_between.html">calendar_map_between()</a></code> exposes it:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/calendar_map_between.html">calendar_map_between</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">m12</span>, <span class="va">calendars</span><span class="op">$</span><span class="va">q4</span>, year <span class="op">=</span> <span class="fl">2019</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fl">4</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   year m12 q4 n_from n_overlap          w</span></span>
-<span><span class="co">#&gt; 1 2019 m01 Q1     31        31 0.08493151</span></span>
-<span><span class="co">#&gt; 2 2019 m02 Q1     28        28 0.07671233</span></span>
-<span><span class="co">#&gt; 3 2019 m03 Q1     31        31 0.08493151</span></span>
-<span><span class="co">#&gt; 4 2019 m04 Q2     30        30 0.08219178</span></span></code></pre></div>
-<p>When an exact correspondence is known (hand-audited concordances,
-provably nested designs), <code><a href="../reference/register_calendar_map.html">register_calendar_map_between()</a></code>
-short-circuits the grid derivation for that pair;
-<code><a href="../reference/register_calendar_conversion.html">register_calendar_conversion()</a></code> goes one step further and
-replaces the whole conversion with a supplied function. Both are keyed
-by calendar names, like the attach.</p>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">q</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">timeslice</span>, <span class="va">T10M</span>, group <span class="op">=</span> <span class="va">city</span>, colour <span class="op">=</span> <span class="va">city</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_path.html" class="external-link">geom_line</a></span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">scale_colour_viridis_d</a></span><span class="op">(</span>option <span class="op">=</span> <span class="st">"H"</span>, end <span class="op">=</span> <span class="fl">0.8</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="cn">NULL</span>, y <span class="op">=</span> <span class="st">"degC"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/geom_calendar.html">theme_calendar</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<p><img src="data-manipulation_files/figure-html/unnamed-chunk-8-1.png" class="r-plt" alt="" width="672"></p>
+<p><strong>2. Identifier columns stay.</strong> Columns that are neither
+the key nor values (here <code>city</code>) group the result, so a panel
+converts in one call and totals are kept per group. <code>target</code>
+also accepts a timeframe of the source calendar, <code>"ANNUAL"</code>
+being the root.</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">panel</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">city</span>, <span class="va">timeslice</span>, <span class="va">SWGDN</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/recast_calendar.html">recast_calendar</a></span><span class="op">(</span><span class="va">cal</span>, target <span class="op">=</span> <span class="st">"ANNUAL"</span>, year <span class="op">=</span> <span class="fl">2019</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">left_join</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span><span class="va">panel</span>, from_panel <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">SWGDN</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">city</span><span class="op">)</span>,</span>
+<span>            by <span class="op">=</span> <span class="st">"city"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fl">4</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">timeslice</th>
+<th align="left">city</th>
+<th align="right">SWGDN</th>
+<th align="right">from_panel</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">ANNUAL</td>
+<td align="left">Beijing</td>
+<td align="right">55342.67</td>
+<td align="right">55342.67</td>
+</tr>
+<tr class="even">
+<td align="left">ANNUAL</td>
+<td align="left">Cape Town</td>
+<td align="right">64983.83</td>
+<td align="right">64983.83</td>
+</tr>
+<tr class="odd">
+<td align="left">ANNUAL</td>
+<td align="left">Dakar</td>
+<td align="right">74552.53</td>
+<td align="right">74552.53</td>
+</tr>
+<tr class="even">
+<td align="left">ANNUAL</td>
+<td align="left">Delhi</td>
+<td align="right">64217.18</td>
+<td align="right">64217.18</td>
+</tr>
+</tbody>
+</table>
+<p><strong>3. Coverage is explicit.</strong> Grid points the target does
+not cover follow <code>na_action</code>.</p>
+<table class="table">
+<thead><tr class="header">
+<th><code>na_action</code></th>
+<th>effect</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>
+<code>"drop"</code> (default)</td>
+<td>dropped, with a warning</td>
+</tr>
+<tr class="even">
+<td><code>"keep"</code></td>
+<td>a row with an <code>NA</code> timeslice, so totals are kept</td>
+</tr>
+<tr class="odd">
+<td><code>"error"</code></td>
+<td>the call stops</td>
+</tr>
+</tbody>
+</table>
+<p>The result holds every timeslice of the target, with <code>NA</code>
+where nothing landed.</p>
+</div>
+<div class="section level2">
+<h2 id="the-halves-of-the-route">The halves of the route<a class="anchor" aria-label="anchor" href="#the-halves-of-the-route"></a>
+</h2>
+<p><code><a href="../reference/recast_to_datetime.html">recast_to_datetime()</a></code> takes timeslice data down to the
+base grid: extensive columns are split so that totals are kept, and a
+<code>weight</code> column carries the source shares.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>timeslice <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"m%02d"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">12</span><span class="op">)</span>, energy <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">12</span><span class="op">)</span></span>
+<span><span class="va">g</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/recast_to_datetime.html">recast_to_datetime</a></span><span class="op">(</span><span class="va">m</span>, <span class="va">calendars</span><span class="op">$</span><span class="va">m12</span>, year <span class="op">=</span> <span class="fl">2019</span>, rule <span class="op">=</span> <span class="st">"sum"</span>,</span>
+<span>                        by <span class="op">=</span> <span class="st">"day"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">g</span>, <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">datetime</th>
+<th align="right">year</th>
+<th align="right">energy</th>
+<th align="right">weight</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">2019-01-01</td>
+<td align="right">2019</td>
+<td align="right">0.03226</td>
+<td align="right">0.00274</td>
+</tr>
+<tr class="even">
+<td align="left">2019-01-02</td>
+<td align="right">2019</td>
+<td align="right">0.03226</td>
+<td align="right">0.00274</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">g</span><span class="op">$</span><span class="va">energy</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 78</span></span></code></pre></div>
+<p><code><a href="../reference/recast_to_datetime.html">recast_from_datetime()</a></code> brings datetime rows up into any
+calendar. The two together are <code><a href="../reference/recast_calendar.html">recast_calendar()</a></code>.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/recast_to_datetime.html">recast_from_datetime</a></span><span class="op">(</span><span class="va">g</span>, <span class="va">calendars</span><span class="op">$</span><span class="va">q4</span>, rule <span class="op">=</span> <span class="st">"sum"</span>, by <span class="op">=</span> <span class="st">"day"</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">timeslice</th>
+<th align="right">year</th>
+<th align="right">energy</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Q1</td>
+<td align="right">2019</td>
+<td align="right">6</td>
+</tr>
+<tr class="even">
+<td align="left">Q2</td>
+<td align="right">2019</td>
+<td align="right">15</td>
+</tr>
+<tr class="odd">
+<td align="left">Q3</td>
+<td align="right">2019</td>
+<td align="right">24</td>
+</tr>
+<tr class="even">
+<td align="left">Q4</td>
+<td align="right">2019</td>
+<td align="right">33</td>
+</tr>
+</tbody>
+</table>
+<p>Between the halves the data is on the grid, where weather covariates
+can be joined by datetime, a season filtered out, or the series
+resampled.</p>
+</div>
+<div class="section level2">
+<h2 id="the-crosswalk">The crosswalk<a class="anchor" aria-label="anchor" href="#the-crosswalk"></a>
+</h2>
+<p>Every recast is a join against a small crosswalk: one row per pair of
+overlapping timeslices, with the counts of grid points and the share
+weights.</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/calendar_map_between.html">calendar_map_between</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">m12</span>, <span class="va">calendars</span><span class="op">$</span><span class="va">q4</span>, year <span class="op">=</span> <span class="fl">2019</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fl">4</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="right">year</th>
+<th align="left">m12</th>
+<th align="left">q4</th>
+<th align="right">n_from</th>
+<th align="right">n_overlap</th>
+<th align="right">w</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="right">2019</td>
+<td align="left">m01</td>
+<td align="left">Q1</td>
+<td align="right">31</td>
+<td align="right">31</td>
+<td align="right">0.08493</td>
+</tr>
+<tr class="even">
+<td align="right">2019</td>
+<td align="left">m02</td>
+<td align="left">Q1</td>
+<td align="right">28</td>
+<td align="right">28</td>
+<td align="right">0.07671</td>
+</tr>
+<tr class="odd">
+<td align="right">2019</td>
+<td align="left">m03</td>
+<td align="left">Q1</td>
+<td align="right">31</td>
+<td align="right">31</td>
+<td align="right">0.08493</td>
+</tr>
+<tr class="even">
+<td align="right">2019</td>
+<td align="left">m04</td>
+<td align="left">Q2</td>
+<td align="right">30</td>
+<td align="right">30</td>
+<td align="right">0.08219</td>
+</tr>
+</tbody>
+</table>
+<p>Where an exact correspondence is known,
+<code><a href="../reference/register_calendar_map.html">register_calendar_map_between()</a></code> replaces the derived
+crosswalk for that pair, and <code><a href="../reference/register_calendar_conversion.html">register_calendar_conversion()</a></code>
+replaces the whole conversion with a function. Both are keyed by the
+names of the calendars.</p>
 </div>
 <div class="section level2">
 <h2 id="backends">Backends<a class="anchor" aria-label="anchor" href="#backends"></a>
 </h2>
-<p>The verbs above are single dplyr pipelines, so the SAME code runs
-over an in-memory <code>data.frame</code>/tibble, a
-<code>data.table</code> (via dtplyr), or an arrow Dataset/query. Eager
-inputs come back in their own class; lazy inputs return the
-<em>uncollected query</em> unless <code>collect = TRUE</code>:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">dt</span> <span class="op">&lt;-</span> <span class="fu">data.table</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/as.data.table.html" class="external-link">as.data.table</a></span><span class="op">(</span><span class="va">panel</span><span class="op">)</span></span>
-<span></span>
+<p>The verbs are single dplyr pipelines, so the same code runs on a
+<code>data.frame</code> or tibble, a <code>data.table</code> (through
+dtplyr) or an arrow dataset or query.</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>input</th>
+<th>result</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>
+<code>data.frame</code>, tibble, <code>data.table</code>
+</td>
+<td>the same class, with every timeslice of the target</td>
+</tr>
+<tr class="even">
+<td>dtplyr or arrow query</td>
+<td>the query, not collected unless <code>collect = TRUE</code>; the
+timeslices observed only</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">dt</span> <span class="op">&lt;-</span> <span class="fu">data.table</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/data.table/man/as.data.table.html" class="external-link">as.data.table</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">panel</span>, <span class="va">city</span>, <span class="va">timeslice</span>, <span class="va">SWGDN</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">dt</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/recast_calendar.html">recast_calendar</a></span><span class="op">(</span><span class="va">cal</span>, <span class="va">calendars</span><span class="op">$</span><span class="va">q4</span>, year <span class="op">=</span> <span class="fl">2019</span>, rule <span class="op">=</span> <span class="st">"sum"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">class</a></span><span class="op">(</span><span class="op">)</span>                          <span class="co"># data.table in, data.table out</span></span>
-<span><span class="co">#&gt; [1] "data.table" "data.frame"</span></span>
-<span></span>
-<span><span class="va">lazy</span> <span class="op">&lt;-</span> <span class="fu">dtplyr</span><span class="fu">::</span><span class="fu"><a href="https://dtplyr.tidyverse.org/reference/lazy_dt.html" class="external-link">lazy_dt</a></span><span class="op">(</span><span class="va">dt</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">class</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] "data.table" "data.frame"</span></span></code></pre></div>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">lazy</span> <span class="op">&lt;-</span> <span class="fu">dtplyr</span><span class="fu">::</span><span class="fu"><a href="https://dtplyr.tidyverse.org/reference/lazy_dt.html" class="external-link">lazy_dt</a></span><span class="op">(</span><span class="va">dt</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/recast_calendar.html">recast_calendar</a></span><span class="op">(</span><span class="va">cal</span>, <span class="va">calendars</span><span class="op">$</span><span class="va">q4</span>, year <span class="op">=</span> <span class="fl">2019</span>, rule <span class="op">=</span> <span class="st">"sum"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">class</a></span><span class="op">(</span><span class="va">lazy</span><span class="op">)</span>                        <span class="co"># the query, not the result</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">class</a></span><span class="op">(</span><span class="va">lazy</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "dtplyr_step_call" "dtplyr_step"</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/compute.html" class="external-link">collect</a></span><span class="op">(</span><span class="va">lazy</span><span class="op">)</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   timeslice    city      T10M    SWGDN</span></span>
-<span><span class="co">#&gt; 1        Q1 Beijing  106.4044 10997.61</span></span>
-<span><span class="co">#&gt; 2        Q2 Beijing 1460.2989 19162.38</span></span>
-<span><span class="co">#&gt; 3        Q3 Beijing 1822.0688 16604.30</span></span></code></pre></div>
-<p>Two contract details for lazy sources (dtplyr, arrow): results carry
-the <em>observed</em> target timeslices only — the full-vocabulary
-completion happens on materialisation — and the calendar side of every
-join is a small in-memory frame, so an on-disk arrow dataset is never
-pulled into memory for the calendar arithmetic.</p>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/compute.html" class="external-link">collect</a></span><span class="op">(</span><span class="va">lazy</span><span class="op">)</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">timeslice</th>
+<th align="left">city</th>
+<th align="right">SWGDN</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Q1</td>
+<td align="left">Beijing</td>
+<td align="right">10997.61</td>
+</tr>
+<tr class="even">
+<td align="left">Q2</td>
+<td align="left">Beijing</td>
+<td align="right">19162.38</td>
+</tr>
+<tr class="odd">
+<td align="left">Q3</td>
+<td align="left">Beijing</td>
+<td align="right">16604.30</td>
+</tr>
+</tbody>
+</table>
+<p>The calendar side of every join is a small table in memory, so an
+arrow dataset on disk is not read into memory for the arithmetic.</p>
 </div>
 <div class="section level2">
-<h2 id="across-dimensions">Across dimensions<a class="anchor" aria-label="anchor" href="#across-dimensions"></a>
+<h2 id="time-and-space-in-one-pipeline">Time and space in one pipeline<a class="anchor" aria-label="anchor" href="#time-and-space-in-one-pipeline"></a>
 </h2>
-<p>The bare <code><a href="https://optimal2050.github.io/nestedscales/r/reference/recast.html" class="external-link">recast()</a></code> generic dispatches on the scale
-object, so one verb chains time and space when the sibling package
-geoscales is loaded:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<p>The generic <code><a href="https://optimal2050.github.io/nestedscales/r/reference/recast.html" class="external-link">recast()</a></code> dispatches on the scale object, so
+one verb chains time and space when geoscales is loaded. The example is
+not run here.</p>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">x</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://optimal2050.github.io/nestedscales/r/reference/recast.html" class="external-link">recast</a></span><span class="op">(</span><span class="va">cal_hourly</span>, <span class="va">cal_monthly</span>, year <span class="op">=</span> <span class="fl">2021</span>, rule <span class="op">=</span> <span class="st">"sum"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://optimal2050.github.io/nestedscales/r/reference/recast.html" class="external-link">recast</a></span><span class="op">(</span><span class="va">gs</span>, target <span class="op">=</span> <span class="st">"r32o11"</span>, rule <span class="op">=</span> <span class="st">"sum"</span><span class="op">)</span>     <span class="co"># a geoscales Geoscale</span></span></code></pre></div>
-<p>Same contract on both sides: explicit rules (never a silent
-fallback), identifier columns preserved, the same backends accepted.</p>
+<span>  <span class="fu"><a href="https://optimal2050.github.io/nestedscales/r/reference/recast.html" class="external-link">recast</a></span><span class="op">(</span><span class="va">gs</span>, target <span class="op">=</span> <span class="st">"state"</span>, rule <span class="op">=</span> <span class="st">"sum"</span><span class="op">)</span></span></code></pre></div>
+<p>The contract is the same on both sides: explicit rules, identifier
+columns kept, the same backends.</p>
 </div>
 <div class="section level2">
 <h2 id="further-reading">Further reading<a class="anchor" aria-label="anchor" href="#further-reading"></a>
 </h2>
 <ul>
 <li>
-<a href="concepts.html">Concepts</a> — why the route always goes
-through the base grid, and the shared *scales naming lattice.</li>
+<a href="concepts.html">Concepts</a>: why the route passes through
+the base grid, and the shared vocabulary.</li>
 <li>
-<a href="calendars.html">Calendar catalog</a> — the 43 shipped
-designs, by family.</li>
+<a href="calendars.html">Calendar catalog</a>: the 43 designs
+shipped, by family.</li>
 <li>
-<a href="visualization.html">Visualization</a> — the same pipelines
-flowing into ggplot2.</li>
+<a href="visualization.html">Visualization</a>: the same pipelines
+in ggplot2.</li>
 </ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

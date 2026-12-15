@@ -70,6 +70,21 @@ A crosswalk registered with
 [`register_calendar_map_between()`](https://optimal2050.github.io/timescales/r/reference/register_calendar_map.md)
 is returned as-is instead of being derived from the grid.
 
+Rows are sorted by `year`, then by the source label, then by the target
+label, each in codepoint order (the C locale: digits, upper case, lower
+case), with an `NA` target last within its source timeslice. That is the
+alphabetical order of the labels, as in
+[`calendar_map()`](https://optimal2050.github.io/timescales/r/reference/calendar_map.md),
+not the member order of the calendars: `s4` comes out as `FAL`, `SPR`,
+`SUM`, `WIN`.
+
+Derived maps are cached for the session. The cache is keyed on the
+identity of both calendars
+([`calendar_id()`](https://optimal2050.github.io/timescales/r/reference/calendar_id.md)),
+their `utc_offset_minutes`, `year_start`, alignment rules and token
+metadata, the source's weights, and `year`, `by` and `tz`, so calendars
+that share a name and differ in any of these have separate maps.
+
 ## See also
 
 [`calendar_map()`](https://optimal2050.github.io/timescales/r/reference/calendar_map.md)

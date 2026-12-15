@@ -21,7 +21,8 @@ recast_to_datetime(
   by = NULL,
   tz = "UTC",
   attach_weight = TRUE,
-  collect = NULL
+  collect = NULL,
+  ids = NULL
 )
 
 recast_from_datetime(
@@ -34,7 +35,8 @@ recast_from_datetime(
   by = NULL,
   tz = "UTC",
   na_action = c("drop", "error", "keep"),
-  collect = NULL
+  collect = NULL,
+  ids = NULL
 )
 ```
 
@@ -58,7 +60,10 @@ recast_from_datetime(
   Model year(s) for the grid. `recast_to_datetime()`: defaults to the
   distinct values of `data$year` when present (required otherwise).
   `recast_from_datetime()`: defaults to the span of years observed in
-  `data$datetime` (padded one year each side for year_start offsets).
+  `data$datetime` (padded one year each side for year_start offsets);
+  missing datetimes take no part in the span, and a table without any
+  datetime (zero rows included) needs no year and returns zero rows with
+  the columns of any other result.
 
 - key:
 
@@ -66,7 +71,7 @@ recast_from_datetime(
   (falling back to a column named like the calendar). `from_datetime`:
   the datetime column, default `"datetime"`.
 
-- values, rule, by, tz:
+- values, rule, ids, by, tz:
 
   As in
   [`recast_calendar()`](https://optimal2050.github.io/timescales/r/reference/recast_calendar.md).

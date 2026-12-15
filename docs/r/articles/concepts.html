@@ -39,6 +39,7 @@
       <ul class="navbar-nav me-auto">
 <li class="nav-item"><a class="nav-link" href="../articles/timescales.html">Get started</a></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/cheatsheet-timescales.html">Cheat sheet</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
@@ -47,6 +48,8 @@
     <li><a class="dropdown-item" href="../articles/data-manipulation.html">Data manipulation with calendars</a></li>
     <li><a class="dropdown-item" href="../articles/calendars.html">Calendar catalog</a></li>
     <li><a class="dropdown-item" href="../articles/visualization.html">Visualization with ggplot2</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -87,96 +90,146 @@
     
     
 <div class="section level2">
-<h2 id="three-layers-of-abstraction">Three layers of abstraction<a class="anchor" aria-label="anchor" href="#three-layers-of-abstraction"></a>
+<h2 id="three-layers">Three layers<a class="anchor" aria-label="anchor" href="#three-layers"></a>
 </h2>
-<p><code>timescales</code> is built around three concentric ideas.
-Working out from the centre:</p>
-<ol style="list-style-type: decimal">
-<li>
-<strong>Timeframes</strong> — the basic vocabulary
-(<code>YEAR</code>, <code>MONTH</code>, <code>HOUR</code>, …).</li>
-<li>
-<strong>Tokens</strong> — named recipes for the labels at one
-timeframe (e.g. <code>m12</code> = <code>m01..m12</code>,
-<code>m12a</code> = <code>JAN..DEC</code>).</li>
-<li>
-<strong>Calendars</strong> — the actual partition of a year into
-labelled leaves, formed by composing tokens.</li>
-</ol>
-<p>Most users only ever touch layer 3.</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th>layer</th>
+<th>what it is</th>
+<th>example</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>timeframe</td>
+<td>a resolution at which a calendar carries labels</td>
+<td>
+<code>MONTH</code>, <code>HOUR</code>
+</td>
+</tr>
+<tr class="even">
+<td>token</td>
+<td>a named recipe for the labels of one timeframe</td>
+<td>
+<code>m12</code> = <code>m01..m12</code>, <code>m12a</code> =
+<code>JAN..DEC</code>
+</td>
+</tr>
+<tr class="odd">
+<td>calendar</td>
+<td>a partition of the year into labelled timeslices, composed from
+tokens</td>
+<td><code>m12_h24</code></td>
+</tr>
+</tbody>
+</table>
+<p>Most work touches calendars only.</p>
 </div>
 <div class="section level2">
 <h2 id="timeframes">1. Timeframes<a class="anchor" aria-label="anchor" href="#timeframes"></a>
 </h2>
-<p>A <em>timeframe</em> is a layer of time resolution at which a
-calendar can carry labels. The package ships with a fixed core set:</p>
+<p>The package has a fixed core set of timeframes.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">CORE_TIMEFRAMES</span></span>
 <span><span class="co">#&gt;  [1] "YEAR"    "QUARTER" "MONTH"   "MDAY"    "YDAY"    "HOUR"    "MINUTE" </span></span>
 <span><span class="co">#&gt;  [8] "SECOND"  "WDAY"    "WHOUR"   "MWEEK"   "WEEK"    "SEASON"  "DAYTYPE"</span></span></code></pre></div>
-<p>The function <code><a href="../reference/as_timeframe.html">as_timeframe()</a></code> extracts the value of a
-chosen timeframe from any datetime:</p>
+<p><code><a href="../reference/as_timeframe.html">as_timeframe()</a></code> reads the value of a timeframe from a
+datetime; <code>format = "token"</code> returns it in the label style of
+the built-in tokens.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">t</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.POSIXlt.html" class="external-link">as.POSIXct</a></span><span class="op">(</span><span class="st">"2025-04-15 13:45"</span>, tz <span class="op">=</span> <span class="st">"UTC"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/as_timeframe.html">as_timeframe</a></span><span class="op">(</span><span class="va">t</span>, <span class="st">"MONTH"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 4</span></span>
-<span><span class="fu"><a href="../reference/as_timeframe.html">as_timeframe</a></span><span class="op">(</span><span class="va">t</span>, <span class="st">"MONTH"</span>, format <span class="op">=</span> <span class="st">"token"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "m04"</span></span>
-<span><span class="fu"><a href="../reference/as_timeframe.html">as_timeframe</a></span><span class="op">(</span><span class="va">t</span>, <span class="st">"HOUR"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 13</span></span>
-<span><span class="fu"><a href="../reference/as_timeframe.html">as_timeframe</a></span><span class="op">(</span><span class="va">t</span>, <span class="st">"WDAY"</span>, format <span class="op">=</span> <span class="st">"token"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "TUE"</span></span></code></pre></div>
-<p><code>format = "token"</code> returns the same label style that the
-built-in tokens use, which is what the calendar machinery needs
-internally.</p>
+<span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>timeframe <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"MONTH"</span>, <span class="st">"HOUR"</span>, <span class="st">"WDAY"</span><span class="op">)</span>,</span>
+<span>           value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="../reference/as_timeframe.html">as_timeframe</a></span><span class="op">(</span><span class="va">t</span>, <span class="st">"MONTH"</span><span class="op">)</span>, <span class="fu"><a href="../reference/as_timeframe.html">as_timeframe</a></span><span class="op">(</span><span class="va">t</span>, <span class="st">"HOUR"</span><span class="op">)</span>,</span>
+<span>                     <span class="fu"><a href="../reference/as_timeframe.html">as_timeframe</a></span><span class="op">(</span><span class="va">t</span>, <span class="st">"WDAY"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>           token <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="../reference/as_timeframe.html">as_timeframe</a></span><span class="op">(</span><span class="va">t</span>, <span class="st">"MONTH"</span>, format <span class="op">=</span> <span class="st">"token"</span><span class="op">)</span>,</span>
+<span>                     <span class="fu"><a href="../reference/as_timeframe.html">as_timeframe</a></span><span class="op">(</span><span class="va">t</span>, <span class="st">"HOUR"</span>, format <span class="op">=</span> <span class="st">"token"</span><span class="op">)</span>,</span>
+<span>                     <span class="fu"><a href="../reference/as_timeframe.html">as_timeframe</a></span><span class="op">(</span><span class="va">t</span>, <span class="st">"WDAY"</span>, format <span class="op">=</span> <span class="st">"token"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">timeframe</th>
+<th align="right">value</th>
+<th align="left">token</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">MONTH</td>
+<td align="right">4</td>
+<td align="left">m04</td>
+</tr>
+<tr class="even">
+<td align="left">HOUR</td>
+<td align="right">13</td>
+<td align="left">h13</td>
+</tr>
+<tr class="odd">
+<td align="left">WDAY</td>
+<td align="right">3</td>
+<td align="left">TUE</td>
+</tr>
+</tbody>
+</table>
 </div>
 <div class="section level2">
 <h2 id="tokens">2. Tokens<a class="anchor" aria-label="anchor" href="#tokens"></a>
 </h2>
-<p>A <em>token</em> is a named, reusable recipe for the labels of one
-timeframe, plus each label’s within-year share. Tokens are how
-vocabularies are shared across calendars.</p>
+<p>A token is a reusable recipe for the labels of one timeframe and the
+share of the year of each label. Calendars built from the same token
+share its vocabulary.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/register_calendar_token.html">list_calendar_tokens</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  [1] "d360"  "d364"  "d365"  "d366"  "h168"  "h24"   "hp3"   "m12"   "m12a" </span></span>
 <span><span class="co">#&gt; [10] "min60" "q4"    "s4"    "w52"   "w53"   "wd7"   "wk2"</span></span>
-<span><span class="fu"><a href="../reference/register_calendar_token.html">get_calendar_token</a></span><span class="op">(</span><span class="st">"m12"</span><span class="op">)</span><span class="op">$</span><span class="fu">expand</span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   label      share</span></span>
-<span><span class="co">#&gt; 1   m01 0.08493151</span></span>
-<span><span class="co">#&gt; 2   m02 0.07671233</span></span>
-<span><span class="co">#&gt; 3   m03 0.08493151</span></span>
-<span><span class="fu"><a href="../reference/register_calendar_token.html">get_calendar_token</a></span><span class="op">(</span><span class="st">"h24"</span><span class="op">)</span><span class="op">$</span><span class="fu">expand</span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fl">3</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   label      share</span></span>
-<span><span class="co">#&gt; 1   h00 0.04166667</span></span>
-<span><span class="co">#&gt; 2   h01 0.04166667</span></span>
-<span><span class="co">#&gt; 3   h02 0.04166667</span></span></code></pre></div>
-<p>A few built-ins:</p>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="../reference/register_calendar_token.html">get_calendar_token</a></span><span class="op">(</span><span class="st">"m12"</span><span class="op">)</span><span class="op">$</span><span class="fu">expand</span><span class="op">(</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">label</th>
+<th align="right">share</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">m01</td>
+<td align="right">0.08493</td>
+</tr>
+<tr class="even">
+<td align="left">m02</td>
+<td align="right">0.07671</td>
+</tr>
+<tr class="odd">
+<td align="left">m03</td>
+<td align="right">0.08493</td>
+</tr>
+</tbody>
+</table>
 <table class="table">
 <colgroup>
-<col width="12%">
-<col width="14%">
-<col width="28%">
-<col width="44%">
+<col width="25%">
+<col width="25%">
+<col width="25%">
+<col width="25%">
 </colgroup>
 <thead><tr class="header">
-<th>Token</th>
-<th>Timeframe</th>
-<th>Labels</th>
-<th>Notes</th>
+<th>token</th>
+<th>timeframe</th>
+<th>labels</th>
+<th>note</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
 <td><code>d365</code></td>
 <td>YDAY</td>
 <td><code>d001..d365</code></td>
-<td>day-of-year; aligns <code>drop_feb29</code>
+<td>day of the year; alignment <code>drop_feb29</code>
 </td>
 </tr>
 <tr class="even">
 <td><code>d360</code></td>
 <td>YDAY</td>
 <td><code>d001..d360</code></td>
-<td>stylised year; aligns <code>drop_last</code>
+<td>stylised year; alignment <code>drop_last</code>
 </td>
 </tr>
 <tr class="odd">
@@ -195,84 +248,136 @@ vocabularies are shared across calendars.</p>
 <td><code>q4</code></td>
 <td>QUARTER</td>
 <td><code>Q1..Q4</code></td>
-<td>day-weighted shares</td>
+<td>shares by days</td>
 </tr>
 <tr class="even">
 <td><code>wd7</code></td>
 <td>WDAY</td>
 <td><code>MON..SUN</code></td>
-<td>ISO weekday order</td>
+<td>ISO order</td>
 </tr>
 <tr class="odd">
 <td><code>h24</code></td>
 <td>HOUR</td>
 <td><code>h00..h23</code></td>
-<td>hour-of-day; one hour long, with the days it repeats on as its
+<td>hour of the day, one hour long; the days it repeats on are its
 weight</td>
 </tr>
 <tr class="even">
 <td><code>h168</code></td>
 <td>WHOUR</td>
 <td><code>h000..h167</code></td>
-<td>hour-of-week (Mon 00:00 = <code>h000</code>)</td>
+<td>hour of the week, Monday 00:00 = <code>h000</code>
+</td>
 </tr>
 </tbody>
 </table>
-<p>Custom tokens are added with <code><a href="../reference/register_calendar_token.html">register_calendar_token()</a></code>,
-optionally declaring an <em>alignment</em> rule (see below).</p>
+<p><code><a href="../reference/register_calendar_token.html">register_calendar_token()</a></code> adds a token.</p>
 <div class="section level3">
-<h3 id="alignment-mapping-real-years-onto-stylised-ones">Alignment: mapping real years onto stylised ones<a class="anchor" aria-label="anchor" href="#alignment-mapping-real-years-onto-stylised-ones"></a>
+<h3 id="alignment-real-years-on-stylised-ones">Alignment: real years on stylised ones<a class="anchor" aria-label="anchor" href="#alignment-real-years-on-stylised-ones"></a>
 </h3>
-<p>A <code>d365</code> calendar has no label for Feb 29; a
-<code>d360</code> calendar has none for the last days of December.
-<em>Alignment rules</em> (<code>ALIGNMENT_RULES</code>) declare what
-happens to such instants: <code>drop_feb29</code> (Feb 29 is
-<code>NA</code>, later ydays shift down so Dec 31 is still
-<code>d365</code>), <code>drop_last</code>, <code>repeat_last</code>
-(clamp to the last label — how week 53 folds into <code>w52</code>), and
-<code>exact</code> (error). Built-in tokens carry sensible defaults;
-calendars record them in <code>meta$alignment</code>, and
-<code><a href="../reference/datetime_to_timeslice.html">datetime_to_timeslice()</a></code> accepts an override.</p>
+<p>A <code>d365</code> calendar has no label for 29 February, and a
+<code>d360</code> calendar none for the last days of December. An
+alignment rule says what happens to such instants.</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>rule</th>
+<th>effect</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>drop_feb29</code></td>
+<td>29 February is <code>NA</code>; later days shift, so 31 December
+stays <code>d365</code>
+</td>
+</tr>
+<tr class="even">
+<td><code>drop_last</code></td>
+<td>the days past the last label are <code>NA</code>
+</td>
+</tr>
+<tr class="odd">
+<td><code>repeat_last</code></td>
+<td>they take the last label; week 53 folds into <code>w52</code> this
+way</td>
+</tr>
+<tr class="even">
+<td><code>exact</code></td>
+<td>an error</td>
+</tr>
+</tbody>
+</table>
+<p>Built-in tokens carry a default, calendars record it in
+<code>meta$alignment</code>, and <code><a href="../reference/datetime_to_timeslice.html">datetime_to_timeslice()</a></code>
+accepts another.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">d365</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calendar_build.html">calendar_build</a></span><span class="op">(</span><span class="st">"d365"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/datetime_to_timeslice.html">datetime_to_timeslice</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2020-02-29"</span>, <span class="st">"2020-12-31"</span><span class="op">)</span><span class="op">)</span>, <span class="va">d365</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/datetime_to_timeslice.html">datetime_to_timeslice</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"2020-02-29"</span>, <span class="st">"2020-12-31"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>                      <span class="fu"><a href="../reference/calendar_build.html">calendar_build</a></span><span class="op">(</span><span class="st">"d365"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] NA     "d365"</span></span></code></pre></div>
 </div>
 </div>
 <div class="section level2">
 <h2 id="calendars">3. Calendars<a class="anchor" aria-label="anchor" href="#calendars"></a>
 </h2>
-<p>A <strong>Calendar</strong> is the actual product of one or more
-tokens. The leaves of the resulting tree are the timeslices the rest of
-a model refers to.</p>
-<p>Three constructors, in increasing flexibility:</p>
+<p>A calendar is the product of one or more tokens. The first two
+constructors compose tokens, a later token nested in the earlier ones;
+the third takes any table of timeslices, for irregular calendars.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/calendar_build.html">calendar</a></span><span class="op">(</span><span class="st">"m12_h24"</span><span class="op">)</span>                    <span class="co"># layer 1: by name</span></span>
-<span><span class="fu"><a href="../reference/calendar_build.html">calendar_build</a></span><span class="op">(</span><span class="st">"m12"</span>, <span class="st">"h24"</span><span class="op">)</span>           <span class="co"># layer 2: by token list</span></span>
-<span><span class="fu"><a href="../reference/calendar_from_leaftable.html">calendar_from_leaftable</a></span><span class="op">(</span><span class="va">leaves</span>, <span class="va">...</span><span class="op">)</span>      <span class="co"># layer 3: by raw leaf table</span></span></code></pre></div>
-<p>The first two compose tokens with a Cartesian product; share is the
-product of per-token shares scaled to <code>year_fraction</code>. The
-third is the escape hatch for irregular calendars (e.g. representative
-weeks that intentionally do not cover the full year).</p>
-<div class="section level3">
-<h3 id="what-the-leaves-table-looks-like">What the leaves table looks like<a class="anchor" aria-label="anchor" href="#what-the-leaves-table-looks-like"></a>
-</h3>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/calendar_build.html">calendar</a></span><span class="op">(</span><span class="st">"q4_h24"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/calendar_build.html">calendar_build</a></span><span class="op">(</span><span class="st">"q4"</span>, <span class="st">"h24"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/calendar_from_leaftable.html">calendar_from_leaftable</a></span><span class="op">(</span><span class="va">leaves</span>, timeframes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"QUARTER"</span>, <span class="st">"HOUR"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cal</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calendar_build.html">calendar</a></span><span class="op">(</span><span class="st">"q4_h24"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="../reference/calendar_leaftable.html">calendar_leaftable</a></span><span class="op">(</span><span class="va">cal</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   QUARTER   HOUR        share width weight      total</span></span>
-<span><span class="co">#&gt; 1      Q1 Q1_h00 0.0001141553     1     90 0.01027397</span></span>
-<span><span class="co">#&gt; 2      Q1 Q1_h01 0.0001141553     1     90 0.01027397</span></span>
-<span><span class="co">#&gt; 3      Q1 Q1_h02 0.0001141553     1     90 0.01027397</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="fu"><a href="../reference/calendar_leaftable.html">calendar_leaftable</a></span><span class="op">(</span><span class="va">cal</span><span class="op">)</span><span class="op">)</span>, <span class="st">"leaves, share sums to"</span>, <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="../reference/calendar_leaftable.html">calendar_leaftable</a></span><span class="op">(</span><span class="va">cal</span><span class="op">)</span><span class="op">$</span><span class="va">share</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; 96 leaves, share sums to 0.0109589</span></span></code></pre></div>
-<p>Each timeframe column holds the <strong>member</strong> of its row at
-that timeframe. A member is a node of the hierarchy: <code>Q1</code> at
-<code>QUARTER</code>, <code>Q1_h00</code> at <code>HOUR</code>. A later
-token is nested in the earlier ones, so <code>HOUR</code> has 96
-members, 24 under each quarter, and the finest timeframe identifies the
-rows: its members are the leaf timeslices.</p>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="../reference/calendar_leaftable.html">calendar_leaftable</a></span><span class="op">(</span><span class="va">cal</span><span class="op">)</span>, <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">QUARTER</th>
+<th align="left">HOUR</th>
+<th align="right">share</th>
+<th align="right">width</th>
+<th align="right">weight</th>
+<th align="right">total</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Q1</td>
+<td align="left">Q1_h00</td>
+<td align="right">0.00011</td>
+<td align="right">1</td>
+<td align="right">90</td>
+<td align="right">0.01027</td>
+</tr>
+<tr class="even">
+<td align="left">Q1</td>
+<td align="left">Q1_h01</td>
+<td align="right">0.00011</td>
+<td align="right">1</td>
+<td align="right">90</td>
+<td align="right">0.01027</td>
+</tr>
+<tr class="odd">
+<td align="left">Q1</td>
+<td align="left">Q1_h02</td>
+<td align="right">0.00011</td>
+<td align="right">1</td>
+<td align="right">90</td>
+<td align="right">0.01027</td>
+</tr>
+</tbody>
+</table>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/gg_calendar.html">gg_calendar</a></span><span class="op">(</span><span class="va">cal</span><span class="op">)</span></span></code></pre></div>
+<p><img src="concepts_files/figure-html/unnamed-chunk-6-1.png" class="r-plt" alt="" width="672"></p>
+<p>Each timeframe column holds the <strong>member</strong> of the row at
+that timeframe: <code>Q1</code> at <code>QUARTER</code>,
+<code>Q1_h00</code> at <code>HOUR</code>. <code>HOUR</code> has 96
+members, 24 under each quarter, and the members of the finest timeframe
+are the timeslices.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/calendar_queries.html">calendar_timeslices</a></span><span class="op">(</span><span class="va">cal</span>, <span class="st">"QUARTER"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "Q1" "Q2" "Q3" "Q4"</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="../reference/calendar_queries.html">calendar_timeslices</a></span><span class="op">(</span><span class="va">cal</span>, <span class="st">"HOUR"</span><span class="op">)</span><span class="op">)</span></span>
@@ -281,255 +386,358 @@ rows: its members are the leaf timeslices.</p>
 <span><span class="co">#&gt; [1] "Q3"</span></span></code></pre></div>
 <p>The name a token gives a member inside its parent (<code>h00</code>,
 the hour of the day) is its <strong>token label</strong>. It is not
-stored; it is read off the member name where it is needed, and the
-functions that select members accept it through
-<code>token =</code>:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+stored; functions that select members accept it through
+<code>token =</code>.</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/calendar_queries.html">calendar_timeslices</a></span><span class="op">(</span><span class="fu"><a href="../reference/filter_calendar.html">filter_calendar</a></span><span class="op">(</span><span class="va">cal</span>, <span class="st">"HOUR"</span>, token <span class="op">=</span> <span class="st">"h00"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "Q1_h00" "Q2_h00" "Q3_h00" "Q4_h00"</span></span>
-<span><span class="fu"><a href="../reference/calendar_navigate.html">calendar_parents</a></span><span class="op">(</span><span class="va">cal</span>, <span class="st">"HOUR"</span>, token <span class="op">=</span> <span class="st">"h00"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "Q1" "Q2" "Q3" "Q4"</span></span></code></pre></div>
-</div>
+<span><span class="co">#&gt; [1] "Q1_h00" "Q2_h00" "Q3_h00" "Q4_h00"</span></span></code></pre></div>
 <div class="section level3">
-<h3 id="two-kinds-of-calendar-coarse-and-sampled">Two kinds of calendar: coarse and sampled<a class="anchor" aria-label="anchor" href="#two-kinds-of-calendar-coarse-and-sampled"></a>
+<h3 id="coarse-and-sampled-calendars">Coarse and sampled calendars<a class="anchor" aria-label="anchor" href="#coarse-and-sampled-calendars"></a>
 </h3>
 <p>A calendar with fewer timeslices than the year has hours is reduced
-in one of two ways, and the two are not the same object.</p>
-<p>A <strong>coarse</strong> calendar groups the year. Every hour of the
-year belongs to one of its timeslices, and a timeslice stands for all
-the hours grouped into it. <code>q4_h24</code> has 96 timeslices:
-<code>Q1_h00</code> is the first hour of the day on each of the 90 days
-of the first quarter: one hour (<code>share</code>) repeated 90 times
-(<code>weight</code>), 90 hours out of 8760 in all (<code>total</code>).
-The totals sum to 1, and nothing of the year is left out.</p>
-<p>A <strong>sampled</strong> calendar keeps real hours and leaves most
-of the year out. Twelve days taken from <code>d365_h24</code> hold 288
-timeslices as well, but each is one dated hour, 1/8760 of the year,
-there once, and the totals sum to 288/8760. The timeframe is
-<code>HOUR</code> in both: a timeslice of it is one hour long in every
-calendar, and the weight tells an hour that repeats from one that is
-dated.</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+in one of two ways.</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th></th>
+<th>coarse</th>
+<th>sampled</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>what it does</td>
+<td>groups the year: every hour belongs to a timeslice</td>
+<td>keeps real hours and leaves the rest of the year out</td>
+</tr>
+<tr class="even">
+<td>example</td>
+<td>
+<code>m12_h24</code>: an average day per month</td>
+<td>twelve days taken from <code>d365_h24</code>
+</td>
+</tr>
+<tr class="odd">
+<td>a timeslice</td>
+<td>one hour of the day, repeated on the days of the month
+(<code>weight</code>)</td>
+<td>one dated hour, there once</td>
+</tr>
+<tr class="even">
+<td>totals</td>
+<td>sum to 1</td>
+<td>sum to the part of the year kept</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">coarse</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calendar_build.html">calendar</a></span><span class="op">(</span><span class="st">"m12_h24"</span><span class="op">)</span></span>
 <span><span class="va">days</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">"d%03d"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">15</span>, <span class="fl">46</span>, <span class="fl">74</span>, <span class="fl">105</span>, <span class="fl">135</span>, <span class="fl">166</span>, <span class="fl">196</span>, <span class="fl">227</span>, <span class="fl">258</span>, <span class="fl">288</span>,</span>
 <span>                           <span class="fl">319</span>, <span class="fl">349</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">sampled</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/filter_calendar.html">filter_calendar</a></span><span class="op">(</span><span class="fu"><a href="../reference/calendar_build.html">calendar</a></span><span class="op">(</span><span class="st">"d365_h24"</span><span class="op">)</span>, <span class="st">"YDAY"</span>, <span class="va">days</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="../reference/calendar_queries.html">calendar_timeframes</a></span><span class="op">(</span><span class="va">coarse</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "MONTH" "HOUR"</span></span>
-<span><span class="fu"><a href="../reference/calendar_queries.html">calendar_timeframes</a></span><span class="op">(</span><span class="va">sampled</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "YDAY" "HOUR"</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>coarse <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="fu"><a href="../reference/calendar_leaftable.html">calendar_leaftable</a></span><span class="op">(</span><span class="va">coarse</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>  sampled <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="fu"><a href="../reference/calendar_leaftable.html">calendar_leaftable</a></span><span class="op">(</span><span class="va">sampled</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;  coarse sampled </span></span>
-<span><span class="co">#&gt;     288     288</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="fu"><a href="../reference/calendar_leaftable.html">calendar_leaftable</a></span><span class="op">(</span><span class="va">coarse</span><span class="op">)</span><span class="op">$</span><span class="va">share</span><span class="op">)</span> <span class="op">*</span> <span class="fl">8760</span>    <span class="co"># one hour in both</span></span>
-<span><span class="co">#&gt; [1] 1 1</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="fu"><a href="../reference/calendar_leaftable.html">calendar_leaftable</a></span><span class="op">(</span><span class="va">sampled</span><span class="op">)</span><span class="op">$</span><span class="va">share</span><span class="op">)</span> <span class="op">*</span> <span class="fl">8760</span></span>
-<span><span class="co">#&gt; [1] 1 1</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="fu"><a href="../reference/calendar_leaftable.html">calendar_leaftable</a></span><span class="op">(</span><span class="va">coarse</span><span class="op">)</span><span class="op">$</span><span class="va">weight</span><span class="op">)</span>          <span class="co"># the days an hour repeats</span></span>
-<span><span class="co">#&gt; [1] 28 31</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/range.html" class="external-link">range</a></span><span class="op">(</span><span class="fu"><a href="../reference/calendar_leaftable.html">calendar_leaftable</a></span><span class="op">(</span><span class="va">sampled</span><span class="op">)</span><span class="op">$</span><span class="va">weight</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 1 1</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>coarse <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="../reference/calendar_leaftable.html">calendar_leaftable</a></span><span class="op">(</span><span class="va">coarse</span><span class="op">)</span><span class="op">$</span><span class="va">total</span><span class="op">)</span>,</span>
-<span>  sampled <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="../reference/calendar_leaftable.html">calendar_leaftable</a></span><span class="op">(</span><span class="va">sampled</span><span class="op">)</span><span class="op">$</span><span class="va">total</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;     coarse    sampled </span></span>
-<span><span class="co">#&gt; 1.00000000 0.03287671</span></span></code></pre></div>
-<p>The token <code>h24</code> gives the timeframe <code>HOUR</code> in
-both: with weight 1 after a token of dated days (<code>d360</code>,
-<code>d364</code>, <code>d365</code>, <code>d366</code>) and in the
-<code>m12_md*</code> designs, which enumerate dated days by month and
-day, and with the days the hour stands for as its weight after anything
-else. The hour of the day is read the same way from either:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<span><span class="va">one</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">cal</span>, <span class="va">name</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">lt</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calendar_leaftable.html">calendar_leaftable</a></span><span class="op">(</span><span class="va">cal</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>calendar <span class="op">=</span> <span class="va">name</span>, timeslices <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">lt</span><span class="op">)</span>,</span>
+<span>             hours_per_timeslice <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">lt</span><span class="op">$</span><span class="va">share</span> <span class="op">*</span> <span class="fl">8760</span>, <span class="fl">6</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>             weight_min <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">lt</span><span class="op">$</span><span class="va">weight</span><span class="op">)</span>, weight_max <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">lt</span><span class="op">$</span><span class="va">weight</span><span class="op">)</span>,</span>
+<span>             covered <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">lt</span><span class="op">$</span><span class="va">total</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="fu">one</span><span class="op">(</span><span class="va">coarse</span>, <span class="st">"coarse"</span><span class="op">)</span>, <span class="fu">one</span><span class="op">(</span><span class="va">sampled</span>, <span class="st">"sampled"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<colgroup>
+<col width="12%">
+<col width="15%">
+<col width="28%">
+<col width="15%">
+<col width="15%">
+<col width="11%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">calendar</th>
+<th align="right">timeslices</th>
+<th align="right">hours_per_timeslice</th>
+<th align="right">weight_min</th>
+<th align="right">weight_max</th>
+<th align="right">covered</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">coarse</td>
+<td align="right">288</td>
+<td align="right">1</td>
+<td align="right">28</td>
+<td align="right">31</td>
+<td align="right">1.00000</td>
+</tr>
+<tr class="even">
+<td align="left">sampled</td>
+<td align="right">288</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">0.03288</td>
+</tr>
+</tbody>
+</table>
+<p>The figure of the sample is drawn against the calendar it was taken
+from; the hours left out are empty.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/gg_calendar.html">gg_calendar</a></span><span class="op">(</span><span class="va">sampled</span>, max_segments <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span></span></code></pre></div>
+<p><img src="concepts_files/figure-html/unnamed-chunk-10-1.png" class="r-plt" alt="" width="672"></p>
+<p>The timeframe is <code>HOUR</code> in both, and the hour of the day
+is read the same way.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/timeslice_conversions.html">tsl2hour</a></span><span class="op">(</span><span class="st">"m04_h20"</span>, <span class="va">coarse</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 20</span></span>
 <span><span class="fu"><a href="../reference/timeslice_conversions.html">tsl2hour</a></span><span class="op">(</span><span class="st">"d105_h20"</span>, <span class="va">sampled</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 20</span></span></code></pre></div>
-<p>A sampled calendar records where it comes from.
-<code><a href="../reference/filter_calendar.html">filter_calendar()</a></code> and <code>[</code> record the name and
-the identity of the calendar they subset, and
-<code><a href="../reference/calendar_source.html">calendar_source()</a></code> returns that calendar, rebuilt from the
-catalog; a subset of a subset keeps the first record. A source the
-catalog does not reproduce (a hand-built calendar, a catalog design
-built with another year start or UTC offset) is kept in the record as an
-object. The source is what places the sampled timeslices in the year.
-The coverage class of a subset is <code>sampled</code>, whatever the
-class of its source.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<p>A sampled calendar records its source: <code><a href="../reference/filter_calendar.html">filter_calendar()</a></code>
+and <code>[</code> store the name and identity of the calendar they
+subset, and <code><a href="../reference/calendar_source.html">calendar_source()</a></code> returns it. The coverage
+class of a subset is <code>sampled</code>.</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/calendar_source.html">calendar_source</a></span><span class="op">(</span><span class="va">sampled</span>, record <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="co">#&gt; $name</span></span>
 <span><span class="co">#&gt; [1] "d365_h24"</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; $id</span></span>
 <span><span class="co">#&gt; [1] "d365_h24@bdfea512"</span></span>
-<span><span class="va">src</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calendar_source.html">calendar_source</a></span><span class="op">(</span><span class="va">sampled</span><span class="op">)</span></span>
-<span><span class="fu">S7</span><span class="fu">::</span><span class="fu"><a href="https://rconsortium.github.io/S7/reference/prop.html" class="external-link">prop</a></span><span class="op">(</span><span class="va">src</span>, <span class="st">"meta"</span><span class="op">)</span><span class="op">$</span><span class="va">name</span></span>
-<span><span class="co">#&gt; [1] "d365_h24"</span></span>
 <span><span class="fu"><a href="../reference/calendar_coverage.html">calendar_coverage</a></span><span class="op">(</span><span class="va">sampled</span><span class="op">)</span></span>
 <span><span class="co">#&gt;      total </span></span>
-<span><span class="co">#&gt; 0.03287671</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">sampled</span><span class="op">)</span></span>
-<span><span class="co">#&gt; &lt;summary of Calendar 'd365_h24[YDAY:12~6495af7e]' &gt;</span></span>
-<span><span class="co">#&gt;   timeframes:     YDAY (12) / HOUR (288)</span></span>
-<span><span class="co">#&gt;   tokens:         YDAY = d365, HOUR = h24</span></span>
-<span><span class="co">#&gt;   timeslices:     288</span></span>
-<span><span class="co">#&gt;   year_fraction:  0.0328767</span></span>
-<span><span class="co">#&gt;   SAMPLED:        3.3% of the year of 'd365_h24'</span></span>
-<span><span class="co">#&gt;   class:          sampled</span></span>
-<span><span class="co">#&gt;   share range:    0.0001142 .. 0.0001142</span></span>
-<span><span class="co">#&gt;   width range:    1 .. 1 (units of 1 h)</span></span>
-<span><span class="co">#&gt;   weight range:   1 .. 1</span></span>
-<span><span class="co">#&gt;   total range:    0.0001142 .. 0.0001142</span></span>
-<span><span class="co">#&gt;   year_start:     month=1, day=1</span></span>
-<span><span class="co">#&gt;   utc offset:     0 min</span></span></code></pre></div>
+<span><span class="co">#&gt; 0.03287671</span></span></code></pre></div>
 </div>
 </div>
 <div class="section level2">
 <h2 id="recasting-between-calendars">4. Recasting between calendars<a class="anchor" aria-label="anchor" href="#recasting-between-calendars"></a>
 </h2>
-<p>Conversion is the central verb. The same
-<code><a href="../reference/recast_calendar.html">recast_calendar()</a></code> function handles upsampling,
-downsampling, and irregular-to-irregular mappings, given that both
-calendars cover the same year fraction.</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cal_m</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calendar_build.html">calendar</a></span><span class="op">(</span><span class="st">"m12"</span><span class="op">)</span>     <span class="co"># source: monthly</span></span>
-<span><span class="va">cal_q</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calendar_build.html">calendar</a></span><span class="op">(</span><span class="st">"q4"</span><span class="op">)</span>      <span class="co"># target: quarterly</span></span>
-<span></span>
+<p><code><a href="../reference/recast_calendar.html">recast_calendar()</a></code> converts values between two calendars:
+up, down, or between irregular ones.</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">cal_m</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calendar_build.html">calendar</a></span><span class="op">(</span><span class="st">"m12"</span><span class="op">)</span></span>
+<span><span class="va">cal_q</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calendar_build.html">calendar</a></span><span class="op">(</span><span class="st">"q4"</span><span class="op">)</span></span>
 <span><span class="va">monthly</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  timeslice <span class="op">=</span> <span class="fu"><a href="../reference/calendar_queries.html">calendar_timeslices</a></span><span class="op">(</span><span class="va">cal_m</span><span class="op">)</span>,</span>
 <span>  load  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">120</span>, <span class="fl">118</span>, <span class="fl">105</span>,  <span class="fl">92</span>,  <span class="fl">85</span>,  <span class="fl">88</span>,  <span class="fl">95</span>, <span class="fl">100</span>,  <span class="fl">98</span>,  <span class="fl">90</span>, <span class="fl">105</span>, <span class="fl">122</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span></span>
 <span><span class="fu"><a href="../reference/recast_calendar.html">recast_calendar</a></span><span class="op">(</span><span class="va">monthly</span>, source <span class="op">=</span> <span class="va">cal_m</span>, target <span class="op">=</span> <span class="va">cal_q</span>, year <span class="op">=</span> <span class="fl">2025</span>,</span>
-<span>       rule <span class="op">=</span> <span class="st">"weighted_mean"</span>, by <span class="op">=</span> <span class="st">"day"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   timeslice      load</span></span>
-<span><span class="co">#&gt; 1        Q1 114.21111</span></span>
-<span><span class="co">#&gt; 2        Q2  88.29670</span></span>
-<span><span class="co">#&gt; 3        Q3  97.66304</span></span>
-<span><span class="co">#&gt; 4        Q4 105.67391</span></span></code></pre></div>
+<span>                rule <span class="op">=</span> <span class="st">"weighted_mean"</span>, by <span class="op">=</span> <span class="st">"day"</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">timeslice</th>
+<th align="right">load</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Q1</td>
+<td align="right">114.21111</td>
+</tr>
+<tr class="even">
+<td align="left">Q2</td>
+<td align="right">88.29670</td>
+</tr>
+<tr class="odd">
+<td align="left">Q3</td>
+<td align="right">97.66304</td>
+</tr>
+<tr class="even">
+<td align="left">Q4</td>
+<td align="right">105.67391</td>
+</tr>
+</tbody>
+</table>
 <div class="section level3">
 <h3 id="the-base-calendar-and-the-route">The base calendar and the route<a class="anchor" aria-label="anchor" href="#the-base-calendar-and-the-route"></a>
 </h3>
-<p>Every conversion routes <code>A -&gt; base -&gt; B</code> through the
-<strong>base calendar</strong> — the 1:1 datetime grid built by
-<code><a href="../reference/base_calendar.html">base_calendar()</a></code> (one row per hour, day, 15 minutes, … of
-real time; the data column is always <code>datetime</code>). Source
-values are projected <em>down</em> to the grid, then aggregated
-<em>up</em> to target timeslices, so aggregation and disaggregation are
-one operation. The route is collapsed once into a small crosswalk table
-— <code>calendar_map_between(from, to, year)</code> — and every
-conversion is then a single join-and-aggregate pipeline over it, which
-is what lets the converters run unchanged on a <code>data.frame</code>,
-tibble, <code>data.table</code>, or an arrow dataset (lazy inputs return
-uncollected queries).</p>
-<p>The two halves of the route are public:
-<code>recast_to_datetime(x, cal)</code> takes timeslice-keyed data down
-to datetime rows, <code>recast_from_datetime(x, cal)</code> brings
-datetime rows up into any calendar, and</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/recast_calendar.html">recast_calendar</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">from</span>, <span class="va">to</span>, <span class="va">year</span><span class="op">)</span> <span class="op">==</span></span>
-<span>  <span class="fu"><a href="../reference/recast_to_datetime.html">recast_from_datetime</a></span><span class="op">(</span><span class="fu"><a href="../reference/recast_to_datetime.html">recast_to_datetime</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">from</span>, <span class="va">year</span><span class="op">)</span>, <span class="va">to</span><span class="op">)</span></span></code></pre></div>
-<p>Direct routes between two named calendars can bypass the grid:
-register a function with <code><a href="../reference/register_calendar_conversion.html">register_calendar_conversion()</a></code> or
-an exact crosswalk table with
-<code><a href="../reference/register_calendar_map.html">register_calendar_map_between()</a></code>.</p>
+<p>Every conversion passes through the <strong>base calendar</strong>,
+the grid of real time built by <code><a href="../reference/base_calendar.html">base_calendar()</a></code>: one row per
+hour, day or quarter-hour. Source values go down to the grid and are
+aggregated up to the target, so aggregation and disaggregation are one
+operation. The route is collapsed into a small crosswalk,
+<code>calendar_map_between(from, to, year)</code>, and a conversion is
+one join against it; this is why the same code runs on a
+<code>data.frame</code>, a <code>data.table</code> or an arrow
+dataset.</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="../reference/calendar_map_between.html">calendar_map_between</a></span><span class="op">(</span><span class="va">cal_m</span>, <span class="va">cal_q</span>, year <span class="op">=</span> <span class="fl">2025</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="right">year</th>
+<th align="left">m12</th>
+<th align="left">q4</th>
+<th align="right">n_from</th>
+<th align="right">n_overlap</th>
+<th align="right">w</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="right">2025</td>
+<td align="left">m01</td>
+<td align="left">Q1</td>
+<td align="right">31</td>
+<td align="right">31</td>
+<td align="right">0.08493</td>
+</tr>
+<tr class="even">
+<td align="right">2025</td>
+<td align="left">m02</td>
+<td align="left">Q1</td>
+<td align="right">28</td>
+<td align="right">28</td>
+<td align="right">0.07671</td>
+</tr>
+<tr class="odd">
+<td align="right">2025</td>
+<td align="left">m03</td>
+<td align="left">Q1</td>
+<td align="right">31</td>
+<td align="right">31</td>
+<td align="right">0.08493</td>
+</tr>
+<tr class="even">
+<td align="right">2025</td>
+<td align="left">m04</td>
+<td align="left">Q2</td>
+<td align="right">30</td>
+<td align="right">30</td>
+<td align="right">0.08219</td>
+</tr>
+</tbody>
+</table>
+<p>The halves of the route are exported:
+<code><a href="../reference/recast_to_datetime.html">recast_to_datetime()</a></code> takes timeslice data down to datetime
+rows, and <code><a href="../reference/recast_to_datetime.html">recast_from_datetime()</a></code> brings datetime rows up
+into a calendar. A direct route between two named calendars can replace
+the grid: <code><a href="../reference/register_calendar_conversion.html">register_calendar_conversion()</a></code> takes a function,
+<code><a href="../reference/register_calendar_map.html">register_calendar_map_between()</a></code> an exact crosswalk.</p>
 </div>
 <div class="section level3">
 <h3 id="aggregation-rules">Aggregation rules<a class="anchor" aria-label="anchor" href="#aggregation-rules"></a>
 </h3>
-<p>The rules (<code>CALENDAR_RULES</code>) define behaviour in both
-directions:</p>
 <table class="table">
-<colgroup>
-<col width="20%">
-<col width="32%">
-<col width="46%">
-</colgroup>
 <thead><tr class="header">
-<th>Rule</th>
-<th>Down (timeslice → grid)</th>
-<th>Up (grid → timeslice)</th>
+<th>rule</th>
+<th>down (timeslice to grid)</th>
+<th>up (grid to timeslice)</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
 <td><code>weighted_mean</code></td>
 <td>copy</td>
-<td>mean weighted by declared <code>share</code> (default)</td>
+<td>mean weighted by the declared <code>share</code>
+</td>
 </tr>
 <tr class="even">
 <td><code>sum</code></td>
-<td>split across grid points</td>
-<td>sum — <strong>totals are conserved</strong>
-</td>
+<td>split among the grid points</td>
+<td>sum; totals are kept</td>
 </tr>
 <tr class="odd">
 <td><code>mean</code></td>
 <td>copy</td>
-<td>plain (time-weighted) mean</td>
+<td>plain mean over time</td>
 </tr>
 <tr class="even">
 <td><code>copy</code></td>
 <td>copy</td>
-<td>the common value; error if not constant</td>
+<td>the common value; an error if not constant</td>
 </tr>
 <tr class="odd">
 <td><code>sd</code></td>
 <td>copy</td>
-<td>spread of the fine signal</td>
+<td>spread of the fine values</td>
 </tr>
 </tbody>
 </table>
-<p><code>weighted_mean</code> and <code>mean</code> differ exactly when
-a calendar’s declared shares differ from its real-time coverage.
-Per-parameter defaults can be registered with
-<code><a href="../reference/register_calendar_rule.html">register_calendar_rule()</a></code>. Grid points not covered by one of
-the calendars are governed by <code>na_action = "drop"</code> (warns),
-<code>"error"</code>, or <code>"keep"</code> (an explicit
-<code>NA</code> row that conserves totals).</p>
+<p><code>weighted_mean</code> and <code>mean</code> differ where the
+declared shares of a calendar differ from the real time it covers.
+<code><a href="../reference/register_calendar_rule.html">register_calendar_rule()</a></code> sets a default per column. Grid
+points one of the calendars does not cover follow
+<code>na_action</code>: <code>"drop"</code> (with a warning),
+<code>"error"</code>, or <code>"keep"</code> (a row with an
+<code>NA</code> timeslice, so totals are kept).</p>
 </div>
 <div class="section level3">
-<h3 id="attaching-calendars-to-data">Attaching calendars to data<a class="anchor" aria-label="anchor" href="#attaching-calendars-to-data"></a>
+<h3 id="joining-calendars-to-data">Joining calendars to data<a class="anchor" aria-label="anchor" href="#joining-calendars-to-data"></a>
 </h3>
-<p><code>join_calendar(x, cal)</code> attaches a calendar to a dataset
-as a timeslice-label column <strong>named after the calendar</strong>
-(<code>meta$name</code>), from either a <code>datetime</code> column
-(labels computed on the base grid) or an existing timeslice column.
-Because each calendar attaches under its own name, several calendars
-coexist on one dataset — and a dataset carrying two label columns is
-itself a direct crosswalk between those calendars:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<p><code><a href="../reference/join_calendar.html">join_calendar()</a></code> adds a label column named after the
+calendar, from a <code>datetime</code> column or an existing timeslice
+column. Several calendars can be joined to one table, which is then a
+crosswalk between them.</p>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">xt</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>datetime <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.POSIXlt.html" class="external-link">as.POSIXct</a></span><span class="op">(</span><span class="st">"2025-01-01"</span>, tz <span class="op">=</span> <span class="st">"UTC"</span><span class="op">)</span>,</span>
 <span>                                by <span class="op">=</span> <span class="st">"hour"</span>, length.out <span class="op">=</span> <span class="fl">48</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">xt</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/join_calendar.html">join_calendar</a></span><span class="op">(</span><span class="va">xt</span>, <span class="fu"><a href="../reference/calendar_build.html">calendar</a></span><span class="op">(</span><span class="st">"m12_h24"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">xt</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/join_calendar.html">join_calendar</a></span><span class="op">(</span><span class="va">xt</span>, <span class="fu"><a href="../reference/calendar_build.html">calendar</a></span><span class="op">(</span><span class="st">"q4_h24"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">xt</span>, <span class="fl">3</span><span class="op">)</span></span>
-<span><span class="co">#&gt;              datetime m12_h24 q4_h24</span></span>
-<span><span class="co">#&gt; 1 2025-01-01 00:00:00 m01_h00 Q1_h00</span></span>
-<span><span class="co">#&gt; 2 2025-01-01 01:00:00 m01_h01 Q1_h01</span></span>
-<span><span class="co">#&gt; 3 2025-01-01 02:00:00 m01_h02 Q1_h02</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">xt</span>, <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">datetime</th>
+<th align="left">m12_h24</th>
+<th align="left">q4_h24</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">2025-01-01 00:00:00</td>
+<td align="left">m01_h00</td>
+<td align="left">Q1_h00</td>
+</tr>
+<tr class="even">
+<td align="left">2025-01-01 01:00:00</td>
+<td align="left">m01_h01</td>
+<td align="left">Q1_h01</td>
+</tr>
+<tr class="odd">
+<td align="left">2025-01-01 02:00:00</td>
+<td align="left">m01_h02</td>
+<td align="left">Q1_h02</td>
+</tr>
+</tbody>
+</table>
 </div>
 <div class="section level3">
-<h3 id="within-calendar-aggregation-and-the-annual-root">Within-calendar aggregation and the ANNUAL root<a class="anchor" aria-label="anchor" href="#within-calendar-aggregation-and-the-annual-root"></a>
+<h3 id="aggregation-within-a-calendar">Aggregation within a calendar<a class="anchor" aria-label="anchor" href="#aggregation-within-a-calendar"></a>
 </h3>
-<p>Every calendar has an implicit whole-year root named
-<code>ANNUAL</code>. <code><a href="../reference/prune_calendar.html">prune_calendar()</a></code> truncates a calendar
-at one of its own timeframes, and <code><a href="../reference/recast_calendar.html">recast_calendar()</a></code> accepts
-a timeframe name for <code>target=</code>:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cal</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calendar_build.html">calendar</a></span><span class="op">(</span><span class="st">"q4_h24"</span><span class="op">)</span></span>
-<span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>timeslice <span class="op">=</span> <span class="fu"><a href="../reference/calendar_queries.html">calendar_timeslices</a></span><span class="op">(</span><span class="va">cal</span><span class="op">)</span>, energy <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="fu"><a href="../reference/recast_calendar.html">recast_calendar</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">cal</span>, target <span class="op">=</span> <span class="st">"ANNUAL"</span>, year <span class="op">=</span> <span class="fl">2025</span>, rule <span class="op">=</span> <span class="st">"sum"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   timeslice energy</span></span>
-<span><span class="co">#&gt; 1    ANNUAL     96</span></span></code></pre></div>
+<p>Every calendar has a root named <code>ANNUAL</code>.
+<code><a href="../reference/recast_calendar.html">recast_calendar()</a></code> accepts a timeframe of the source
+calendar as <code>target</code>, and <code><a href="../reference/prune_calendar.html">prune_calendar()</a></code> cuts
+a calendar at one of its timeframes.</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>timeslice <span class="op">=</span> <span class="fu"><a href="../reference/calendar_queries.html">calendar_timeslices</a></span><span class="op">(</span><span class="va">cal</span><span class="op">)</span>, energy <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/recast_calendar.html">recast_calendar</a></span><span class="op">(</span><span class="va">x</span>, <span class="va">cal</span>, target <span class="op">=</span> <span class="st">"QUARTER"</span>, year <span class="op">=</span> <span class="fl">2025</span>, rule <span class="op">=</span> <span class="st">"sum"</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">timeslice</th>
+<th align="right">energy</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Q1</td>
+<td align="right">24</td>
+</tr>
+<tr class="even">
+<td align="left">Q2</td>
+<td align="right">24</td>
+</tr>
+<tr class="odd">
+<td align="left">Q3</td>
+<td align="right">24</td>
+</tr>
+<tr class="even">
+<td align="left">Q4</td>
+<td align="right">24</td>
+</tr>
+</tbody>
+</table>
 </div>
 </div>
 <div class="section level2">
-<h2 id="the-scales-naming-lattice-glossary">The *scales naming lattice (glossary)<a class="anchor" aria-label="anchor" href="#the-scales-naming-lattice-glossary"></a>
+<h2 id="the-naming-lattice-of-the-scales-packages">The naming lattice of the scales packages<a class="anchor" aria-label="anchor" href="#the-naming-lattice-of-the-scales-packages"></a>
 </h2>
-<p>The sibling packages <code>timescales</code> (time) and
-<code>geoscales</code> (space) share one vocabulary; no word changes
-meaning between the packages.</p>
+<p><code>timescales</code> (time) and <code>geoscales</code> (space)
+share one vocabulary; no word changes meaning between the packages.</p>
 <table class="table">
 <colgroup>
 <col width="20%">
@@ -558,10 +766,9 @@ coarsest first, with an implicit root</td>
 </tr>
 <tr class="even">
 <td>members</td>
-<td>the items of a frame: the nodes of the hierarchy at that frame,
-ordered and unique within it (<code>"d015"</code> at <code>YDAY</code>,
-<code>"d015_h00"</code> at <code>HOUR</code>; region codes). The members
-of the finest frame are the leaves</td>
+<td>the nodes of the hierarchy at one frame, ordered and unique within
+it (<code>"d015"</code> at <code>YDAY</code>, <code>"d015_h00"</code> at
+<code>HOUR</code>); the members of the finest frame are the leaves</td>
 <td><code>@members[[tf]]</code></td>
 <td><code>@members[[gf]]</code></td>
 <td>
@@ -569,9 +776,9 @@ of the finest frame are the leaves</td>
 </tr>
 <tr class="odd">
 <td>member name</td>
-<td>identity of a member. The naming rule: time COMPOSES (token labels
-<code>_</code>-joined, coarsest to finest: <code>"d015_h00"</code>);
-space AUTHORS (the member is the ID, in its geoframe)</td>
+<td>the identity of a member. Time composes it (token labels joined by
+<code>_</code>: <code>"d015_h00"</code>); space authors it (the member
+is the ID, in its geoframe)</td>
 <td><code>leaftable[[tf]]</code></td>
 <td><code>leaftable[[gf]]</code></td>
 <td>
@@ -580,93 +787,83 @@ space AUTHORS (the member is the ID, in its geoframe)</td>
 <tr class="even">
 <td>token label</td>
 <td>the name a token gives a member inside its parent
-(<code>"h00"</code>, the hour of the day). Derived from the member name,
-never stored; selected with <code>token =</code>, attached by
-<code>join_calendar(tokens = TRUE)</code>
+(<code>"h00"</code>); derived from the member name, selected with
+<code>token =</code>
 </td>
 <td>derived</td>
-<td>—</td>
+<td>none</td>
 <td>timetable columns</td>
 </tr>
 <tr class="odd">
 <td>leaftable</td>
-<td>the leaf enumeration: one row per leaf — its member at every frame,
-plus weights; the finest frame column is the leaf column</td>
+<td>one row per leaf: its member at every frame, and the weights; the
+finest frame column identifies the rows</td>
 <td><code>@leaftable</code></td>
 <td><code>@leaftable</code></td>
-<td>
-<code>calendar@timetable</code> (legacy name; holds token labels per
-frame)</td>
+<td><code>calendar@timetable</code></td>
 </tr>
 <tr class="even">
 <td>nodes at frame f</td>
-<td>the members of f, which are the leaves of the object pruned at f
-(<code><a href="../reference/prune_calendar.html">prune_calendar()</a></code> / <code>prune_geoscale()</code>)</td>
+<td>the members of f, the leaves of the object pruned at f</td>
 <td><code>calendar_timeslices(x, f)</code></td>
 <td>derived</td>
-<td>stored (cached view)</td>
+<td>stored</td>
 </tr>
 <tr class="odd">
 <td>share / width / weight</td>
-<td>time: <code>share</code> = one unit of the timeframe as a fraction
-of the year, <code>width</code> = the length in units,
-<code>weight</code> = the times the timeslice repeats; their product
-<code>total</code> is the part of the whole, sums to coverage and
-aggregates by SUM (universal). energyRt’s share-weighted-mean parent
-rule is the solver-facing one</td>
+<td>
+<code>share</code> is one unit of the timeframe as a fraction of the
+year, <code>width</code> the length in units, <code>weight</code> the
+repetitions; their product <code>total</code> sums to the coverage and
+aggregates by sum</td>
 <td>
 <code>share</code>, <code>width</code>, <code>weight</code>,
-<code>total</code> columns</td>
+<code>total</code>
+</td>
 <td>named weight columns, share derived</td>
 <td><code>timeslice_share</code></td>
 </tr>
 <tr class="even">
 <td>tokens / providers</td>
-<td>domain-specific generators (grammar rules / data sources);
-deliberately separate concepts</td>
+<td>generators specific to the domain: grammar rules, data sources</td>
 <td>token registry</td>
 <td>provider registry</td>
-<td>—</td>
+<td>none</td>
 </tr>
 <tr class="odd">
 <td>year-qualified calendar</td>
-<td>YEAR as an explicit timeframe (<code>y2020_m01_h00</code>).
-Deferred: year stays an external dimension — the pair
-<code>(year, timeslice)</code> — matching what the solver consumes;
-<code>meta$year_qualified</code> reserves the flag</td>
+<td>the year as a timeframe (<code>y2020_m01_h00</code>); deferred, the
+year stays an external dimension</td>
 <td>flag only</td>
-<td>—</td>
+<td>none</td>
 <td>year = model dimension</td>
 </tr>
 </tbody>
 </table>
-<p>The route halves are named per domain:
-<code><a href="../reference/recast_to_datetime.html">recast_to_datetime()</a></code> / <code><a href="../reference/recast_to_datetime.html">recast_from_datetime()</a></code>
-route through the base datetime grid; <code>recast_to_geoatoms()</code>
-/ <code>recast_from_geoatoms()</code> route through the leaf layer. Both
-compose into their package’s fused <code>recast_*()</code> verb, and
-both packages resolve aggregation rules the same way: explicit
-<code>rule=</code>, then the registry, then an error — never a silent
-fallback.</p>
+<p>The halves of a route are named per domain:
+<code><a href="../reference/recast_to_datetime.html">recast_to_datetime()</a></code> and
+<code><a href="../reference/recast_to_datetime.html">recast_from_datetime()</a></code> pass through the base datetime grid,
+<code>recast_to_geoleaves()</code> and
+<code>recast_from_geoleaves()</code> through the leaf layer. Both
+packages resolve a rule in the same order: <code>rule=</code>, then the
+registry, then an error.</p>
 </div>
 <div class="section level2">
 <h2 id="design-boundaries">Design boundaries<a class="anchor" aria-label="anchor" href="#design-boundaries"></a>
 </h2>
 <ul>
 <li>
-<strong>Year-bounded calendars, multi-year base.</strong> A calendar
-describes one model year (or a fraction of one); the base instant grid
-(<code><a href="../reference/base_calendar.html">base_calendar()</a></code>) spans real multi-year time, which is how
-leap years stay representable. Multi-year horizons remain a future
-layer.</li>
+<strong>A calendar covers one year; the base grid spans
+many.</strong> The grid of <code><a href="../reference/base_calendar.html">base_calendar()</a></code> runs over real
+time, which keeps leap years representable. Horizons of several years
+are a later layer.</li>
 <li>
-<strong>Label-stable.</strong> A calendar’s timeslice IDs and
-ordering are fixed at construction time. Conversions never mutate
+<strong>Stable labels.</strong> The timeslices of a calendar and
+their order are fixed at construction; conversions do not change
 them.</li>
 <li>
-<strong>Explicit registries only.</strong> Constructors return
-values; the token, rule, and conversion registries change behaviour only
-through explicit registration.</li>
+<strong>Explicit registries only.</strong> The token, rule and
+conversion registries change behaviour only through registration.</li>
 </ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -40,7 +40,7 @@ gg_calendar(
   gap = NULL,
   rotate = 0,
   direction = c("up", "down"),
-  colour = "grey35",
+  colour = NULL,
   linewidth = 0.2,
   frame = NULL,
   frame_fill = NA,
@@ -116,20 +116,20 @@ plot(x, ...)
 
 - palette:
 
-  Fill scale. `NULL` (default) is the type's own: viridis `"D"` on the
-  icicle and the stack, ggplot2's default gradient on the heatmap and
-  the wall. A viridis option letter or name (`"C"`, `"plasma"`,
-  `"turbo"`, ...) opts into that palette on any type. `NA` adds no fill
-  scale at all, so a custom one can be supplied.
+  Fill scale. `NULL` (default) is viridis `"D"` on every type. A viridis
+  option letter or name (`"C"`, `"plasma"`, `"turbo"`, ...) opts into
+  that palette. `NA` adds no fill scale at all, so a custom one can be
+  supplied.
 
 - labels:
 
   What is labelled. `NULL` (default) is the type's own. Icicle: `"name"`
   (the token label, e.g. `h00`; the default), `"timeslice"` (the member,
-  e.g. `Q1_h00`) or `"none"`; `TRUE` and `FALSE` are shorthands. Stack:
-  a character vector of timeframes whose member names are drawn on their
-  plane (`TRUE` = all; default none). Wall: `TRUE` (default) draws the
-  day numbers. The heatmap has no labels.
+  e.g. `Q1_h00`) or `"none"`; `TRUE` and `FALSE` are shorthands. A label
+  is drawn where it fits its segment, turned upright when only that
+  fits. Stack: a character vector of timeframes whose member names are
+  drawn on their plane (`TRUE` = all; default none). Wall: `TRUE`
+  (default) draws the day numbers. The heatmap has no labels.
 
 - reference:
 
@@ -154,7 +154,9 @@ plot(x, ...)
   position, default), or a column of
   [`calendar_layout()`](https://optimal2050.github.io/timescales/r/reference/calendar_layout.md):
   `"total"` (the part of the year a segment stands for), `"share"`,
-  `"width"` or `"weight"`. `data` overrides it.
+  `"width"` or `"weight"`. A column is scaled within each band, from its
+  lowest to its highest value, so the legend reads low to high; a band
+  of equal members takes the middle colour. `data` overrides it.
 
 - color_pattern:
 
@@ -164,7 +166,8 @@ plot(x, ...)
 
 - max_labels:
 
-  Icicle: rows with more segments than this get no labels. Default 60.
+  Icicle: a row in which no label fits is labelled every few segments,
+  like an axis, when it has up to this many segments. Default 60.
 
 - max_segments:
 
@@ -214,9 +217,10 @@ plot(x, ...)
 - colour, linewidth:
 
   Stack: segment border colour and width, recycled across the planes
-  (one entry per plane styles them individually). Defaults `"grey35"`
-  and `0.2`, ggplot2's own sf polygon border. The icicle's rectangle
-  border is the separate `border` argument.
+  (one entry per plane styles them individually). Without `colour`,
+  planes of up to 60 segments get `"grey35"` borders and denser planes
+  none. Default width `0.2`. The icicle's rectangle border is the
+  separate `border` argument.
 
 - frame:
 

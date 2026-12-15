@@ -69,7 +69,9 @@ join_calendar(
 - year:
 
   Model year(s) for the base grid when attaching by datetime. Default:
-  the span of years observed in the data, padded one year each side.
+  the span of years observed in the data, padded one year each side;
+  missing datetimes take no part in the span, and a table without any
+  datetime (zero rows included) needs no year.
 
 - by, tz:
 
@@ -89,7 +91,14 @@ join_calendar(
 ## Value
 
 `data` with the new column(s) appended, in the input's class (lazy in,
-lazy out).
+lazy out). Rows keep their order and the columns of `data` theirs; the
+new columns follow in a fixed order: the calendar column `"<name>"`
+(absent when `data` already has it and it is the key), the
+`"<name>.<TIMEFRAME>"` columns in the order of `timeframes`, the
+`"<name>.token.<TIMEFRAME>"` columns in the same order, then
+`"<name>.share"`, `"<name>.width"`, `"<name>.weight"` and
+`"<name>.total"`. A zero-row `data` returns zero rows with the same
+columns.
 
 ## Details
 

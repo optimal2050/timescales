@@ -81,12 +81,18 @@ default to <code>"weighted_mean"</code>.</p>
 
 
 <dt id="arg-rule">rule<a class="anchor" aria-label="anchor" href="#arg-rule"></a></dt>
-<dd><p>One of <code><a href="CALENDAR_RULES.html">CALENDAR_RULES</a></code>.</p></dd>
+<dd><p>One of <code><a href="CALENDAR_RULES.html">CALENDAR_RULES</a></code>, or <code>"identifier"</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>Invisibly, the registered entry.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p><code>rule = "identifier"</code> registers a numeric column as an identifier: it is
+never taken as a value column by default and is preserved as a group. The
+column <code>year</code> is an identifier unless a rule is registered for it.</p>
     </div>
 
     <div class="section level2">

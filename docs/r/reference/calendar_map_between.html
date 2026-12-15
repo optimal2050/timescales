@@ -119,6 +119,16 @@ joins directly onto datasets labelled by <code><a href="join_calendar.html">join
 an <code>NA</code> target label are grid points <code>target</code> does not cover. A crosswalk
 registered with <code><a href="register_calendar_map.html">register_calendar_map_between()</a></code> is returned as-is
 instead of being derived from the grid.</p>
+<p>Rows are sorted by <code>year</code>, then by the source label, then by the target
+label, each in codepoint order (the C locale: digits, upper case, lower
+case), with an <code>NA</code> target last within its source timeslice. That is the
+alphabetical order of the labels, as in <code><a href="calendar_map.html">calendar_map()</a></code>, not the member
+order of the calendars: <code>s4</code> comes out as <code>FAL</code>, <code>SPR</code>, <code>SUM</code>, <code>WIN</code>.</p>
+<p>Derived maps are cached for the session. The cache is keyed on the
+identity of both calendars (<code><a href="calendar_id.html">calendar_id()</a></code>), their <code>utc_offset_minutes</code>,
+<code>year_start</code>, alignment rules and token metadata, the source's weights,
+and <code>year</code>, <code>by</code> and <code>tz</code>, so calendars that share a name and differ in
+any of these have separate maps.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

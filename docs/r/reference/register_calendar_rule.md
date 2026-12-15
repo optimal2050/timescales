@@ -23,11 +23,18 @@ register_calendar_rule(param, rule)
 - rule:
 
   One of
-  [`CALENDAR_RULES`](https://optimal2050.github.io/timescales/r/reference/CALENDAR_RULES.md).
+  [`CALENDAR_RULES`](https://optimal2050.github.io/timescales/r/reference/CALENDAR_RULES.md),
+  or `"identifier"`.
 
 ## Value
 
 Invisibly, the registered entry.
+
+## Details
+
+`rule = "identifier"` registers a numeric column as an identifier: it is
+never taken as a value column by default and is preserved as a group.
+The column `year` is an identifier unless a rule is registered for it.
 
 ## Examples
 

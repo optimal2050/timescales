@@ -139,7 +139,8 @@ dictionary/character columns.)</p></dd>
 <dt id="arg-year">year<a class="anchor" aria-label="anchor" href="#arg-year"></a></dt>
 <dd><p>Model year(s) for the base grid when attaching by datetime.
 Default: the span of years observed in the data, padded one year each
-side.</p></dd>
+side; missing datetimes take no part in the span, and a table without
+any datetime (zero rows included) needs no year.</p></dd>
 
 
 <dt id="arg-by-tz">by, tz<a class="anchor" aria-label="anchor" href="#arg-by-tz"></a></dt>
@@ -161,7 +162,14 @@ query (default).</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p><code>data</code> with the new column(s) appended, in the input's class
-(lazy in, lazy out).</p>
+(lazy in, lazy out). Rows keep their order and the columns of <code>data</code>
+theirs; the new columns follow in a fixed order: the calendar column
+<code>"&lt;name&gt;"</code> (absent when <code>data</code> already has it and it is the key), the
+<code>"&lt;name&gt;.&lt;TIMEFRAME&gt;"</code> columns in the order of <code>timeframes</code>, the
+<code>"&lt;name&gt;.token.&lt;TIMEFRAME&gt;"</code> columns in the same order, then
+<code>"&lt;name&gt;.share"</code>, <code>"&lt;name&gt;.width"</code>, <code>"&lt;name&gt;.weight"</code> and
+<code>"&lt;name&gt;.total"</code>. A zero-row <code>data</code> returns zero rows with the same
+columns.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

@@ -39,6 +39,7 @@
       <ul class="navbar-nav me-auto">
 <li class="nav-item"><a class="nav-link" href="../articles/timescales.html">Get started</a></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/cheatsheet-timescales.html">Cheat sheet</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
@@ -47,6 +48,8 @@
     <li><a class="dropdown-item" href="../articles/data-manipulation.html">Data manipulation with calendars</a></li>
     <li><a class="dropdown-item" href="../articles/calendars.html">Calendar catalog</a></li>
     <li><a class="dropdown-item" href="../articles/visualization.html">Visualization with ggplot2</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><a class="dropdown-item" href="../articles/index.html">More articles...</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -87,7 +90,7 @@
     
     
 <div class="section level2">
-<h2 id="the-viz-surface-at-a-glance">The viz surface at a glance<a class="anchor" aria-label="anchor" href="#the-viz-surface-at-a-glance"></a>
+<h2 id="the-functions">The functions<a class="anchor" aria-label="anchor" href="#the-functions"></a>
 </h2>
 <table class="table">
 <colgroup>
@@ -98,109 +101,283 @@
 <thead><tr class="header">
 <th>kind</th>
 <th>functions</th>
-<th>use when</th>
+<th>use</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td>composable layers</td>
-<td>
-<code><a href="../reference/geom_calendar.html">geom_calendar()</a></code>, <code><a href="../reference/geom_calendar.html">geom_calendar_tile()</a></code>,
-<code><a href="../reference/geom_calendar.html">theme_calendar()</a></code>, <code><a href="../reference/calendar_breaks.html">calendar_breaks()</a></code>
-</td>
-<td>data-on-calendar tiles as one layer among others in a custom
-<code><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot()</a></code>
-</td>
-</tr>
-<tr class="even">
-<td>assembled figures</td>
+<td>finished figures</td>
 <td>
 <code><a href="../reference/gg_calendar.html">gg_calendar()</a></code> with <code>type =</code>
 <code>"icicle"</code>, <code>"stack"</code>, <code>"heatmap"</code> or
 <code>"wall"</code>; <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code> returns it,
-<code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws it</td>
-<td>a finished figure in one call</td>
+<code><a href="https://energyRt.org/reference/draw.html" class="external-link">plot()</a></code> draws it</td>
+<td>a figure in one call</td>
+</tr>
+<tr class="even">
+<td>layers</td>
+<td>
+<code><a href="../reference/geom_calendar.html">geom_calendar()</a></code>, <code><a href="../reference/geom_calendar.html">geom_calendar_tile()</a></code>,
+<code><a href="../reference/geom_calendar.html">theme_calendar()</a></code>, <code><a href="../reference/calendar_breaks.html">calendar_breaks()</a></code>
+</td>
+<td>data on a calendar as one layer of a <code><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot()</a></code>
+</td>
 </tr>
 <tr class="odd">
-<td>layout workers</td>
+<td>data behind the figures</td>
 <td>
 <code><a href="../reference/calendar_layout.html">calendar_layout()</a></code>, <code><a href="../reference/calendar_wall_layout.html">calendar_wall_layout()</a></code>,
 <code><a href="../reference/calendar_weekdays.html">calendar_weekdays()</a></code>
 </td>
-<td>the plain data frames behind the figures, for figures the package
-does not provide</td>
+<td>plain tables, for figures the package does not provide</td>
 </tr>
 </tbody>
 </table>
-<p>All three tiers are shown on one running example. Because every axis
-is an ordinary vocabulary-ordered factor, the layers compose with
-standard ggplot2 scales, facets, and themes.</p>
 </div>
 <div class="section level2">
 <h2 id="the-sample">The sample<a class="anchor" aria-label="anchor" href="#the-sample"></a>
 </h2>
-<p><code>merra2_cities</code> ships hourly weather series for 2019 for
-twelve cities — among them Helsinki (high latitude), Lima (equatorial)
-and Sydney (southern hemisphere) — extracted from NASA’s MERRA-2
-reanalysis:</p>
+<p><code>merra2_cities</code> holds hourly weather of 2019 for twelve
+cities, among them Helsinki (high latitude), Lima (equatorial) and
+Sydney (southern hemisphere), from NASA’s MERRA-2 reanalysis. Instants
+are stamped at 30 minutes past the hour;
+<code><a href="../reference/datetime_to_timeslice.html">datetime_to_timeslice()</a></code> places them in hourly
+timeslices.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">merra2_cities</span><span class="op">)</span></span>
-<span><span class="co">#&gt; 'data.frame':    105120 obs. of  11 variables:</span></span>
-<span><span class="co">#&gt;  $ city       : chr  "Beijing" "Beijing" "Beijing" "Beijing" ...</span></span>
-<span><span class="co">#&gt;  $ locid      : int  150235 150235 150235 150235 150235 150235 150235 150235 150235 150235 ...</span></span>
-<span><span class="co">#&gt;  $ datetime   : POSIXct, format: "2019-01-01 00:30:00" "2019-01-01 01:30:00" ...</span></span>
-<span><span class="co">#&gt;  $ T10M       : num  -10 -9 -6 -3 -2 -1 0 0 -2 -3 ...</span></span>
-<span><span class="co">#&gt;  $ W10M       : num  4.9 5.9 6.2 5.9 5.7 ...</span></span>
-<span><span class="co">#&gt;  $ W50M       : num  6.8 7 7.1 6.9 6.8 ...</span></span>
-<span><span class="co">#&gt;  $ WDIR       : num  140 150 160 160 160 160 160 170 160 150 ...</span></span>
-<span><span class="co">#&gt;  $ SWGDN      : num  79 211 331 411 444 416 330 191 43 0 ...</span></span>
-<span><span class="co">#&gt;  $ ALBEDO     : num  0.18 0.16 0.15 0.14 0.14 ...</span></span>
-<span><span class="co">#&gt;  $ PRECTOTCORR: num  0 0 0 0 0 0 0 0 0 0 ...</span></span>
-<span><span class="co">#&gt;  $ RHOA       : num  1.34 1.34 1.32 1.31 1.3 ...</span></span></code></pre></div>
-<p>Instants are stamped at 30 minutes past the hour (the MERRA-2
-hourly-mean convention); <code><a href="../reference/datetime_to_timeslice.html">datetime_to_timeslice()</a></code> floors
-them into hourly timeslices, so no preprocessing is needed.</p>
-</div>
-<div class="section level2">
-<h2 id="the-integration-contract">The integration contract<a class="anchor" aria-label="anchor" href="#the-integration-contract"></a>
-</h2>
-<p>The geoms are deliberately <em>thin</em>. Each one returns <strong>a
-single standard <code><a href="https://ggplot2.tidyverse.org/reference/geom_tile.html" class="external-link">geom_tile()</a></code> layer</strong> whose data is
-derived from the plot (or layer) data; nothing is a custom ggproto Geom
-or Stat. That has three visible consequences:</p>
-<ul>
-<li>
-<strong>Calendar inputs are column names, not <code><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes()</a></code>
-mappings</strong> — <code>datetime =</code>, <code>timeslice =</code>,
-<code>z =</code> name columns of the data. ggplot2 trains positional
-scales <em>before</em> statistics run, so a Stat cannot emit the
-discrete axes a calendar heatmap needs; a layer factory that
-pre-aggregates can.</li>
-<li>
-<strong>Axes are vocabulary-ordered factors</strong>, so
-<code><a href="https://ggplot2.tidyverse.org/reference/scale_discrete.html" class="external-link">scale_x_discrete()</a></code>, <code><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap()</a></code>, coordinate
-flips, and themes all work through the normal ggplot2 path. Dense
-vocabularies thin cleanly with <code><a href="../reference/calendar_breaks.html">calendar_breaks()</a></code>, which
-always keeps the end values on the axis. Fiscal calendars order
-themselves: an <code>fy04_*</code> axis starts at <code>m04</code>
-because that is its member order.</li>
-<li>
-<strong>Facet columns ride through <code>by =</code></strong> —
-aggregation happens within each combination of the listed columns, and
-those columns survive into the layer data, ready for
-<code><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap()</a></code>.</li>
-</ul>
-</div>
-<div class="section level2">
-<h2 id="heatmaps-data-on-a-calendar">Heatmaps: data on a calendar<a class="anchor" aria-label="anchor" href="#heatmaps-data-on-a-calendar"></a>
-</h2>
-<p><code><a href="../reference/geom_calendar.html">geom_calendar()</a></code> cuts a datetime column to timeslices and
-aggregates into tiles. Helsinki wind on the full-resolution
-<code>d365_h24</code> calendar, with energypal’s Global Wind Atlas
-ramp:</p>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">merra2_cities</span>, <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<colgroup>
+<col width="9%">
+<col width="8%">
+<col width="23%">
+<col width="5%">
+<col width="5%">
+<col width="5%">
+<col width="5%">
+<col width="7%">
+<col width="8%">
+<col width="14%">
+<col width="5%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">city</th>
+<th align="right">locid</th>
+<th align="left">datetime</th>
+<th align="right">T10M</th>
+<th align="right">W10M</th>
+<th align="right">W50M</th>
+<th align="right">WDIR</th>
+<th align="right">SWGDN</th>
+<th align="right">ALBEDO</th>
+<th align="right">PRECTOTCORR</th>
+<th align="right">RHOA</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Beijing</td>
+<td align="right">150235</td>
+<td align="left">2019-01-01 00:30:00</td>
+<td align="right">-10</td>
+<td align="right">4.9</td>
+<td align="right">6.8</td>
+<td align="right">140</td>
+<td align="right">79</td>
+<td align="right">0.18</td>
+<td align="right">0</td>
+<td align="right">1.34</td>
+</tr>
+<tr class="even">
+<td align="left">Beijing</td>
+<td align="right">150235</td>
+<td align="left">2019-01-01 01:30:00</td>
+<td align="right">-9</td>
+<td align="right">5.9</td>
+<td align="right">7.0</td>
+<td align="right">150</td>
+<td align="right">211</td>
+<td align="right">0.16</td>
+<td align="right">0</td>
+<td align="right">1.34</td>
+</tr>
+<tr class="odd">
+<td align="left">Beijing</td>
+<td align="right">150235</td>
+<td align="left">2019-01-01 02:30:00</td>
+<td align="right">-6</td>
+<td align="right">6.2</td>
+<td align="right">7.1</td>
+<td align="right">160</td>
+<td align="right">331</td>
+<td align="right">0.15</td>
+<td align="right">0</td>
+<td align="right">1.32</td>
+</tr>
+</tbody>
+</table>
+<p>The examples use Helsinki and its means by month and hour.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">hel</span> <span class="op">&lt;-</span> <span class="va">merra2_cities</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">city</span> <span class="op">==</span> <span class="st">"Helsinki"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">hel</span><span class="op">)</span> <span class="op">+</span></span>
+<code class="sourceCode R"><span><span class="va">cal</span> <span class="op">&lt;-</span> <span class="va">calendars</span><span class="op">$</span><span class="va">m12_h24</span></span>
+<span><span class="va">hel</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">merra2_cities</span>, <span class="va">city</span> <span class="op">==</span> <span class="st">"Helsinki"</span><span class="op">)</span></span>
+<span><span class="va">hel_timeslices</span> <span class="op">&lt;-</span> <span class="va">hel</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>timeslice <span class="op">=</span> <span class="fu"><a href="../reference/datetime_to_timeslice.html">datetime_to_timeslice</a></span><span class="op">(</span><span class="va">datetime</span>, <span class="va">cal</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>T10M <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">T10M</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">timeslice</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">hel_timeslices</span>, <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">timeslice</th>
+<th align="right">T10M</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">m01_h00</td>
+<td align="right">-3.54839</td>
+</tr>
+<tr class="even">
+<td align="left">m01_h01</td>
+<td align="right">-3.41935</td>
+</tr>
+<tr class="odd">
+<td align="left">m01_h02</td>
+<td align="right">-3.38710</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="section level2">
+<h2 id="four-figures-of-one-calendar">Four figures of one calendar<a class="anchor" aria-label="anchor" href="#four-figures-of-one-calendar"></a>
+</h2>
+<p>The <strong>icicle</strong> shows the structure: one band per
+timeframe under the <code>ANNUAL</code> root, widths as shares of the
+year.</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/gg_calendar.html">gg_calendar</a></span><span class="op">(</span><span class="va">cal</span><span class="op">)</span></span></code></pre></div>
+<p><img src="visualization_files/figure-html/structure-1.png" class="r-plt" alt="" width="672"></p>
+<p>The <strong>heat map</strong> lays data out by the timeframes: the
+finest up, the next across.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/gg_calendar.html">gg_calendar</a></span><span class="op">(</span><span class="va">cal</span>, data <span class="op">=</span> <span class="va">hel_timeslices</span>, z <span class="op">=</span> <span class="st">"T10M"</span>, palette <span class="op">=</span> <span class="st">"H"</span>,</span>
+<span>            type <span class="op">=</span> <span class="st">"heatmap"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="visualization_files/figure-html/heatmap-1.png" class="r-plt" alt="" width="672"></p>
+<p>The <strong>stack</strong> draws one plane per timeframe,
+<code>ANNUAL</code> on top, each plane cut at the shares of the
+year.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/gg_calendar.html">gg_calendar</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">s4_hp3</span>, type <span class="op">=</span> <span class="st">"stack"</span>,</span>
+<span>            frame <span class="op">=</span> <span class="cn">TRUE</span>, connectors <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>            frame_fill <span class="op">=</span> <span class="fu"><a href="https://scales.r-lib.org/reference/alpha.html" class="external-link">alpha</a></span><span class="op">(</span><span class="st">"grey60"</span>, <span class="fl">0.12</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p><img src="visualization_files/figure-html/stack-structure-1.png" class="r-plt" alt="" width="672"></p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>argument of the stack</th>
+<th>effect</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>view</code></td>
+<td>
+<code>"oblique"</code>, <code>"top-down"</code>,
+<code>"cavalier"</code>, <code>"cabinet"</code>,
+<code>"military"</code>, <code>"isometric"</code>,
+<code>"dimetric"</code>, <code>"trimetric"</code>,
+<code>"perspective"</code>, <code>"pyramid"</code>
+</td>
+</tr>
+<tr class="even">
+<td>
+<code>rotate</code>, <code>direction</code>
+</td>
+<td>turn the planes, flip the stack</td>
+</tr>
+<tr class="odd">
+<td>
+<code>frame</code>, <code>frame_fill</code>,
+<code>connectors</code>
+</td>
+<td>the sheet of each plane, its tint, and guides at the corners</td>
+</tr>
+<tr class="even">
+<td><code>labels</code></td>
+<td>timeframes whose members are named on the plane</td>
+</tr>
+<tr class="odd">
+<td><code>colour</code></td>
+<td>border colour, one per plane; <code>NA</code> for none</td>
+</tr>
+</tbody>
+</table>
+<p>With <code>data</code> and <code>z</code> every plane takes the value
+recast to its timeframe (<code>rule</code> and <code>year</code> as in
+<code><a href="../reference/recast_calendar.html">recast_calendar()</a></code>), so the stack shares one scale, from the
+annual mean on top to the finest resolution. The <code>colour</code>
+vector drops the borders of the dense <code>HOUR</code> plane.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/gg_calendar.html">gg_calendar</a></span><span class="op">(</span><span class="va">cal</span>, type <span class="op">=</span> <span class="st">"stack"</span>,</span>
+<span>            data <span class="op">=</span> <span class="va">hel_timeslices</span>, z <span class="op">=</span> <span class="st">"T10M"</span>,</span>
+<span>            rule <span class="op">=</span> <span class="st">"weighted_mean"</span>, year <span class="op">=</span> <span class="fl">2019</span>,</span>
+<span>            labels <span class="op">=</span> <span class="st">"MONTH"</span>,</span>
+<span>            colour <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"grey35"</span>, <span class="st">"grey35"</span>, <span class="cn">NA</span><span class="op">)</span>,</span>
+<span>            frame <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>            frame_fill <span class="op">=</span> <span class="fu"><a href="https://scales.r-lib.org/reference/alpha.html" class="external-link">alpha</a></span><span class="op">(</span><span class="st">"grey60"</span>, <span class="fl">0.10</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"degC"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="visualization_files/figure-html/stack-data-1.png" class="r-plt" alt="" width="672"></p>
+<p>The <strong>wall</strong> calendar draws one panel per month, the
+days in a grid of weeks. Hourly datetimes are aggregated to days with
+<code>fun</code>. The weekday of a date depends on the year, so
+<code>year</code> is needed; <code>week_start</code> takes any of
+<code>MON..SUN</code>.</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/gg_calendar.html">gg_calendar</a></span><span class="op">(</span><span class="fu"><a href="../reference/calendar_build.html">calendar</a></span><span class="op">(</span><span class="st">"m12_md365"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">hel</span>, z <span class="op">=</span> <span class="st">"T10M"</span>,</span>
+<span>            year <span class="op">=</span> <span class="fl">2019</span>, type <span class="op">=</span> <span class="st">"wall"</span>, palette <span class="op">=</span> <span class="st">"H"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"degC"</span>,</span>
+<span>       title <span class="op">=</span> <span class="st">"Helsinki daily mean temperature, 2019"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="visualization_files/figure-html/wall-1.png" class="r-plt" alt="" width="768"></p>
+</div>
+<div class="section level2">
+<h2 id="layers">Layers<a class="anchor" aria-label="anchor" href="#layers"></a>
+</h2>
+<p>The geoms are thin: each returns one <code><a href="https://ggplot2.tidyverse.org/reference/geom_tile.html" class="external-link">geom_tile()</a></code> layer
+whose data is derived from the data of the plot.</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>property</th>
+<th>consequence</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>inputs are column names (<code>datetime =</code>,
+<code>timeslice =</code>, <code>z =</code>), not <code><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes()</a></code>
+mappings</td>
+<td>the layer aggregates before ggplot2 trains its scales, which a Stat
+cannot do for discrete axes</td>
+</tr>
+<tr class="even">
+<td>axes are factors in the order of the calendar</td>
+<td>
+<code><a href="https://ggplot2.tidyverse.org/reference/scale_discrete.html" class="external-link">scale_x_discrete()</a></code>, <code><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap()</a></code> and
+themes apply; <code><a href="../reference/calendar_breaks.html">calendar_breaks()</a></code> thins a long axis and keeps
+its ends; a fiscal axis starts at <code>m04</code>
+</td>
+</tr>
+<tr class="odd">
+<td>columns named in <code>by =</code> are kept</td>
+<td>aggregation runs within each combination, and the columns serve
+<code><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap()</a></code>
+</td>
+</tr>
+</tbody>
+</table>
+<p><code><a href="../reference/geom_calendar.html">geom_calendar()</a></code> takes a datetime column. Wind in
+Helsinki on the full <code>d365_h24</code> calendar, with the Global
+Wind Atlas colours of energypal:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">hel</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_calendar.html">geom_calendar</a></span><span class="op">(</span>calendar <span class="op">=</span> <span class="va">calendars</span><span class="op">$</span><span class="va">d365_h24</span>,</span>
 <span>                datetime <span class="op">=</span> <span class="st">"datetime"</span>, z <span class="op">=</span> <span class="st">"W50M"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">energypal</span><span class="fu">::</span><span class="fu"><a href="https://optimal2050.github.io/energypal/reference/scale_energy.html" class="external-link">scale_fill_energy_c</a></span><span class="op">(</span>palette <span class="op">=</span> <span class="st">"windatlas"</span><span class="op">)</span> <span class="op">+</span></span>
@@ -210,18 +387,15 @@ ramp:</p>
 <span>       title <span class="op">=</span> <span class="st">"Helsinki wind speed at 50 m, 2019"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_calendar.html">theme_calendar</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p><img src="visualization_files/figure-html/wind-heatmap-1.png" class="r-plt" alt="" width="768"></p>
-<p>The average-day view compresses the same year into
-<code>m12_h24</code> (month x hour), and the <code>by=</code> argument
-carries the <code>city</code> column through aggregation so facets work.
-<code><a href="../reference/calendar_breaks.html">calendar_breaks()</a></code> keeps the twelve-month and 24-hour axes
-legible inside narrow facets while pinning the end values. Times are
-UTC, so each city’s solar noon sits at its longitude’s offset (Lima
-~16h, Sydney ~01h — a calendar with <code>utc_offset_minutes</code>
-shifts this to local time):</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<p>On <code>m12_h24</code> the same call gives an average day per month,
+and <code>by = "city"</code> keeps the column for the facets. Times are
+UTC, so solar noon sits at the offset of each longitude (Lima about 16
+h, Sydney about 01 h); a calendar with <code>utc_offset_minutes</code>
+shifts it to local time.</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">merra2_cities</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="../reference/geom_calendar.html">geom_calendar</a></span><span class="op">(</span>calendar <span class="op">=</span> <span class="va">calendars</span><span class="op">$</span><span class="va">m12_h24</span>,</span>
-<span>                datetime <span class="op">=</span> <span class="st">"datetime"</span>, z <span class="op">=</span> <span class="st">"SWGDN"</span>, by <span class="op">=</span> <span class="st">"city"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="../reference/geom_calendar.html">geom_calendar</a></span><span class="op">(</span>calendar <span class="op">=</span> <span class="va">cal</span>, datetime <span class="op">=</span> <span class="st">"datetime"</span>, z <span class="op">=</span> <span class="st">"SWGDN"</span>,</span>
+<span>                by <span class="op">=</span> <span class="st">"city"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/facet_wrap.html" class="external-link">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">city</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">energypal</span><span class="fu">::</span><span class="fu"><a href="https://optimal2050.github.io/energypal/reference/scale_energy.html" class="external-link">scale_fill_energy_c</a></span><span class="op">(</span>palette <span class="op">=</span> <span class="st">"solaratlas_ghi"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_discrete.html" class="external-link">scale_x_discrete</a></span><span class="op">(</span>breaks <span class="op">=</span> <span class="fu"><a href="../reference/calendar_breaks.html">calendar_breaks</a></span><span class="op">(</span><span class="fl">4</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -230,43 +404,11 @@ shifts this to local time):</p>
 <span>       title <span class="op">=</span> <span class="st">"Mean solar irradiance by month and hour, 2019"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_calendar.html">theme_calendar</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p><img src="visualization_files/figure-html/solar-heatmap-1.png" class="r-plt" alt="" width="768"></p>
-</div>
-<div class="section level2">
-<h2 id="wall-calendars">Wall calendars<a class="anchor" aria-label="anchor" href="#wall-calendars"></a>
-</h2>
-<p><code>gg_calendar(type = "wall")</code> draws the same daily data in
-the wall form: one facet per month, day cells in a week grid, weekday
-initials across the top. The hourly datetimes are detected automatically
-and collapse into day cells with <code>fun</code>:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/gg_calendar.html">gg_calendar</a></span><span class="op">(</span><span class="fu"><a href="../reference/calendar_build.html">calendar</a></span><span class="op">(</span><span class="st">"m12_md365"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">hel</span>, z <span class="op">=</span> <span class="st">"T10M"</span>,</span>
-<span>      year <span class="op">=</span> <span class="fl">2019</span>, type <span class="op">=</span> <span class="st">"wall"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">scale_fill_viridis_c</a></span><span class="op">(</span>option <span class="op">=</span> <span class="st">"H"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"degC"</span>,</span>
-<span>       title <span class="op">=</span> <span class="st">"Helsinki daily mean temperature, 2019"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="visualization_files/figure-html/wall-1.png" class="r-plt" alt="" width="768"></p>
-<p>The weekday arrangement needs <code>year=</code> (which weekday a
-date falls on is a fact about the year); <code>week_start</code> accepts
-any of <code>MON..SUN</code>. See <code><a href="../articles/calendars.html">vignette("calendars")</a></code> for
-the wall details and <code><a href="../reference/calendar_weekdays.html">calendar_weekdays()</a></code> for the underlying
-table.</p>
-</div>
-<div class="section level2">
-<h2 id="timeslice-keyed-data">Timeslice-keyed data<a class="anchor" aria-label="anchor" href="#timeslice-keyed-data"></a>
-</h2>
-<p>Once data lives on timeslices, <code><a href="../reference/geom_calendar.html">geom_calendar_tile()</a></code>
-draws it directly, and <code><a href="../reference/join_calendar.html">join_calendar()</a></code> attaches timeframe
-columns for manual workflows. The tile axes are the token labels of the
-two timeframes (months <code>m01</code>..<code>m12</code> by hours
-<code>h00</code>..<code>h23</code>), so the 288 timeslices of
-<code>m12_h24</code> fill a 12 x 24 grid:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cal</span> <span class="op">&lt;-</span> <span class="va">calendars</span><span class="op">$</span><span class="va">m12_h24</span></span>
-<span><span class="va">hel_timeslices</span> <span class="op">&lt;-</span> <span class="va">hel</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>timeslice <span class="op">=</span> <span class="fu"><a href="../reference/datetime_to_timeslice.html">datetime_to_timeslice</a></span><span class="op">(</span><span class="va">datetime</span>, <span class="va">cal</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>T10M <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">T10M</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">timeslice</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">hel_timeslices</span><span class="op">)</span> <span class="op">+</span></span>
+<p><code><a href="../reference/geom_calendar.html">geom_calendar_tile()</a></code> takes data already keyed by
+timeslice. The axes are the token labels of the two timeframes, so the
+288 timeslices fill a grid of 12 by 24.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">hel_timeslices</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_calendar.html">geom_calendar_tile</a></span><span class="op">(</span>calendar <span class="op">=</span> <span class="va">cal</span>, z <span class="op">=</span> <span class="st">"T10M"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">scale_fill_viridis_c</a></span><span class="op">(</span>option <span class="op">=</span> <span class="st">"H"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_discrete.html" class="external-link">scale_x_discrete</a></span><span class="op">(</span>breaks <span class="op">=</span> <span class="fu"><a href="../reference/calendar_breaks.html">calendar_breaks</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -277,112 +419,166 @@ two timeframes (months <code>m01</code>..<code>m12</code> by hours
 <p><img src="visualization_files/figure-html/timeslice-tiles-1.png" class="r-plt" alt="" width="672"></p>
 </div>
 <div class="section level2">
-<h2 id="recasting-across-calendars">Recasting across calendars<a class="anchor" aria-label="anchor" href="#recasting-across-calendars"></a>
+<h2 id="recasting-before-the-plot">Recasting before the plot<a class="anchor" aria-label="anchor" href="#recasting-before-the-plot"></a>
 </h2>
-<p>Timeslice-keyed panels recast between any two calendars, and
-identifier columns like <code>city</code> are preserved as grouping
-columns — the same mechanics that let mixed pipelines chain
-<code>x |&gt; recast_calendar(...) |&gt; recast_geoscale(...)</code>.
-All cities are aggregated onto <code>m12_h24</code>, then the panel is
-moved across resolutions:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<p>A panel keyed by timeslice recasts between calendars, and identifier
+columns such as <code>city</code> group the result.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">panel</span> <span class="op">&lt;-</span> <span class="va">merra2_cities</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>timeslice <span class="op">=</span> <span class="fu"><a href="../reference/datetime_to_timeslice.html">datetime_to_timeslice</a></span><span class="op">(</span><span class="va">datetime</span>, <span class="va">cal</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/across.html" class="external-link">across</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">T10M</span>, <span class="va">W50M</span><span class="op">)</span>, <span class="va">mean</span><span class="op">)</span>, .by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">city</span>, <span class="va">timeslice</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># month x hour -&gt; quarter x hourtype (cross-cutting hierarchies)</span></span>
 <span><span class="va">panel</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/recast_calendar.html">recast_calendar</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">m12_h24</span>, <span class="va">calendars</span><span class="op">$</span><span class="va">s4</span>, year <span class="op">=</span> <span class="fl">2019</span>,</span>
+<span>                  rule <span class="op">=</span> <span class="st">"weighted_mean"</span>, values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"T10M"</span>, <span class="st">"W50M"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">city</span> <span class="op">==</span> <span class="st">"Helsinki"</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">timeslice</th>
+<th align="left">city</th>
+<th align="right">T10M</th>
+<th align="right">W50M</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">WIN</td>
+<td align="left">Helsinki</td>
+<td align="right">-0.46898</td>
+<td align="right">7.65991</td>
+</tr>
+<tr class="even">
+<td align="left">SPR</td>
+<td align="left">Helsinki</td>
+<td align="right">4.89493</td>
+<td align="right">5.94733</td>
+</tr>
+<tr class="odd">
+<td align="left">SUM</td>
+<td align="left">Helsinki</td>
+<td align="right">16.77717</td>
+<td align="right">5.33786</td>
+</tr>
+<tr class="even">
+<td align="left">FAL</td>
+<td align="left">Helsinki</td>
+<td align="right">7.90018</td>
+<td align="right">6.44835</td>
+</tr>
+</tbody>
+</table>
+<p><code>calendars$q4_hp3</code> cross-cuts months and hours with
+quarters and hour types; the call is the same.</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">panel</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/recast_calendar.html">recast_calendar</a></span><span class="op">(</span><span class="va">cal</span>, <span class="va">calendars</span><span class="op">$</span><span class="va">q4_hp3</span>, year <span class="op">=</span> <span class="fl">2019</span>,</span>
-<span>                  rule <span class="op">=</span> <span class="st">"weighted_mean"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fl">6</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   timeslice    city      T10M     W50M</span></span>
-<span><span class="co">#&gt; 1    Q1_DAY Beijing  3.052525 5.680707</span></span>
-<span><span class="co">#&gt; 2   Q1_PEAK Beijing -1.886111 5.897778</span></span>
-<span><span class="co">#&gt; 3  Q1_NIGHT Beijing  1.297531 5.389630</span></span>
-<span><span class="co">#&gt; 4    Q2_DAY Beijing 21.954046 5.824176</span></span>
-<span><span class="co">#&gt; 5   Q2_PEAK Beijing 15.096154 4.604945</span></span>
-<span><span class="co">#&gt; 6  Q2_NIGHT Beijing 20.581197 4.411722</span></span>
-<span></span>
-<span><span class="co"># ... and to the seasonal view</span></span>
-<span><span class="va">panel</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/recast_calendar.html">recast_calendar</a></span><span class="op">(</span><span class="va">cal</span>, <span class="va">calendars</span><span class="op">$</span><span class="va">s4</span>, year <span class="op">=</span> <span class="fl">2019</span>,</span>
-<span>                  rule <span class="op">=</span> <span class="st">"weighted_mean"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">city</span> <span class="op">==</span> <span class="st">"Helsinki"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;   timeslice     city       T10M     W50M</span></span>
-<span><span class="co">#&gt; 1       WIN Helsinki -0.4689815 7.659907</span></span>
-<span><span class="co">#&gt; 2       SPR Helsinki  4.8949275 5.947328</span></span>
-<span><span class="co">#&gt; 3       SUM Helsinki 16.7771739 5.337862</span></span>
-<span><span class="co">#&gt; 4       FAL Helsinki  7.9001832 6.448352</span></span></code></pre></div>
-<p>Conservation under <code>rule = "sum"</code> holds per identifier
-group. Treating mean irradiance as an extensive proxy (energy per
-timeslice), each city’s annual total survives the trip to
-<code>"ANNUAL"</code>:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<span>                  rule <span class="op">=</span> <span class="st">"weighted_mean"</span>, values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"T10M"</span>, <span class="st">"W50M"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fl">4</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">timeslice</th>
+<th align="left">city</th>
+<th align="right">T10M</th>
+<th align="right">W50M</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Q1_DAY</td>
+<td align="left">Beijing</td>
+<td align="right">3.05253</td>
+<td align="right">5.68071</td>
+</tr>
+<tr class="even">
+<td align="left">Q1_PEAK</td>
+<td align="left">Beijing</td>
+<td align="right">-1.88611</td>
+<td align="right">5.89778</td>
+</tr>
+<tr class="odd">
+<td align="left">Q1_NIGHT</td>
+<td align="left">Beijing</td>
+<td align="right">1.29753</td>
+<td align="right">5.38963</td>
+</tr>
+<tr class="even">
+<td align="left">Q2_DAY</td>
+<td align="left">Beijing</td>
+<td align="right">21.95405</td>
+<td align="right">5.82418</td>
+</tr>
+</tbody>
+</table>
+<p>Under <code>rule = "sum"</code> totals are kept per group: the annual
+irradiance of each city equals the sum over its timeslices.</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">irr</span> <span class="op">&lt;-</span> <span class="va">merra2_cities</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>timeslice <span class="op">=</span> <span class="fu"><a href="../reference/datetime_to_timeslice.html">datetime_to_timeslice</a></span><span class="op">(</span><span class="va">datetime</span>, <span class="va">cal</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>SWGDN <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">SWGDN</span><span class="op">)</span>, .by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">city</span>, <span class="va">timeslice</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
 <span><span class="va">irr</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/recast_calendar.html">recast_calendar</a></span><span class="op">(</span><span class="va">cal</span>, target <span class="op">=</span> <span class="st">"ANNUAL"</span>, year <span class="op">=</span> <span class="fl">2019</span>, rule <span class="op">=</span> <span class="st">"sum"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;    timeslice      city   SWGDN</span></span>
-<span><span class="co">#&gt; 1     ANNUAL   Beijing 1685648</span></span>
-<span><span class="co">#&gt; 2     ANNUAL Cape Town 1972784</span></span>
-<span><span class="co">#&gt; 3     ANNUAL     Dakar 2267102</span></span>
-<span><span class="co">#&gt; 4     ANNUAL     Delhi 1954674</span></span>
-<span><span class="co">#&gt; 5     ANNUAL  Helsinki 1100819</span></span>
-<span><span class="co">#&gt; 6     ANNUAL  Honolulu 2250778</span></span>
-<span><span class="co">#&gt; 7     ANNUAL   Jakarta 1961284</span></span>
-<span><span class="co">#&gt; 8     ANNUAL      Lima 2352652</span></span>
-<span><span class="co">#&gt; 9     ANNUAL    Lisbon 1847102</span></span>
-<span><span class="co">#&gt; 10    ANNUAL Reykjavik 1004032</span></span>
-<span><span class="co">#&gt; 11    ANNUAL    Sydney 1921049</span></span>
-<span><span class="co">#&gt; 12    ANNUAL     Tokyo 1623462</span></span>
-<span></span>
-<span><span class="co"># identical to summing the timeslice panel directly:</span></span>
-<span><span class="va">irr</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>SWGDN <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">SWGDN</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">city</span><span class="op">)</span></span>
-<span><span class="co">#&gt;         city   SWGDN</span></span>
-<span><span class="co">#&gt; 1    Beijing 1685648</span></span>
-<span><span class="co">#&gt; 2  Cape Town 1972784</span></span>
-<span><span class="co">#&gt; 3      Dakar 2267102</span></span>
-<span><span class="co">#&gt; 4      Delhi 1954674</span></span>
-<span><span class="co">#&gt; 5   Helsinki 1100819</span></span>
-<span><span class="co">#&gt; 6   Honolulu 2250778</span></span>
-<span><span class="co">#&gt; 7    Jakarta 1961284</span></span>
-<span><span class="co">#&gt; 8       Lima 2352652</span></span>
-<span><span class="co">#&gt; 9     Lisbon 1847102</span></span>
-<span><span class="co">#&gt; 10 Reykjavik 1004032</span></span>
-<span><span class="co">#&gt; 11    Sydney 1921049</span></span>
-<span><span class="co">#&gt; 12     Tokyo 1623462</span></span></code></pre></div>
+<span>  <span class="fu"><a href="../reference/recast_calendar.html">recast_calendar</a></span><span class="op">(</span><span class="va">cal</span>, target <span class="op">=</span> <span class="st">"ANNUAL"</span>, year <span class="op">=</span> <span class="fl">2019</span>, rule <span class="op">=</span> <span class="st">"sum"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">left_join</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span><span class="va">irr</span>, from_panel <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">SWGDN</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">city</span><span class="op">)</span>,</span>
+<span>            by <span class="op">=</span> <span class="st">"city"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fl">4</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left">timeslice</th>
+<th align="left">city</th>
+<th align="right">SWGDN</th>
+<th align="right">from_panel</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">ANNUAL</td>
+<td align="left">Beijing</td>
+<td align="right">1685648</td>
+<td align="right">1685648</td>
+</tr>
+<tr class="even">
+<td align="left">ANNUAL</td>
+<td align="left">Cape Town</td>
+<td align="right">1972784</td>
+<td align="right">1972784</td>
+</tr>
+<tr class="odd">
+<td align="left">ANNUAL</td>
+<td align="left">Dakar</td>
+<td align="right">2267102</td>
+<td align="right">2267102</td>
+</tr>
+<tr class="even">
+<td align="left">ANNUAL</td>
+<td align="left">Delhi</td>
+<td align="right">1954674</td>
+<td align="right">1954674</td>
+</tr>
+</tbody>
+</table>
 </div>
 <div class="section level2">
 <h2 id="one-resource-three-calendars">One resource, three calendars<a class="anchor" aria-label="anchor" href="#one-resource-three-calendars"></a>
 </h2>
-<p>The same Reykjavik wind year on three calendars of decreasing size —
-the full month × hour grid, one average day per quarter, and four
-seasons × three hour-types — shows exactly what each compression keeps.
-(The spatial twin of this figure — one wind resource at three map
-resolutions — lives in the <a href="https://optimal2050.github.io/geoscales/r/articles/visualization.html" class="external-link">geoscales
-visualization article</a>.)</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<p>The wind year of Reykjavik on three calendars of decreasing size
+(months by hours, an average day per quarter, seasons by hour types)
+shows what each reduction keeps. The spatial counterpart, one wind
+resource at three map resolutions, is in the <a href="https://optimal2050.github.io/geoscales/r/articles/visualization.html" class="external-link">geoscales
+visualization article</a>.</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rey</span> <span class="op">&lt;-</span> <span class="va">merra2_cities</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">city</span> <span class="op">==</span> <span class="st">"Reykjavik"</span><span class="op">)</span></span>
 <span><span class="kw">for</span> <span class="op">(</span><span class="va">id</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"m12_h24"</span>, <span class="st">"q4_h24"</span>, <span class="st">"s4_hp3"</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">cal_i</span> <span class="op">&lt;-</span> <span class="va">calendars</span><span class="op">[[</span><span class="va">id</span><span class="op">]</span><span class="op">]</span></span>
 <span>  <span class="va">w</span> <span class="op">&lt;-</span> <span class="va">rey</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>timeslice <span class="op">=</span> <span class="fu"><a href="../reference/datetime_to_timeslice.html">datetime_to_timeslice</a></span><span class="op">(</span><span class="va">datetime</span>, <span class="va">cal_i</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>W50M <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">W50M</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">timeslice</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="../reference/gg_calendar.html">gg_calendar</a></span><span class="op">(</span><span class="va">cal_i</span>, data <span class="op">=</span> <span class="va">w</span>, z <span class="op">=</span> <span class="st">"W50M"</span>, palette <span class="op">=</span> <span class="st">"G"</span>,</span>
+<span>  <span class="fu"><a href="https://energyRt.org/reference/print.html" class="external-link">print</a></span><span class="op">(</span><span class="fu"><a href="../reference/gg_calendar.html">gg_calendar</a></span><span class="op">(</span><span class="va">cal_i</span>, data <span class="op">=</span> <span class="va">w</span>, z <span class="op">=</span> <span class="st">"W50M"</span>, palette <span class="op">=</span> <span class="st">"G"</span>,</span>
 <span>                    type <span class="op">=</span> <span class="st">"heatmap"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>          <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>title <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"Reykjavik wind on"</span>, <span class="va">id</span><span class="op">)</span>, fill <span class="op">=</span> <span class="st">"m/s"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <p><img src="visualization_files/figure-html/scales-trio-1.png" class="r-plt" alt="" width="672"><img src="visualization_files/figure-html/scales-trio-2.png" class="r-plt" alt="" width="672"><img src="visualization_files/figure-html/scales-trio-3.png" class="r-plt" alt="" width="672"></p>
 </div>
 <div class="section level2">
-<h2 id="profiles-lines-over-timeslices">Profiles: lines over timeslices<a class="anchor" aria-label="anchor" href="#profiles-lines-over-timeslices"></a>
+<h2 id="profiles">Profiles<a class="anchor" aria-label="anchor" href="#profiles"></a>
 </h2>
-<p>Because timeslices come back as ordered factors, line plots need only
-<code>group=</code>. The same temperature series at monthly resolution
-for all cities:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<p>Timeslices are ordered factors, so a line plot needs only
+<code>group</code>. Monthly mean temperature of all cities:</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">panel</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">city</span>, <span class="va">timeslice</span>, <span class="va">T10M</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/recast_calendar.html">recast_calendar</a></span><span class="op">(</span><span class="va">cal</span>, target <span class="op">=</span> <span class="st">"MONTH"</span>, year <span class="op">=</span> <span class="fl">2019</span>,</span>
@@ -394,18 +590,39 @@ for all cities:</p>
 <span>       title <span class="op">=</span> <span class="st">"Monthly mean temperature, 2019"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_calendar.html">theme_calendar</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p><img src="visualization_files/figure-html/resolutions-1.png" class="r-plt" alt="" width="672"></p>
-<p>Diurnal profiles by season come from recasting to <code>s4_h24</code>
-and letting <code><a href="../reference/join_calendar.html">join_calendar()</a></code> attach the timeframe columns
-(prefixed by the calendar’s name, so several calendars can coexist on
-one dataset). A timeframe column holds the members of the timeframe:
-<code>s4_h24.HOUR</code> is <code>WIN_h00</code>, one value per season
-and hour. The hour of the day is the token label of that member, which
-<code>tokens = TRUE</code> attaches as <code>s4_h24.token.HOUR</code>,
-an ordered factor <code>h00</code>..<code>h23</code>:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<p>For profiles of the day by season, the panel is recast to
+<code>s4_h24</code> and <code><a href="../reference/join_calendar.html">join_calendar()</a></code> adds the columns to
+plot by.</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>column</th>
+<th>holds</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>s4_h24.SEASON</code></td>
+<td>the season of the row</td>
+</tr>
+<tr class="even">
+<td><code>s4_h24.HOUR</code></td>
+<td>the member at <code>HOUR</code>: <code>WIN_h00</code>, one per
+season and hour</td>
+</tr>
+<tr class="odd">
+<td><code>s4_h24.token.HOUR</code></td>
+<td>its token label, the hour of the day <code>h00..h23</code> (with
+<code>tokens = TRUE</code>)</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">panel</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/recast_calendar.html">recast_calendar</a></span><span class="op">(</span><span class="va">cal</span>, <span class="va">calendars</span><span class="op">$</span><span class="va">s4_h24</span>, year <span class="op">=</span> <span class="fl">2019</span>,</span>
-<span>                  rule <span class="op">=</span> <span class="st">"weighted_mean"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>                  rule <span class="op">=</span> <span class="st">"weighted_mean"</span>, values <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"T10M"</span>, <span class="st">"W50M"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/join_calendar.html">join_calendar</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">s4_h24</span>, timeframes <span class="op">=</span> <span class="cn">TRUE</span>, tokens <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">`s4_h24.token.HOUR`</span>, <span class="va">T10M</span>,</span>
 <span>             color <span class="op">=</span> <span class="va">`s4_h24.SEASON`</span>, group <span class="op">=</span> <span class="va">`s4_h24.SEASON`</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
@@ -414,17 +631,17 @@ an ordered factor <code>h00</code>..<code>h23</code>:</p>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">scale_color_viridis_d</a></span><span class="op">(</span>option <span class="op">=</span> <span class="st">"D"</span>, end <span class="op">=</span> <span class="fl">0.85</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_discrete.html" class="external-link">scale_x_discrete</a></span><span class="op">(</span>breaks <span class="op">=</span> <span class="fu"><a href="../reference/calendar_breaks.html">calendar_breaks</a></span><span class="op">(</span><span class="fl">5</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="st">"hour (UTC)"</span>, y <span class="op">=</span> <span class="st">"degC"</span>, color <span class="op">=</span> <span class="st">"season"</span>,</span>
-<span>       title <span class="op">=</span> <span class="st">"Seasonal diurnal temperature profiles, 2019"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>       title <span class="op">=</span> <span class="st">"Temperature by hour and season, 2019"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_calendar.html">theme_calendar</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p><img src="visualization_files/figure-html/diurnal-1.png" class="r-plt" alt="" width="768"></p>
 </div>
 <div class="section level2">
-<h2 id="ranges-ribbons">Ranges: ribbons<a class="anchor" aria-label="anchor" href="#ranges-ribbons"></a>
+<h2 id="ranges">Ranges<a class="anchor" aria-label="anchor" href="#ranges"></a>
 </h2>
-<p>Custom composition is plain ggplot2. Monthly temperature envelopes —
-hourly extremes around the mean — are one grouped
-<code><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise()</a></code> and a <code><a href="https://ggplot2.tidyverse.org/reference/geom_ribbon.html" class="external-link">geom_ribbon()</a></code>:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<p>Monthly temperature envelopes, the hourly extremes around the mean,
+are one grouped <code><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise()</a></code> and a
+<code><a href="https://ggplot2.tidyverse.org/reference/geom_ribbon.html" class="external-link">geom_ribbon()</a></code>.</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">merra2_cities</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>timeslice <span class="op">=</span> <span class="fu"><a href="../reference/datetime_to_timeslice.html">datetime_to_timeslice</a></span><span class="op">(</span><span class="va">datetime</span>, <span class="va">calendars</span><span class="op">$</span><span class="va">m12</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>lo <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">T10M</span><span class="op">)</span>, hi <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">T10M</span><span class="op">)</span>, avg <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">T10M</span><span class="op">)</span>,</span>
@@ -444,11 +661,10 @@ hourly extremes around the mean — are one grouped
 <div class="section level2">
 <h2 id="duration-curves">Duration curves<a class="anchor" aria-label="anchor" href="#duration-curves"></a>
 </h2>
-<p>The classic energy view: values sorted descending against cumulative
-duration. Shares place the x axis in real duration —
-<code>join_calendar(meta = TRUE)</code> attaches each timeslice’s share
-of the year, and the cumulative share times 8760 is hours:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<p>Values sorted in descending order against cumulative duration.
+<code>join_calendar(meta = TRUE)</code> adds the share of the year of
+each timeslice; the cumulative share times 8,760 is hours.</p>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">panel</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">city</span>, <span class="va">timeslice</span>, <span class="va">W50M</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/join_calendar.html">join_calendar</a></span><span class="op">(</span><span class="va">cal</span>, meta <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -463,114 +679,45 @@ of the year, and the cumulative share times 8760 is hours:</p>
 <p><img src="visualization_files/figure-html/duration-1.png" class="r-plt" alt="" width="672"></p>
 </div>
 <div class="section level2">
-<h2 id="structure-figures">Structure figures<a class="anchor" aria-label="anchor" href="#structure-figures"></a>
-</h2>
-<p>The assembled counterparts need no data at all.
-<code><a href="../reference/gg_calendar.html">gg_calendar()</a></code> (also <code><a href="https://ggplot2.tidyverse.org/reference/autoplot.html" class="external-link">autoplot()</a></code>;
-<code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws it) is the calendar’s structure as an icicle,
-and <code>type = "heatmap"</code> is the one-call heatmap over the same
-layout machinery:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/gg_calendar.html">gg_calendar</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">m12_h24</span><span class="op">)</span></span></code></pre></div>
-<p><img src="visualization_files/figure-html/structure-1.png" class="r-plt" alt="" width="672"></p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/gg_calendar.html">gg_calendar</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">m12_h24</span>, data <span class="op">=</span> <span class="va">hel_timeslices</span>, z <span class="op">=</span> <span class="st">"T10M"</span>,</span>
-<span>      palette <span class="op">=</span> <span class="st">"H"</span>, type <span class="op">=</span> <span class="st">"heatmap"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="visualization_files/figure-html/structure-2.png" class="r-plt" alt="" width="672"></p>
-<p>Their shared geometry is available without ggplot2 via
-<code><a href="../reference/calendar_layout.html">calendar_layout()</a></code>; the wall form’s frames come from
-<code><a href="../reference/calendar_wall_layout.html">calendar_wall_layout()</a></code> and <code><a href="../reference/calendar_weekdays.html">calendar_weekdays()</a></code>
-— all plain data frames, for figures the package does not provide.</p>
-</div>
-<div class="section level2">
-<h2 id="the-stack-view">The stack view<a class="anchor" aria-label="anchor" href="#the-stack-view"></a>
-</h2>
-<p><code>type = "stack"</code> draws the same structure axonometrically
-— one plane per timeframe, <code>ANNUAL</code> on top, each plane
-segmented at the true duration shares. Points of view come as presets
-(<code>view =</code> <code>"oblique"</code>, <code>"top-down"</code>,
-<code>"cavalier"</code>, <code>"cabinet"</code>,
-<code>"military"</code>, <code>"isometric"</code>,
-<code>"dimetric"</code>, <code>"trimetric"</code>,
-<code>"perspective"</code>, <code>"pyramid"</code>), with
-<code>rotate =</code> and <code>direction =</code> to turn and flip the
-stack; <code>frame =</code> draws each plane’s sheet,
-<code>frame_fill =</code> tints it like glass, and
-<code>connectors =</code> adds the corner guides that keep the
-projection readable:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/gg_calendar.html">gg_calendar</a></span><span class="op">(</span><span class="va">calendars</span><span class="op">$</span><span class="va">s4_hp3</span>, type <span class="op">=</span> <span class="st">"stack"</span>,</span>
-<span>            frame <span class="op">=</span> <span class="cn">TRUE</span>, connectors <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>            frame_fill <span class="op">=</span> <span class="fu"><a href="https://scales.r-lib.org/reference/alpha.html" class="external-link">alpha</a></span><span class="op">(</span><span class="st">"grey60"</span>, <span class="fl">0.12</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><img src="visualization_files/figure-html/stack-structure-1.png" class="r-plt" alt="" width="672"></p>
-<p>The stack also takes data. <code>data</code>/<code>z</code> hand a
-timeslice-keyed value to the plot, and every plane receives it recast to
-its own timeframe (<code>rule =</code> and <code>year =</code> are the
-<code><a href="../reference/recast_calendar.html">recast_calendar()</a></code> arguments; the base grid is hourly by
-default), so the whole stack shares one continuous scale — the annual
-mean on top, the finest resolution at the bottom. <code>labels =</code>
-names timeframes whose member names are written on the plane, and
-<code>palette = NA</code> leaves the fill scale to the caller:</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/gg_calendar.html">gg_calendar</a></span><span class="op">(</span><span class="va">cal</span>, type <span class="op">=</span> <span class="st">"stack"</span>,</span>
-<span>            data <span class="op">=</span> <span class="va">hel_timeslices</span>, z <span class="op">=</span> <span class="st">"T10M"</span>,</span>
-<span>            rule <span class="op">=</span> <span class="st">"weighted_mean"</span>, year <span class="op">=</span> <span class="fl">2019</span>,</span>
-<span>            labels <span class="op">=</span> <span class="st">"MONTH"</span>,</span>
-<span>            colour <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"grey35"</span>, <span class="st">"grey35"</span>, <span class="cn">NA</span><span class="op">)</span>,  <span class="co"># no borders on the</span></span>
-<span>            frame <span class="op">=</span> <span class="cn">TRUE</span>,                        <span class="co"># dense HOUR plane</span></span>
-<span>            frame_fill <span class="op">=</span> <span class="fu"><a href="https://scales.r-lib.org/reference/alpha.html" class="external-link">alpha</a></span><span class="op">(</span><span class="st">"grey60"</span>, <span class="fl">0.10</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"degC"</span><span class="op">)</span></span></code></pre></div>
-<p><img src="visualization_files/figure-html/stack-data-1.png" class="r-plt" alt="" width="672"></p>
-</div>
-<div class="section level2">
 <h2 id="fiscal-figures">Fiscal figures<a class="anchor" aria-label="anchor" href="#fiscal-figures"></a>
 </h2>
-<p>Member order flows into every axis and facet automatically. On the
-<code>fy04_*</code> calendars (Indian fiscal year: April..March, see
-<code><a href="../articles/calendars.html">vignette("calendars")</a></code>) the wall facets and every axis start
-in April without plotting changes — and because the wall knows the real
-dates, its facets carry the Gregorian year
-(<code>APR 2019 .. MAR 2020</code>), making the rollover explicit. The
-sample covers calendar 2019, so fiscal 2019 has its last quarter empty —
-filter to the fiscal window first, or Jan-Mar 2019 would land on the
-Jan-Mar 2020 slots:</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<p>The order of the members reaches every axis and facet. On the
+<code>fy04_*</code> calendars (April to March, see
+<code><a href="../articles/calendars.html">vignette("calendars")</a></code>) the wall starts in April, and its
+panels carry the Gregorian year (<code>APR 2019</code> to
+<code>MAR 2020</code>). The sample covers 2019, so the data is cut to
+the fiscal year first; otherwise January to March 2019 would fall on the
+panels of 2020.</p>
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">hel_fy</span> <span class="op">&lt;-</span> <span class="va">hel</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="va">datetime</span> <span class="op">&gt;=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.POSIXlt.html" class="external-link">as.POSIXct</a></span><span class="op">(</span><span class="st">"2019-04-01"</span>, tz <span class="op">=</span> <span class="st">"UTC"</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
 <span><span class="fu"><a href="../reference/gg_calendar.html">gg_calendar</a></span><span class="op">(</span><span class="fu"><a href="../reference/calendar_build.html">calendar</a></span><span class="op">(</span><span class="st">"fy04_d365"</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">hel_fy</span>, z <span class="op">=</span> <span class="st">"SWGDN"</span>,</span>
-<span>      year <span class="op">=</span> <span class="fl">2019</span>, type <span class="op">=</span> <span class="st">"wall"</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_viridis.html" class="external-link">scale_fill_viridis_c</a></span><span class="op">(</span>option <span class="op">=</span> <span class="st">"H"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>            year <span class="op">=</span> <span class="fl">2019</span>, type <span class="op">=</span> <span class="st">"wall"</span>, palette <span class="op">=</span> <span class="st">"H"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"W/m2"</span>,</span>
 <span>       title <span class="op">=</span> <span class="st">"Helsinki solar irradiance, fiscal 2019 (Apr-Mar)"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="visualization_files/figure-html/fiscal-wall-1.png" class="r-plt" alt="" width="768"></p>
-<p>For value axes, the fiscal months are labelled with their calendar
-year — the axis runs <code>Apr 2019 .. Mar 2020</code>:</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<p>On a value axis the fiscal months are labelled with their year.
+<code>drop = FALSE</code> keeps the empty months of 2020.</p>
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fy</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/calendar_build.html">calendar</a></span><span class="op">(</span><span class="st">"fy04_m12"</span><span class="op">)</span></span>
-<span></span>
 <span><span class="va">fy_axis</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble</a></span><span class="op">(</span>timeslice <span class="op">=</span> <span class="va">fy</span><span class="op">@</span><span class="va">members</span><span class="op">$</span><span class="va">MONTH</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>m <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">"^m"</span>, <span class="st">""</span>, <span class="va">timeslice</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>         label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">month.abb</span><span class="op">[</span><span class="va">m</span><span class="op">]</span>, <span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html" class="external-link">if_else</a></span><span class="op">(</span><span class="va">m</span> <span class="op">&gt;=</span> <span class="fl">4L</span>, <span class="fl">2019L</span>, <span class="fl">2020L</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>         label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">label</span>, levels <span class="op">=</span> <span class="va">label</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
 <span><span class="va">hel_fy</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span>timeslice <span class="op">=</span> <span class="fu"><a href="../reference/datetime_to_timeslice.html">datetime_to_timeslice</a></span><span class="op">(</span><span class="va">datetime</span>, <span class="va">fy</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span>SWGDN <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">SWGDN</span><span class="op">)</span>, .by <span class="op">=</span> <span class="va">timeslice</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate-joins.html" class="external-link">left_join</a></span><span class="op">(</span><span class="va">fy_axis</span>, by <span class="op">=</span> <span class="st">"timeslice"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span><span class="va">label</span>, <span class="va">SWGDN</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_bar.html" class="external-link">geom_col</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"#1AE4B6"</span><span class="op">)</span> <span class="op">+</span>   <span class="co"># turbo (viridis H) at ~0.35</span></span>
-<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_discrete.html" class="external-link">scale_x_discrete</a></span><span class="op">(</span>drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span> <span class="op">+</span>   <span class="co"># keep the empty Jan-Mar 2020 slots</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_bar.html" class="external-link">geom_col</a></span><span class="op">(</span>fill <span class="op">=</span> <span class="st">"#1AE4B6"</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/scale_discrete.html" class="external-link">scale_x_discrete</a></span><span class="op">(</span>drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>x <span class="op">=</span> <span class="cn">NULL</span>, y <span class="op">=</span> <span class="st">"W/m2"</span>,</span>
 <span>       title <span class="op">=</span> <span class="st">"Helsinki mean solar irradiance, fiscal 2019"</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="../reference/geom_calendar.html">theme_calendar</a></span><span class="op">(</span>axis.text.x <span class="op">=</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/element.html" class="external-link">element_text</a></span><span class="op">(</span>angle <span class="op">=</span> <span class="fl">45</span>, hjust <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><img src="visualization_files/figure-html/fiscal-bars-1.png" class="r-plt" alt="" width="672"></p>
-<p>For the spatial dimension, the sibling package geoscales draws region
-hierarchies and choropleths the same way (whole-plot
-<code>geoscale_plot()</code>/<code>geoscale_autoplot()</code> over
-<code>geoscale_layout()</code>); see its “Visualization with ggplot2”
-article. <code>geom_calendar*()</code> is the stack’s only composable
-geom family — spatial maps facet and dissolve rather than layer.</p>
+<p>For space, geoscales draws region hierarchies and maps with
+<code>gg_geoscale()</code> and <code>geom_geoscale()</code>; see its
+<em>Visualization with ggplot2</em> article.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

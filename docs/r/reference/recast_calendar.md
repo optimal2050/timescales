@@ -31,6 +31,7 @@ recast_calendar(
   na_action = c("drop", "error", "keep"),
   parent = NULL,
   collect = NULL,
+  ids = NULL,
   from = lifecycle::deprecated(),
   to = lifecycle::deprecated()
 )
@@ -71,8 +72,11 @@ recast_calendar(
 - values:
 
   Character vector of value columns to transform. Default: all numeric
-  columns other than `key` and `source`'s timeframe columns. Numeric
-  identifiers (e.g. `year`) must be excluded explicitly.
+  columns other than `key`, `source`'s timeframe columns, the columns in
+  `ids` and the registered identifiers (`year`, and any column
+  registered with `register_calendar_rule(param, "identifier")`). With
+  one unnamed `rule` and more than one such column the call is an error:
+  name the value columns here, or the identifiers in `ids`.
 
 - rule:
 
@@ -115,6 +119,12 @@ recast_calendar(
 
   For lazy inputs (arrow, dtplyr): materialise the result (`TRUE`) or
   return the uncollected query (default).
+
+- ids:
+
+  Character vector of numeric columns that are identifiers, not values:
+  they are preserved as groups. Non-numeric columns are identifiers
+  without being named. A column in both `values` and `ids` is an error.
 
 - from, to:
 

@@ -1,7 +1,9 @@
 # Clear the crosswalk cache (and optionally the registered maps)
 
-Mainly useful in tests, or after mutating a Calendar object in place
-(between-maps are memoised by calendar NAME).
+Mainly useful in tests, to free memory, or after a token registered
+under an existing name changed (between-maps are memoised by the
+identity and the metadata of the two calendars, see
+[`calendar_map_between()`](https://optimal2050.github.io/timescales/r/reference/calendar_map_between.md)).
 
 ## Usage
 

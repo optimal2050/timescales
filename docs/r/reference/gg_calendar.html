@@ -93,7 +93,7 @@ ggplot; <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="exte
 <span>  gap <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  rotate <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  direction <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"up"</span>, <span class="st">"down"</span><span class="op">)</span>,</span>
-<span>  colour <span class="op">=</span> <span class="st">"grey35"</span>,</span>
+<span>  colour <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  linewidth <span class="op">=</span> <span class="fl">0.2</span>,</span>
 <span>  frame <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  frame_fill <span class="op">=</span> <span class="cn">NA</span>,</span>
@@ -168,20 +168,21 @@ silently collapses hour-type slices).</p></dd>
 
 
 <dt id="arg-palette">palette<a class="anchor" aria-label="anchor" href="#arg-palette"></a></dt>
-<dd><p>Fill scale. <code>NULL</code> (default) is the type's own: viridis
-<code>"D"</code> on the icicle and the stack, ggplot2's default gradient on the
-heatmap and the wall. A viridis option letter or name (<code>"C"</code>,
-<code>"plasma"</code>, <code>"turbo"</code>, ...) opts into that palette on any type. <code>NA</code>
-adds no fill scale at all, so a custom one can be supplied.</p></dd>
+<dd><p>Fill scale. <code>NULL</code> (default) is viridis <code>"D"</code> on every
+type. A viridis option letter or name (<code>"C"</code>, <code>"plasma"</code>, <code>"turbo"</code>,
+...) opts into that palette. <code>NA</code> adds no fill scale at all, so a
+custom one can be supplied.</p></dd>
 
 
 <dt id="arg-labels">labels<a class="anchor" aria-label="anchor" href="#arg-labels"></a></dt>
 <dd><p>What is labelled. <code>NULL</code> (default) is the type's own.
 Icicle: <code>"name"</code> (the token label, e.g. <code>h00</code>; the default),
 <code>"timeslice"</code> (the member, e.g. <code>Q1_h00</code>) or <code>"none"</code>; <code>TRUE</code> and
-<code>FALSE</code> are shorthands. Stack: a character vector of timeframes whose
-member names are drawn on their plane (<code>TRUE</code> = all; default none).
-Wall: <code>TRUE</code> (default) draws the day numbers. The heatmap has no labels.</p></dd>
+<code>FALSE</code> are shorthands. A label is drawn where it fits its segment,
+turned upright when only that fits. Stack: a character vector of
+timeframes whose member names are drawn on their plane (<code>TRUE</code> = all;
+default none). Wall: <code>TRUE</code> (default) draws the day numbers. The
+heatmap has no labels.</p></dd>
 
 
 <dt id="arg-reference">reference<a class="anchor" aria-label="anchor" href="#arg-reference"></a></dt>
@@ -202,7 +203,10 @@ also rebuilds the complete form of a subset that records no source.
 <dd><p>Icicle: what drives the structure fill, <code>"order"</code>
 (chronological position, default), or a column of
 <code><a href="calendar_layout.html">calendar_layout()</a></code>: <code>"total"</code> (the part of the year a segment stands
-for), <code>"share"</code>, <code>"width"</code> or <code>"weight"</code>. <code>data</code> overrides it.</p></dd>
+for), <code>"share"</code>, <code>"width"</code> or <code>"weight"</code>. A column is scaled within
+each band, from its lowest to its highest value, so the legend reads
+low to high; a band of equal members takes the middle colour. <code>data</code>
+overrides it.</p></dd>
 
 
 <dt id="arg-color-pattern">color_pattern<a class="anchor" aria-label="anchor" href="#arg-color-pattern"></a></dt>
@@ -212,8 +216,9 @@ day); <code>"global"</code> sweeps once across the whole year.</p></dd>
 
 
 <dt id="arg-max-labels">max_labels<a class="anchor" aria-label="anchor" href="#arg-max-labels"></a></dt>
-<dd><p>Icicle: rows with more segments than this get no
-labels. Default 60.</p></dd>
+<dd><p>Icicle: a row in which no label fits is labelled every
+few segments, like an axis, when it has up to this many segments.
+Default 60.</p></dd>
 
 
 <dt id="arg-max-segments">max_segments<a class="anchor" aria-label="anchor" href="#arg-max-segments"></a></dt>
@@ -265,8 +270,9 @@ on top; <code>"down"</code> puts it at the bottom.</p></dd>
 <dt id="arg-colour-linewidth">colour, linewidth<a class="anchor" aria-label="anchor" href="#arg-colour-linewidth"></a></dt>
 <dd><p>Stack: segment border colour and width, recycled
 across the planes (one entry per plane styles them individually).
-Defaults <code>"grey35"</code> and <code>0.2</code>, ggplot2's own sf polygon border. The
-icicle's rectangle border is the separate <code>border</code> argument.</p></dd>
+Without <code>colour</code>, planes of up to 60 segments get <code>"grey35"</code> borders
+and denser planes none. Default width <code>0.2</code>. The icicle's rectangle
+border is the separate <code>border</code> argument.</p></dd>
 
 
 <dt id="arg-frame">frame<a class="anchor" aria-label="anchor" href="#arg-frame"></a></dt>
