@@ -153,9 +153,9 @@ Office) — public domain; extracted with
 timescales is pre-1.0 and APIs may still change between minor versions.
 Questions, feedback, and bug reports are welcome on the [issue
 tracker](https://github.com/optimal2050/timescales/issues); see
-[CONTRIBUTING](CONTRIBUTING.md) for the repository layout and the
+[CONTRIBUTING](https://github.com/optimal2050/timescales/blob/main/CONTRIBUTING.md) for the repository layout and the
 multi-language roadmap.
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+Apache-2.0. See [LICENSE](https://github.com/optimal2050/timescales/blob/main/LICENSE) and [NOTICE](https://github.com/optimal2050/timescales/blob/main/NOTICE).
