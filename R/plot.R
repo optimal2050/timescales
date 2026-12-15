@@ -1039,7 +1039,7 @@ plot.Calendar <- function(x, ...) {
 utils::globalVariables(c("xmin", "xmax", "ymin", "ymax",
                          ".fill", ".label", ".x", ".y", ".facet",
                          "id", "ord", "tf", "x", "y", "xend", "yend",
-                         ".z"))
+                         ".z", ".text"))
 
 # -----------------------------------------------------------------------------
 # The axonometric stack view (type = "stack")
