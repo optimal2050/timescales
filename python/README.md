@@ -7,7 +7,7 @@ timeslices for modeling, built on
 nested partition of a model year (months, days, hours, weeks, seasons, fiscal
 years, hours of an average day, blocks of hours); data is converted between
 calendars through the datetime grid of a year. This binding follows the R
-package at version 0.8.0 and needs the nestedscales binding at 0.3.0.
+package at version 0.8.0 and needs the nestedscales binding at 0.4.0 or later.
 
 ```python
 import pyarrow as pa
@@ -182,6 +182,6 @@ python -m pip install -e ".[test]"
 python -m pytest -q
 ```
 
-The engine `nestedscales` (0.3.0 or later) comes from the package index; to work against a checkout of it, install that first with `python -m pip install -e <path to nestedscales>/python`.
+The engine `nestedscales` (0.4.0 or later) comes from the package index; to work against a checkout of it, install that first with `python -m pip install -e <path to nestedscales>/python`.
 
 The `test` extra brings pytest and PyYAML; pandas and polars are optional and their tests are skipped without them. The specs are read from `specs/` of the repository, or from the directory named by the environment variable `TIMESCALES_SPECS`; the modules that replay them are skipped when it is not there. The specs are written from the repository root by `Rscript tools/specs/make_goldens.R` and `Rscript tools/specs/make_json_goldens.R`.

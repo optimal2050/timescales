@@ -93,7 +93,7 @@ def _r_available():
     try:
         run = subprocess.run(
             [RSCRIPT, "-e", "stopifnot(requireNamespace('pkgload', quietly = TRUE),"
-                            " packageVersion('nestedscales') >= '0.3.0')"],
+                            " packageVersion('nestedscales') >= '0.4.0')"],
             capture_output=True, text=True, timeout=120)
     except (OSError, subprocess.SubprocessError):
         return False
@@ -116,7 +116,7 @@ def test_python_round_trip(tmp_path):
 
 @pytest.mark.skipif(not _r_available(),
                     reason="the R package sources and an Rscript with pkgload "
-                           "and nestedscales >= 0.3.0 are needed")
+                           "and nestedscales >= 0.4.0 are needed")
 def test_definitions_cross_the_bindings(tmp_path):
     r_dir, py_dir = tmp_path / "r", tmp_path / "py"
     r_dir.mkdir()
