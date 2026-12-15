@@ -224,7 +224,9 @@ calendar_wall_layout <- function(x, year = NULL,
   }
   if (labels) {
     # the day numbers read on the tile as drawn by the scale in place now
-    fills <- if (is.null(data)) NULL else {
+    fills <- if (is.null(data)) {
+      NULL
+    } else {
       tryCatch(ggplot2::ggplot_build(p)$data[[1L]]$fill,
                error = function(e) NULL)
     }

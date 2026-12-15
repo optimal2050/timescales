@@ -575,7 +575,6 @@ gg_calendar <- function(object,
   ref  <- .gg_reference(object, reference)
   grid <- ref %||% object
   tfs    <- S7::prop(grid, "timeframes")
-  levels <- S7::prop(grid, "members")
   meta   <- S7::prop(object, "meta")
 
   d <- calendar_layout(grid, annual = annual)
@@ -988,7 +987,9 @@ gg_calendar <- function(object,
 
   # axis labels stay horizontal: as many x labels as fit side by side (in a
   # panel of a facet grid, fewer), about eight on y
-  n_panel <- if (is.null(facet_tf)) 1 else {
+  n_panel <- if (is.null(facet_tf)) {
+    1
+  } else {
     ceiling(sqrt(length(levels[[facet_tf]])))
   }
   x_fit <- floor(0.85 / n_panel /

@@ -170,7 +170,7 @@ datetime_to_timeslice <- function(dtm, calendar, alignment = NULL) {
 
   if (tf == "YDAY" && identical(align, "drop_feb29")) {
     dts  <- .local_date(local)
-    is29 <-!is.na(dts) & format(dts, "%m-%d") == "02-29"
+    is29 <- !is.na(dts) & format(dts, "%m-%d") == "02-29"
     anchor <- if (.nontrivial_year_start(ys)) .anchor_dates(local, ys)
               else as.Date(sprintf("%s-01-01", format(dts, "%Y")))
     v <- v - .feb29_between(anchor, dts)

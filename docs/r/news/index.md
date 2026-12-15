@@ -86,7 +86,7 @@
 - [`join_calendar()`](https://optimal2050.github.io/timescales/r/reference/join_calendar.md)
   attaches members in the `"<name>.<TIMEFRAME>"` columns;
   `tokens = TRUE` adds the token labels as `"<name>.token.<TIMEFRAME>"`.
-- [`print()`](https://energyRt.org/reference/print.html) and
+- [`print()`](https://rdrr.io/r/base/print.html) and
   [`summary()`](https://rdrr.io/r/base/summary.html) count members
   (`HOUR (288)`); [`summary()`](https://rdrr.io/r/base/summary.html)
   also returns and prints the tokens.
@@ -100,11 +100,8 @@
 - The property `Calendar@key` is `@leaf`, and
   [`calendar_tree()`](https://optimal2050.github.io/timescales/r/reference/calendar_tree.md)
   lists that part as `leaf`. The nestedscales functions that take a
-  `Calendar` follow their new names
-  ([`scale_members()`](https://optimal2050.github.io/nestedscales/r/reference/scale_members.html),
-  [`scale_leaf_column()`](https://optimal2050.github.io/nestedscales/r/reference/scale_leaf_column.html),
-  [`recast_to_leaves()`](https://optimal2050.github.io/nestedscales/r/reference/recast_to_leaves.html),
-  `member=`).
+  `Calendar` follow their new names (`scale_members()`,
+  `scale_leaf_column()`, `recast_to_leaves()`, `member=`).
 
 #### Renamed and changed arguments
 
@@ -176,8 +173,7 @@
   `width`, `weight` and their product `hours`.
   [`summary()`](https://rdrr.io/r/base/summary.html) reports the ranges
   of the three numbers and of `total`, and
-  [`print()`](https://energyRt.org/reference/print.html) the declared
-  units.
+  [`print()`](https://rdrr.io/r/base/print.html) the declared units.
 - A timeslice of weight 0 stays in the calendar and is left out of the
   sample: coverage, shares and recasts pass it by,
   [`summary()`](https://rdrr.io/r/base/summary.html) counts it
@@ -283,9 +279,9 @@
   gone.
   [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
   returns the same figure;
-  [`plot()`](https://energyRt.org/reference/draw.html) now draws it and
-  returns it invisibly, like base
-  [`plot()`](https://energyRt.org/reference/draw.html).
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) now draws it
+  and returns it invisibly, like base
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html).
 - The value column is `z` for every figure (`values=` is gone) and is
   required whenever `data` is given. `labels=` replaces `label=`.
   `key = NULL` auto-detects the key column.
@@ -526,8 +522,8 @@
 ### Base-generic methods on Calendar
 
 - [`summary()`](https://rdrr.io/r/base/summary.html) — the quantitative
-  complement of [`print()`](https://energyRt.org/reference/print.html):
-  member counts, sampled coverage (with the parent’s name), catalog
+  complement of [`print()`](https://rdrr.io/r/base/print.html): member
+  counts, sampled coverage (with the parent’s name), catalog
   classification, share/weight ranges. Returns a `"summary_Calendar"`
   with its own print.
 - [`names()`](https://rdrr.io/r/base/names.html) — the timeframe names
@@ -737,8 +733,8 @@ sharing one naming convention with the sibling package geoscales.
   (weekday, week-of-month, anchored week-of-year) underneath.
 - Structure figures: `calendar_autoplot()` (icicle;
   [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)/
-  [`plot()`](https://energyRt.org/reference/draw.html) dispatch here)
-  and `calendar_plot()` (heatmap), over the exported
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) dispatch
+  here) and `calendar_plot()` (heatmap), over the exported
   [`calendar_layout()`](https://optimal2050.github.io/timescales/r/reference/calendar_layout.md)
   geometry. `calendar_autoplot(type = "stack")` draws the layer-stack
   view: one plane per timeframe, `ANNUAL` on top, segments at their true
