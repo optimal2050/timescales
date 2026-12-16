@@ -60,6 +60,11 @@ jobs:
         with:
           token: ${{ secrets.RHUB_TOKEN }}
           job-config: ${{ matrix.config.job-config }}
+      - name: Add the repository of the suggested packages
+        run: |
+          cat('options(repos = c(getOption("repos"), universe = "https://optimal2050.r-universe.dev"))\n',
+              file = "~/.Rprofile", append = TRUE)
+        shell: Rscript {0}
       - uses: r-hub/actions/setup-deps@v1
         with:
           token: ${{ secrets.RHUB_TOKEN }}
@@ -89,6 +94,11 @@ jobs:
         with:
           token: ${{ secrets.RHUB_TOKEN }}
           job-config: ${{ matrix.config.job-config }}
+      - name: Add the repository of the suggested packages
+        run: |
+          cat('options(repos = c(getOption("repos"), universe = "https://optimal2050.r-universe.dev"))\n',
+              file = "~/.Rprofile", append = TRUE)
+        shell: Rscript {0}
       - uses: r-hub/actions/setup-deps@v1
         with:
           job-config: ${{ matrix.config.job-config }}
