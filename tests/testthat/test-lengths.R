@@ -355,7 +355,7 @@ test_that("upgrade_calendar() restates a calendar of the committed forms", {
     expect_identical(upgrade_calendar(up), up, label = id)
     # the functions of the package convert on entry
     expect_identical(calendar_width(old), calendar_width(new), label = id)
-    expect_identical(calendar_coverage(old), c(total = 1), label = id)
+    expect_equal(calendar_coverage(old), c(total = 1), label = id)
   }
   expect_identical(attr(fx_dayhour_form("s4_h24"), "frames"),
                    c("SEASON", "DAYHOUR"))

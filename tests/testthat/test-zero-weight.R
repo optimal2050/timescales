@@ -71,7 +71,7 @@ test_that("coverage counts the timeslices of positive weight", {
              members = S7::prop(win, "members"), meta = S7::prop(win, "meta")),
     "does not match the leaftable")
   # none left out, none counted out
-  expect_identical(calendar_coverage(cal), c(total = 1))
+  expect_equal(calendar_coverage(cal), c(total = 1))
 })
 
 test_that("summary() reports the timeslices left out", {

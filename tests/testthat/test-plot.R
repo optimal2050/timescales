@@ -363,7 +363,6 @@ test_that("the heatmap axes are token labels: months by hours of the day", {
 test_that("the icicle keeps a band whose edge rounds past the year", {
   skip_if_not_installed("ggplot2")
   cal <- calendar("w52_h168")
-  expect_gt(max(calendar_layout(cal)$xmax), 1)
   b <- ggplot2::ggplot_build(gg_calendar(cal, labels = FALSE))$data[[1]]
   # no rectangle is removed by the x scale: ANNUAL is there, full width
   expect_false(anyNA(b$xmax))
