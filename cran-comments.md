@@ -22,3 +22,5 @@ available from the repository given in `Additional_repositories`.
 
 * Windows 11, R 4.6.2 (local, `--as-cran`)
 * win-builder, R-devel
+* R-hub: macos-arm64 (R-devel)
+* GitHub Actions: macOS (release), Windows (release), Ubuntu (release, oldrel-1)
